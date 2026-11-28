@@ -136,3 +136,6 @@ body.a1-ability [hidden],body[data-skill] .wm-study-page [hidden]{display:none!i
 .a1-class-sample{background:rgba(110,70,164,.05);border-radius:.7rem;padding:.6rem .75rem;margin:.7rem 0}
 .a1-class-sample p{margin:.3rem 0}
 .a1-class-sample .a1-vocabulary-example strong{background:#fee5a9;border-radius:.2em;padding-inline:.12em}
+.a1-class-sample-line{display:block;margin:.25rem 0 0;padding-left:1rem;font-size:.9em;line-height:1.5}
+.a1-class-sample-line .a1-class-sample-label{color:#7a6a92;font-weight:600}
+.a1-class-sample-line strong{background:#fee5a9;border-radius:.2em;padding-inline:.12em}

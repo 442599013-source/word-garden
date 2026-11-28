@@ -239,10 +239,6 @@
       let headParts=[entry.label+'。'+entry.intro].concat(blurbParts);
       if(L3){
         headParts=[entry.label+'。'+(L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro)];
-        if(L3.samples&&L3.samples[part]){
-          const sp=L3.samples[part];
-          headParts=headParts.concat(['示例'], [sp.en,sp.zh], sp.note?[sp.note]:[]);
-        }
         if(part==='d'&&L3.numeralNote)headParts.push(L3.numeralNote);
         if(part==='r'&&L3.adverbNote)headParts=headParts.concat(['副词修饰对象对照'],L3.adverbNote);
         const bdLine=L3.breakdown&&L3.breakdown[part];
@@ -254,15 +250,6 @@
         const blurb=node('div',null,'a1-vocabulary-note');
         blurbParts.forEach(function(t){blurb.append(node('p',t));});
         section.append(blurb);
-      }
-      const sample=L3&&L3.samples&&L3.samples[part];
-      if(sample){
-        const box=node('div',null,'a1-class-sample');
-        box.append(node('h3','示例','a1-vocab-caption'),
-          bolded(node('p','','a1-vocabulary-example'),sample.en,sample.hit),
-          node('p',sample.zh));
-        if(sample.note)box.append(node('p',sample.note));
-        section.append(box);
       }
       section.append(card(example.word,example.uses,id));
       for(const article of articles)section.append(card(article,article.uses,id));
@@ -406,13 +393,21 @@
       const L3=WMVocabulary4.lesson3;
       intro.replaceChildren(heading('这一课讲什么：九大词类','4ch1-intro',
           [zh('九大词类。')].concat(L3.lead.map(zh),
-            [zh('九类一览。')].concat(L3.table.map(row=>zh(row[0]+'，'+row[1]+'。'+row[2])))),'h2'),
+            [zh('九类一览。')].concat(L3.table.flatMap(row=>row[3]?[zh(row[0]+'，'+row[1]+'。'+row[2]+'。示例：'+row[3])]:[zh(row[0]+'，'+row[1]+'。'+row[2])]))),'h2'),
           ...L3.lead.map(t=>node('p',t)));
       const table=node('div',null,'a1-vocabulary-note');
       table.append(node('h3','九类一览','a1-vocab-caption'));
       L3.table.forEach(row=>{
         const line=node('div',null,'a1-class-row');
-        line.append(node('strong',row[0]+' · '+row[1],'a1-class-name'),node('p',row[2],'a1-class-desc'));
+        line.append(node('strong',row[0]+' · '+row[1],'a1-class-name'),
+          node('p',row[2],'a1-class-desc'));
+        if(row[3]){
+          const sample=node('p',null,'a1-class-sample-line');
+          sample.append(node('span','示例：','a1-class-sample-label'));
+
+          bolded(sample,row[3],(L3.tableHits&&L3.tableHits[row[0].toLowerCase()])||[]);
+          line.append(sample);
+        }
         table.append(line);
       });
       intro.append(table);

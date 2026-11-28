@@ -3313,15 +3313,15 @@
   /* 第三课页面文案 */
   V.lesson3={
     table:[
-      ['Noun','名词','表示人、事物、地点或概念'],
-      ['Verb','动词','表示动作、变化或状态'],
-      ['Adjective','形容词','描述人或事物的性质、特征或状态'],
-      ['Adverb','副词','补充动作、程度、时间、地点等信息'],
-      ['Pronoun','代词','指代人、事物等'],
-      ['Determiner','限定词','限定名词所指的对象、归属或数量'],
-      ['Preposition','介词','表达时间、地点、方向等关系'],
-      ['Conjunction','连词','连接单词、短语或分句'],
-      ['Interjection','感叹词','表达感受、反应或应答']
+      ['Noun','名词','表示人、事物、地点或概念','The baby has a card, and the card is on the bed.'],
+      ['Verb','动词','表示动作、变化或状态','We swim in the sea, and we know the rule.'],
+      ['Adjective','形容词','描述人或事物的性质、特征或状态','It was a cold day, and the night was warm.'],
+      ['Adverb','副词','补充动作、程度、时间、地点等信息','He sings well and runs fast.'],
+      ['Pronoun','代词','指代人、事物等','They saw them, and this is mine.'],
+      ['Determiner','限定词','限定名词所指的对象、归属或数量','This book and my cup are on that desk.'],
+      ['Preposition','介词','表达时间、地点、方向等关系','The cat got onto the bed, and we ran past the gate.'],
+      ['Conjunction','连词','连接单词、短语或分句','Call me when you arrive, and wait till the rain ends.'],
+      ['Interjection','感叹词','表达感受、反应或应答','Yeah, well, I can try.']
     ],
     lead:['英语单词在句子里承担不同的作用。按它们的语法特点和用法，分成下面九类。',
       '判断一个词属于哪一类，不能只看拼写或中文意思，要看它在具体句子里的用法。'],
@@ -3383,6 +3383,9 @@
 /* ---- 第三课：每类示例句（紧跟定义），并给名词解说补上「冠词不决定词类」的过渡 ---- */
 ;(function(){
   var V=window.WMVocabulary4;if(!V||!V.lesson3)return;
+  V.lesson3.tableHits={noun:['baby','card','bed'],verb:['swim','know'],adjective:['cold','warm'],adverb:['well','fast'],
+    pronoun:['they','them','this','mine'],determiner:['this','my','that'],preposition:['onto','past'],
+    conjunction:['when','till'],interjection:['yeah','well']};
   V.lesson3.samples={
     n:{en:'The baby has a card, and the card is on the bed.',zh:'宝宝有一张卡片，卡片在床上。',
        hit:['baby','card','bed'],note:'baby、card、bed 都是人和物件的名字，在句子里作主语或宾语。'},
