@@ -3362,7 +3362,7 @@
       ['连接了哪些语言成分？','连词'],
       ['表达什么情绪或回应？','感叹词']
     ],
-    summaryLead:['这些问题是判断的线索，不是公式。','同一个词可能属于不同词类，要看它所在的那一句；同一拼写的多词类对照，留在第十课集中复习。']
+    summaryLead:['这些问题是判断的线索，不是公式。','同一个词可能属于不同词类，要看它所在的那一句；等后面几课把各词类学细，再回头做同一拼写的对照，现在只要会按作用判断。']
   };
 })();
 
@@ -3378,4 +3378,36 @@
     sentence:'We sat on the river bank.',sentenceZh:'我们坐在河岸上。',
     note:'bank 指河岸，是水边那条地。这句「We sat on the river bank.」里，bank 跟在介词 on 后，是坐的位置，作介词宾语；the 指眼前这条河岸，第一次提到说 a river bank。所以它是名词。'});
   w.zh=w.uses.map(function(u){return u.label+'：'+u.gloss;}).join('；');
+})();
+
+/* ---- 第三课：每类示例句（紧跟定义），并给名词解说补上「冠词不决定词类」的过渡 ---- */
+;(function(){
+  var V=window.WMVocabulary4;if(!V||!V.lesson3)return;
+  V.lesson3.samples={
+    n:{en:'The baby has a card, and the card is on the bed.',zh:'宝宝有一张卡片，卡片在床上。',
+       hit:['baby','card','bed'],note:'baby、card、bed 都是人和物件的名字，在句子里作主语或宾语。'},
+    v:{en:'We swim in the sea, and we know the rule.',zh:'我们在海里游泳，也知道这条规矩。',
+       hit:['swim','know'],note:'swim、know 都是句子的谓语，一个说做的动作，一个说知道的内容。'},
+    a:{en:'It was a cold day, and the night was warm.',zh:'那天很冷，夜里却暖和。',
+       hit:['cold','warm'],note:'cold、warm 都放在名词前或系动词后，说人、日子是什么样的。'},
+    r:{en:'He sings well and runs fast.',zh:'他唱得好，跑得也快。',
+       hit:['well','fast'],note:'well、fast 都在说明动作做得怎么样，不是在描述名词。'},
+    o:{en:'They saw them, and this is mine.',zh:'他们看见了他们，这是我的。',
+       hit:['they','them','this','mine'],note:'they、them、this、mine 都代替已经知道的人或东西，不重复名词。'},
+    d:{en:'This book and my cup are on that desk.',zh:'这本书和我的杯子在那张桌上。',
+       hit:['this','my','that'],note:'this、my、that 都放在名词前，说明是哪一本、谁的、哪一张。'},
+    p:{en:'The cat got onto the bed, and we ran past the gate.',zh:'猫跳到了床上，我们从门口跑过去。',
+       hit:['onto','past'],note:'onto、past 后面都跟着名词，组成短语说去哪儿、经过哪儿。'},
+    c:{en:'Call me when you arrive, and wait till the rain ends.',zh:'你到了给我打电话，等到雨停。',
+       hit:['when','till'],note:'when、till 都把两件事接起来，说出时间和条件。'},
+    i:{en:'Yeah, well, I can try.',zh:'嗯，好吧，我可以试试。',
+       hit:['yeah','well'],note:'yeah、well 不组句子成分，只交代说话时的应答和语气。'}
+  };
+  var tail='a／an／the 只标出指的是哪一个，跟词类判断无关；它给一样东西起了名字，在句中作主语或宾语，所以属于名词。';
+  V.courses[3].words.forEach(function(w){
+    w.uses.forEach(function(u){
+      if(u.part!=='n'||!u.note)return;
+      if(/所以(它)?(是|属于)名词。/.test(u.note))u.note=u.note.replace(/所以(它)?(是|属于)名词。/g,'')+tail;
+    });
+  });
 })();

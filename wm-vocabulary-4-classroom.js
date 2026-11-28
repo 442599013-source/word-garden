@@ -49,6 +49,18 @@
   }
   const en=text=>({text,locale:'en-GB'});
   const zh=text=>({text,locale:'zh-CN'});
+  function bolded(host,text,words){
+    const re=new RegExp('\\b('+words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\b','gi');
+    const frag=document.createDocumentFragment();
+    let last=0,m;
+    while((m=re.exec(text))){
+      if(m.index>last)frag.append(document.createTextNode(text.slice(last,m.index)));
+      const b=document.createElement('strong');b.textContent=m[0];frag.append(b);
+      last=m.index+m[0].length;
+    }
+    if(last<text.length)frag.append(document.createTextNode(text.slice(last)));
+    host.append(frag);return host;
+  }
   function highlight(host,text,word){
     const test=new RegExp('\\b'+word+'(?:ed)?\\b','i');
     const found=test.exec(text);
@@ -224,13 +236,33 @@
       const blurbParts=part==='n'&&number===5&&WMVocabulary4.nounArticleIntro
         ? WMVocabulary4.nounArticleIntro.split(/\n\n+/).filter(Boolean).map(t=>t.trim())
         : [];
-      section.append(heading(entry.label+(entry.en?' · '+entry.en:''),id,
-        [entry.label+'。'+entry.intro].concat(blurbParts)),
+      let headParts=[entry.label+'。'+entry.intro].concat(blurbParts);
+      if(L3){
+        headParts=[entry.label+'。'+(L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro)];
+        if(L3.samples&&L3.samples[part]){
+          const sp=L3.samples[part];
+          headParts=headParts.concat(['示例'], [sp.en,sp.zh], sp.note?[sp.note]:[]);
+        }
+        if(part==='d'&&L3.numeralNote)headParts.push(L3.numeralNote);
+        if(part==='r'&&L3.adverbNote)headParts=headParts.concat(['副词修饰对象对照'],L3.adverbNote);
+        const bdLine=L3.breakdown&&L3.breakdown[part];
+        if(bdLine)headParts=headParts.concat(['例句拆解'],bdLine);
+      }
+      section.append(heading(entry.label+(entry.en?' · '+entry.en:''),id,headParts),
         node('p',L3&&L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro));
       if(part==='n'&&number===5&&WMVocabulary4.nounArticleIntro){
         const blurb=node('div',null,'a1-vocabulary-note');
         blurbParts.forEach(function(t){blurb.append(node('p',t));});
         section.append(blurb);
+      }
+      const sample=L3&&L3.samples&&L3.samples[part];
+      if(sample){
+        const box=node('div',null,'a1-class-sample');
+        box.append(node('h3','示例','a1-vocab-caption'),
+          bolded(node('p','','a1-vocabulary-example'),sample.en,sample.hit),
+          node('p',sample.zh));
+        if(sample.note)box.append(node('p',sample.note));
+        section.append(box);
       }
       section.append(card(example.word,example.uses,id));
       for(const article of articles)section.append(card(article,article.uses,id));
@@ -373,21 +405,26 @@
     if(number===3&&WMVocabulary4.lesson3){
       const L3=WMVocabulary4.lesson3;
       intro.replaceChildren(heading('这一课讲什么：九大词类','4ch1-intro',
-          [zh('九大词类。')].concat(L3.lead.map(zh)),'h2'),...L3.lead.map(t=>node('p',t)));
+          [zh('九大词类。')].concat(L3.lead.map(zh),
+            [zh('九类一览。')].concat(L3.table.map(row=>zh(row[0]+'，'+row[1]+'。'+row[2])))),'h2'),
+          ...L3.lead.map(t=>node('p',t)));
       const table=node('div',null,'a1-vocabulary-note');
       table.append(node('h3','九类一览','a1-vocab-caption'));
       L3.table.forEach(row=>{
-        const line=node('p');
-        line.append(node('strong',row[0]+' · '+row[1]+'　'),node('span',row[2]));
+        const line=node('div',null,'a1-class-row');
+        line.append(node('strong',row[0]+' · '+row[1],'a1-class-name'),node('p',row[2],'a1-class-desc'));
         table.append(line);
       });
       intro.append(table);
     }
     if(number===3){
-      const more=node('p','','a1-block');
-      more.append('同一拼写、不同词类的词，等第五、六、七课学完，集中放在第十课复习：');
-      const go=node('a','去第十课','a1-button');go.href='sentence-game.html?level=10';
-      more.append(go);
+      const more=node('section','','a1-block');
+      const id='4ch1-next';
+      const lines=['这一课先认清九类。接下来第四课讲可数名词与不可数名词，第五课讲冠词怎么和名词搭配，然后第六课到第九课把名词、动词、形容词、副词逐个学细。',
+        '同一个词在不同句子里可能属于不同词类，这件事等前面几课学完，再回头一起对照，不用现在背。'];
+      more.append(heading('接下来往哪走','4ch1-next-title',
+        [zh('接下来往哪走。')].concat(lines.map(zh)),'h2'),
+        ...lines.map(t=>node('p',t)));
       root.append(more);
     }
     if(number===3){
@@ -399,7 +436,8 @@
       const L3=WMVocabulary4.lesson3,id='4ch1-summary';
       const close=node('section','','a1-block a1-vocabulary-summary');
       close.append(heading('课堂知识总结：从作用判断词类',id,
-        [zh('课堂知识总结：从作用判断词类。')].concat(L3.summaryLead.map(zh)),'h2'));
+        [zh('课堂知识总结：从作用判断词类。')].concat(L3.summaryLead.map(zh),
+          L3.summary.map(pair=>zh(pair[0]+' 是'+pair[1]+'。'))),'h2'));
       L3.summaryLead.forEach(t=>close.append(node('p',t)));
       L3.summary.forEach(pair=>{
         const line=node('p');line.append(node('strong',pair[0]+'　'),node('span','→ '+pair[1]));
