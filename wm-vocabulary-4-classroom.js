@@ -13,7 +13,7 @@
   const focus=number===4?[
     ['___ book','a','an','some'],['___ old book','an','a','some'],['___ unit','a','an','some'],
     ['___ hour','an','a','some'],['___ milk（一些牛奶）','some','a','an']
-  ]:number===5?[
+  ]:number===6?[
     ['I like it.','like','实义动词'],['You look happy.','look','系动词'],
     ['Do you like it?','Do','助动词'],['You must go.','must','情态动词'],
     ['Look at the bird.','Look','实义动词'],['They are ready.','are','系动词']
@@ -198,14 +198,15 @@
     }
     const listSpeaker=(items,id,details,grid)=>groupSpeaker('朗读这一组的 '+items.length+' 个词',id+'-group',items,details,grid);
     const reviewIntro='同一拼写，不同词类。同一个词，换个词类，意思和用法就不一样。这一课把前面几课学过的这类词放在一起对照复习。';
-    const tip=number===7?reviewIntro:number===6?'这一课全是形容词。形容词放在名词前说清它是什么样，也可以跟在 be 后面说主语的状态：a cold night（一个寒冷的夜晚），The night is cold.（夜晚很冷）。卡片只给词、义和例句和原有解说。':number===4?'这一课全是名词。卡片只给词、义和例句，不再逐词解释词性：能给它加 a / an、能给它起名字，它就落在名词这一类。a 与 an 怎么分，见下面名词板块开头的说明。':number===5?'这一课按四类讲动词：实义动词、系动词、助动词、情态动词。判断时先看它后面接什么——自己带动作或状态、句子靠它撑起来的是实义动词；把主语和后面的描述连起来的是系动词；自己不表示动作、只帮忙提问否定或凑时态的是助动词；给后面动词加“必须、将会”态度的是情态动词。有的词会换类，同一个词后面接的东西不一样就可能是不同类型，课末再总结。':'这堂课按九大词类学四字母常用词。先看这一类词在句中起什么作用，再学词义和例句。判断词类时，可以观察位置，也要看它怎样和其他词搭配。';
+    const tip=number===9?reviewIntro:number===7?'这一课全是形容词。形容词放在名词前说清它是什么样，也可以跟在 be 后面说主语的状态：a cold night（一个寒冷的夜晚），The night is cold.（夜晚很冷）。卡片只给词、义和例句和原有解说。':number===8?'这一课全是副词。副词说明动作怎么做、程度多少、时间地点：run fast（跑得快）、very cold（很冷）、Come here（来这里）。卡片只给词、义、例句和原有解说。':number===5?'这一课全是名词。卡片只给词、义和例句：能给它加 a / an、能给它起名字，它就落在名词这一类。a 与 an 怎么分，回头看第四课名词板块开头的说明。':number===4?'这一课全是名词，专门看它怎么和 a / an 搭配。每条都讲清三件事：这个词指什么、这句里作什么成分、前面为什么是 a 或 an（或 the、my、this，不加冠词的也讲清原因）。':number===6?'这一课按四类讲动词：实义动词、系动词、助动词、情态动词。判断时先看它后面接什么——自己带动作或状态、句子靠它撑起来的是实义动词；把主语和后面的描述连起来的是系动词；自己不表示动作、只帮忙提问否定或凑时态的是助动词；给后面动词加“必须、将会”态度的是情态动词。有的词会换类，同一个词后面接的东西不一样就可能是不同类型，课末再总结。':'这堂课按九大词类学四字母常用词。先看这一类词在句中起什么作用，再学词义和例句。判断词类时，可以观察位置，也要看它怎样和其他词搭配。';
     const intro=node('section','','a1-block');
-    intro.append(heading(number===3?'九大词类':number===4?'什么时候用 a 或 an？':number===7?'同一拼写，不同词类':number===6?'形容词在句子里起什么作用？':number===5?'动词的四种用法':'动词在句子里起什么作用？','4ch1-intro',[tip]),node('p',tip));
+    const introTitle=number===3?'九大词类':number===4?'什么时候用 a 或 an？':number===5?'名词在句子里起什么作用？':number===6?'动词的四种用法':number===7?'形容词在句子里起什么作用？':number===8?'副词在句子里起什么作用？':'同一拼写，不同词类';
+    intro.append(heading(introTitle,'4ch1-intro',[tip]),node('p',tip));
     root.append(node('p',course.code,'a1-kicker'),node('h1',course.titleZh),audioStatus,intro);
 
     const bySpelling=(a,b)=>a.en.localeCompare(b.en,'en');
     const sortedWords=[...targets].sort(bySpelling);
-    for(const [part,entry] of Object.entries(number===7||number===5?{}:classes)){
+    for(const [part,entry] of Object.entries(number===9||number===6?{}:classes)){
       const id='4ch1-class-'+part;
       const section=node('section','','a1-block');
       section.dataset.wordClass=part;
@@ -216,12 +217,12 @@
       const rest=entries.filter(item=>item!==example);
       const articles=part==='d'?words.filter(word=>word.exampleOnly):[];
       const readEntries=items=>items.flatMap(({word,uses})=>uses.flatMap(use=>narration(word,use)));
-      const blurbParts=part==='n'&&WMVocabulary4.nounArticleIntro
+      const blurbParts=part==='n'&&(number===3||number===4)&&WMVocabulary4.nounArticleIntro
         ? WMVocabulary4.nounArticleIntro.split(/\n\n+/).filter(Boolean).map(t=>t.trim())
         : [];
       section.append(heading(entry.label+(entry.en?' · '+entry.en:''),id,
         [entry.label+'。'+entry.intro].concat(blurbParts)),node('p',entry.intro));
-      if(part==='n'&&WMVocabulary4.nounArticleIntro){
+      if(part==='n'&&(number===3||number===4)&&WMVocabulary4.nounArticleIntro){
         const blurb=node('div',null,'a1-vocabulary-note');
         blurbParts.forEach(function(t){blurb.append(node('p',t));});
         section.append(blurb);
@@ -233,7 +234,7 @@
       root.append(section);
     }
 
-    if(number===5){
+    if(number===6){
       const groups=[['实义动词','verb-main','实义动词是最“实”的那类动词：句子里到底干了什么、有什么、知道什么，都由它说。We swim in the sea. 这句里，只有 swim 在说我们干的事；把它删掉，这句话就散了。所以它自己能把意思撑起来：后面可以不接东西（We swim.），也可以接上被做的那一样（We help our pals.）。','We swim in the sea.'],
         ['系动词','verb-link','它不在说动作，而是把前面的主语和后面的描述连起来，说明主语是什么样。所以它后面接“什么样的”，不接动作的对象：You seem sad.（对）／You seem a sad.（错）','You seem sad.'],
         ['助动词','verb-aux','它自己没有任何动作，只帮忙变问句、否定或凑时态，真正的动作在后面。所以它后面要跟真正的动词：Does she like it?','Does she like it?'],
@@ -259,17 +260,17 @@
       root.append(close);
     }
 
-    if(number===7){
+    if(number===9){
       const id='4ch7-all';
       const section=node('section','','a1-block');
       const items=sortedWords.map(word=>({word,uses:word.uses}));
-      for(let i=0;i<items.length;i+=(number===7?10:25))section.append(wordList(items.slice(i,i+10),id,listSpeaker));
+      for(let i=0;i<items.length;i+=10)section.append(wordList(items.slice(i,i+10),id,listSpeaker));
       root.append(section);
     }
     if(number===3){
       const more=node('p','','a1-block');
-      more.append('同一拼写、不同词类的词，等第四、五、六课学完，集中放在第七课复习：');
-      const go=node('a','去第七课','a1-button');go.href='sentence-game.html?level=7';
+      more.append('同一拼写、不同词类的词，等第四、五、六课学完，集中放在第九课复习：');
+      const go=node('a','去第九课','a1-button');go.href='sentence-game.html?level=9';
       more.append(go);
       root.append(more);
     }

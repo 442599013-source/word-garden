@@ -3013,3 +3013,49 @@
     });
   });
 })();
+
+/* ---- V64.120 第三课瘦身：名词 a/an 课独立成第四课、副词课独立成第八课 ---- */
+;(function(){
+  var V=window.WMVocabulary4;if(!V)return;
+  var C=V.courses;
+  var KEEP_N=['ball','baby','cake','card','bank','atom','idea','exam','aunt','arch'];
+  var KEEP_R=['very','well','soon','here','away','down','once'];
+  function makeCourse(number,list,classes){
+    var targets=list.filter(function(w){return !w.exampleOnly;});
+    var practice={word:list,phrase:[],sentence:[],passage:[]};
+    list.forEach(function(w){w.uses.forEach(function(u){
+      practice.phrase.push({id:u.id+'-phrase',kind:'phrase',en:u.phrase,zh:u.phraseZh});
+      practice.sentence.push({id:u.id+'-sentence',kind:'sentence',en:u.sentence,zh:u.sentenceZh});
+    });});
+    return {number:number,words:list,targets:targets,classes:classes,practice:practice};
+  }
+  function split(course,part,keep){
+    var stay=[],move=[];
+    course.words.forEach(function(w){
+      var keepUses=[],moveUses=[];
+      w.uses.forEach(function(u){
+        if(u.part!==part){keepUses.push(u);return;}
+        (keep.indexOf(w.en)>=0?keepUses:moveUses).push(u);
+      });
+      if(keepUses.length)stay.push(Object.assign({},w,{uses:keepUses,main:keepUses[0].zh,zh:keepUses.map(function(u){return u.label+'：'+u.gloss;}).join('；')}));
+      if(moveUses.length)move.push(Object.assign({},w,{uses:moveUses,main:moveUses[0].zh,zh:moveUses.map(function(u){return u.label+'：'+u.gloss;}).join('；')}));
+    });
+    course.words=stay;
+    course.targets=stay.filter(function(w){return !w.exampleOnly;});
+    course.practice=makeCourse(course.number,stay,course.classes).practice;
+    return move;
+  }
+  var c3=C[3];if(!c3)return;
+  var movedNouns=split(c3,'n',KEEP_N);
+  var movedAdverbs=split(c3,'r',KEEP_R);
+  var nounCourse=makeCourse(4,movedNouns,c3.classes);
+  var adverbCourse=makeCourse(8,movedAdverbs,c3.classes);
+  var old4=C[4],old5=C[5],old6=C[6],old7=C[7];
+  C[4]=nounCourse;
+  if(old4){old4.number=5;C[5]=old4;}
+  if(old5){old5.number=6;C[6]=old5;}
+  if(old6){old6.number=7;C[7]=old6;}
+  C[8]=adverbCourse;
+  if(old7){old7.number=9;C[9]=old7;delete C[7];C[7]=old6;}
+  c3.number=3;
+})();

@@ -69,24 +69,23 @@
       words[id]={...word,id,en:word.en,zh:use.zh,pairType:'meaning',context};
       fourthIds.push(id);
       // V64.114 第四课整课都是名词，不再出「是不是名词」的词类对
-      if(course.number!==4){
-        words[id+'-type']={...word,id,en:word.en,zh:(course.number===5&&use.sub)||use.label,pairType:'word-class',context};
+      if([4,5,8].indexOf(course.number)<0){
+        words[id+'-type']={...word,id,en:word.en,zh:(course.number===6&&use.sub)||use.label,pairType:'word-class',context};
         fourthIds.push(id+'-type');
       }
     }
   }
-  // V64.113 第三课：冠词 a / an 识别配对（左「___ 词」对应右「a/an 词」）
-  if(course.number===3){
+  // V64.120 第四课：冠词 a / an 识别配对（左「___ 词」对应右「a/an」）
+  if(course.number===4){
     for(const word of course.words){
       const use=word.uses.find(item=>item.part==='n');
       if(!use)continue;
       const note=use.note||'';
       let art=null;
-      if(/用 an/.test(note))art='an';
-      else if(/用 a /.test(note))art='a';
-      else if(['ball','bank','bike','cake','card'].includes(word.en))art='a';
+      if(/an 后面紧跟|An 后面紧跟|要用 an|是 an /i.test(note))art='an';
+      else if(/a 后面紧跟|a 紧跟|用 a |要用 a |是 a /.test(note))art='a';
       if(!art)continue;
-      const id='3ch1-article-'+word.en;
+      const id='4ch2-article-'+word.en;
       words[id]={id,en:'___ '+word.en,zh:art,pairType:'article'};
       fourthIds.push(id);
     }
