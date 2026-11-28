@@ -3059,3 +3059,44 @@
   if(old7){old7.number=9;C[9]=old7;delete C[7];C[7]=old6;}
   c3.number=3;
 })();
+
+/* ---- 冠词课：第四课按 a / an / the / 不加 四块讲 ---- */
+;(function(){
+  var V=window.WMVocabulary4;if(!V)return;
+  var c=V.courses[4];if(!c)return;
+  V.articleCourse={
+    intro:[
+      '冠词和名词怎么搭。冠词一共三个：a、an、the，再加一种「什么都不加」，一共四种情况。冠词不能单独用，后面必须有名词，中间可以夹形容词：a cold night、the tall boy。它只做一件事——告诉对方，是「一个」，还是「就是那个」。怎么选：先看是不是单数可数（能不能加 a 或 an）；再看是不是特指那一个（是就用 the）；都不是，就不加。'
+    ],
+    rules:{
+      a:['a 用在单数可数名词前，表示「一个」，第一次提到、不特指。开头读辅音音素就用 a：a cup（/k/）、a bear（/b/）、a key（/k/）。字母是元音、读起来是辅音的也归这里：a unit、a user、a euro，开头都是 /j/。冠词紧跟的那个词说了算，中间夹形容词时看形容词：a dull ache，dull 开头 /d/ 是辅音音素。'],
+      an:['an 同样是「一个」，只用在开头读元音音素的单数可数名词前：an atom（/æ/）、an idea（/aɪ/）、an apple（/æ/）。字母是辅音、读起来是元音的也归这里：an hour，读 /ˈaʊə/；an honest man，读 /ˈɒnɪst/。为什么 an 比 a 多一个 n：两个元音音素不能直接挨着读，a 读 /ə/ 末尾是元音，后面紧跟元音就撞上了；an 末尾的 n 正好把两个音隔开。'],
+      the:['the 不挑开头音素，也不要求单数，只要是「特指的那一个」就用：上文提过的——I have a book. The book is new.；双方都知道的——Shut the door.；独一无二的——the sun、the moon；最高级和序数词前——the best、the first。'],
+      zero:['先说真不加冠词的情况：复数泛指——Books are useful.；不可数泛指——Food is expensive.；专有名词——China、Tom；固定说法——go home、by bus。这一课的 food、info、ease、envy、evil、iron、odds、east 就属于这一类。',
+        '再说一类容易被当成冠词的：my、your、this、one、half、each 这些是限定词，它们已经限定了，就不能再加 a 或 an。我的背说 my back，不能说 my a back。']
+    },
+    summary:[
+      '最后归拢一下，哪些词能换着用。单数可数、辅音开头的：a 和 the 都能用——a ball ／ the ball、a door ／ the door；第一次提到用 a，再说就用 the。',
+      '单数可数、元音开头的：an 和 the 都能用——an atom ／ the atom、an arch ／ the arch。',
+      '不可数和复数的：没有 a 和 an，只有 the 或者不加——the food ／ food、the odds ／ odds。',
+      'my、your、this、one、half 这种已经限定了，任何冠词都不能再加。'
+    ]
+  };
+  var LOWER=function(s){return (s||'').toLowerCase();};
+  var STOP=['a','an','the','my','your','this','one','half','with','more','no','each'];
+  c.words.forEach(function(w){
+    var use=w.uses.filter(function(u){return u.part==='n';})[0];if(!use)return;
+    var toks=use.sentence.replace(/[.,?!]/g,' ').split(/\s+/);
+    var i=-1;for(var k=0;k<toks.length;k++){if(LOWER(toks[k])===LOWER(w.en)){i=k;break;}}
+    var art='none';
+    for(var j=i-1;j>=Math.max(0,i-5);j--){
+      var t=LOWER(toks[j]);
+      if(STOP.indexOf(t)>=0){art=t;break;}
+    }
+    var kind=art;
+    if(art==='my'||art==='your'||art==='this'||art==='one'||art==='half'||art==='each')kind='det';
+    else if(art==='with'||art==='more'||art==='no')kind='none';
+    if(w.en==='item')kind='det';
+    use.artKind=kind;
+  });
+})();
