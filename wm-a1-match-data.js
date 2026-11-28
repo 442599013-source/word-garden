@@ -69,7 +69,7 @@
       words[id]={...word,id,en:word.en,zh:use.zh,pairType:'meaning',context};
       fourthIds.push(id);
       // V64.114 第四课整课都是名词，不再出「是不是名词」的词类对
-      if([4,5,8].indexOf(course.number)<0){
+      if([4,5,6,9].indexOf(course.number)<0){
         words[id+'-type']={...word,id,en:word.en,zh:(course.number===6&&use.sub)||use.label,pairType:'word-class',context};
         fourthIds.push(id+'-type');
       }
@@ -77,6 +77,15 @@
   }
   // V64.120 第四课：冠词 a / an 识别配对（左「___ 词」对应右「a/an」）
   if(course.number===4){
+    for(const word of course.words){
+      const use=word.uses.find(item=>item.part==='n');
+      if(!use||!use.countKind)continue;
+      const id='4ch3-count-'+word.en;
+      words[id]={id,en:word.en,zh:use.countKind==='count'?'可数':'不可数',pairType:'countability'};
+      fourthIds.push(id);
+    }
+  }
+  if(course.number===5){
     for(const word of course.words){
       const use=word.uses.find(item=>item.part==='n');
       if(!use)continue;

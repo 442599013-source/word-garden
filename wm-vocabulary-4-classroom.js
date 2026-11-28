@@ -11,18 +11,21 @@
     signature:JSON.stringify([use.sentence,mode==='class'?use.part:use.zh])
   }))));
   const focus=number===4?[
+    ['___ milk','不可数','可数'],['___ lion','可数','不可数'],['___ news','不可数','可数'],
+    ['___ shoe','可数','不可数'],['___ rice','不可数','可数'],['___ plan','可数','不可数']
+  ]:number===5?[
     ['___ book','a','an','some'],['___ old book','an','a','some'],['___ unit','a','an','some'],
     ['___ hour','an','a','some'],['___ milk（一些牛奶）','some','a','an']
-  ]:number===6?[
+  ]:number===7?[
     ['I like it.','like','实义动词'],['You look happy.','look','系动词'],
     ['Do you like it?','Do','助动词'],['You must go.','must','情态动词'],
     ['Look at the bird.','Look','实义动词'],['They are ready.','are','系动词']
   ]:[];
   questions.unshift(...focus.map(([sentence,second,third,fourth],i)=>{
-    const noun=number===4;
+    const noun=number===5||number===4;
     return {id:'focus-'+number+'-'+i,signature:sentence,mode:'focus',
       word:{en:noun?'___':second,uses:[]},use:{sentence,zh:noun?second:third},
-      alternatives:noun?[third,fourth]:['实义动词','系动词','助动词','情态动词']};
+      alternatives:noun?[third,fourth].filter(Boolean):['实义动词','系动词','助动词','情态动词']};
   }));
   function read(){
     try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; }
@@ -198,15 +201,15 @@
     }
     const listSpeaker=(items,id,details,grid)=>groupSpeaker('朗读这一组的 '+items.length+' 个词',id+'-group',items,details,grid);
     const reviewIntro='同一拼写，不同词类。同一个词，换个词类，意思和用法就不一样。这一课把前面几课学过的这类词放在一起对照复习。';
-    const tip=number===9?reviewIntro:number===7?'这一课全是形容词。形容词放在名词前说清它是什么样，也可以跟在 be 后面说主语的状态：a cold night（一个寒冷的夜晚），The night is cold.（夜晚很冷）。卡片只给词、义和例句和原有解说。':number===8?'这一课全是副词。副词说明动作怎么做、程度多少、时间地点：run fast（跑得快）、very cold（很冷）、Come here（来这里）。卡片只给词、义、例句和原有解说。':number===5?'这一课全是名词。卡片只给词、义和例句：能给它加 a / an、能给它起名字，它就落在名词这一类。a 与 an 怎么分，回头看第四课名词板块开头的说明。':number===4?'这一课讲冠词和名词怎么搭。先给一张汇总：冠词有 a、an、the 和「不加」四种，怎么选看单数可数、是否特指。然后分开讲：a 怎么用、an 怎么用、the 怎么用、什么情况不加（以及 my、your、this 这类限定词为什么不能再加冠词）。最后归拢哪些词能换着用。':number===6?'这一课按四类讲动词：实义动词、系动词、助动词、情态动词。判断时先看它后面接什么——自己带动作或状态、句子靠它撑起来的是实义动词；把主语和后面的描述连起来的是系动词；自己不表示动作、只帮忙提问否定或凑时态的是助动词；给后面动词加“必须、将会”态度的是情态动词。有的词会换类，同一个词后面接的东西不一样就可能是不同类型，课末再总结。':'这堂课按九大词类学四字母常用词。先看这一类词在句中起什么作用，再学词义和例句。判断词类时，可以观察位置，也要看它怎样和其他词搭配。';
+    const tip=number===10?reviewIntro:number===8?'这一课全是形容词。形容词放在名词前说清它是什么样，也可以跟在 be 后面说主语的状态：a cold night（一个寒冷的夜晚），The night is cold.（夜晚很冷）。卡片只给词、义和例句和原有解说。':number===9?'这一课全是副词。副词说明动作怎么做、程度多少、时间地点：run fast（跑得快）、very cold（很冷）、Come here（来这里）。卡片只给词、义、例句和原有解说。':number===6?'这一课全是名词。卡片只给词、义和例句：能给它加 a / an、能给它起名字，它就落在名词这一类。a 与 an 怎么分，回头看第四课名词板块开头的说明。':number===5?'这一课讲冠词和名词怎么搭。先给一张汇总：冠词有 a、an、the 和「不加」四种，怎么选看单数可数、是否特指。然后分开讲：a 怎么用、an 怎么用、the 怎么用、什么情况不加（以及 my、your、this 这类限定词为什么不能再加冠词）。最后归拢哪些词能换着用。':number===7?'这一课按四类讲动词：实义动词、系动词、助动词、情态动词。判断时先看它后面接什么——自己带动作或状态、句子靠它撑起来的是实义动词；把主语和后面的描述连起来的是系动词；自己不表示动作、只帮忙提问否定或凑时态的是助动词；给后面动词加“必须、将会”态度的是情态动词。有的词会换类，同一个词后面接的东西不一样就可能是不同类型，课末再总结。':'这堂课按九大词类学四字母常用词。先看这一类词在句中起什么作用，再学词义和例句。判断词类时，可以观察位置，也要看它怎样和其他词搭配。';
     const intro=node('section','','a1-block');
-    const introTitle=number===3?'九大词类':number===4?'这一课讲什么：冠词与名词':number===5?'名词在句子里起什么作用？':number===6?'动词的四种用法':number===7?'形容词在句子里起什么作用？':number===8?'副词在句子里起什么作用？':'同一拼写，不同词类';
+    const introTitle=number===3?'九大词类':number===4?'这一课讲什么：可数名词与不可数名词':number===5?'这一课讲什么：冠词与名词':number===6?'名词在句子里起什么作用？':number===7?'动词的四种用法':number===8?'形容词在句子里起什么作用？':number===9?'副词在句子里起什么作用？':'同一拼写，不同词类';
     intro.append(heading(introTitle,'4ch1-intro',[tip]),node('p',tip));
     root.append(node('p',course.code,'a1-kicker'),node('h1',course.titleZh),audioStatus,intro);
 
     const bySpelling=(a,b)=>a.en.localeCompare(b.en,'en');
     const sortedWords=[...targets].sort(bySpelling);
-    for(const [part,entry] of Object.entries(number===9||number===6||number===4?{}:classes)){
+    for(const [part,entry] of Object.entries(number===10||number===7||number===5||number===4?{}:classes)){
       const id='4ch1-class-'+part;
       const section=node('section','','a1-block');
       section.dataset.wordClass=part;
@@ -217,12 +220,12 @@
       const rest=entries.filter(item=>item!==example);
       const articles=part==='d'?words.filter(word=>word.exampleOnly):[];
       const readEntries=items=>items.flatMap(({word,uses})=>uses.flatMap(use=>narration(word,use)));
-      const blurbParts=part==='n'&&(number===3||number===4)&&WMVocabulary4.nounArticleIntro
+      const blurbParts=part==='n'&&(number===3||number===5)&&WMVocabulary4.nounArticleIntro
         ? WMVocabulary4.nounArticleIntro.split(/\n\n+/).filter(Boolean).map(t=>t.trim())
         : [];
       section.append(heading(entry.label+(entry.en?' · '+entry.en:''),id,
         [entry.label+'。'+entry.intro].concat(blurbParts)),node('p',entry.intro));
-      if(part==='n'&&(number===3||number===4)&&WMVocabulary4.nounArticleIntro){
+      if(part==='n'&&(number===3||number===5)&&WMVocabulary4.nounArticleIntro){
         const blurb=node('div',null,'a1-vocabulary-note');
         blurbParts.forEach(function(t){blurb.append(node('p',t));});
         section.append(blurb);
@@ -235,6 +238,63 @@
     }
 
     if(number===4){
+      const CC=WMVocabulary4.countCourse;
+      if(CC){
+        function prose(label,id,lines,tag){
+          const section=node('section','','a1-block');
+          section.append(heading(label,id,[zh(label+'。')].concat(lines.map(zh)),tag||'h2'));
+          lines.forEach(t=>section.append(node('p',t)));
+          return section;
+        }
+        intro.replaceChildren(heading('这一课讲什么：可数名词与不可数名词','4ch3-intro',
+          [zh('可数名词与不可数名词。')].concat(CC.intro.map(zh)),'h2'),
+          ...CC.intro.map(t=>node('p',t)));
+        root.append(prose('为什么明明不是复数，还带 s','4ch3-swhy',CC.sWhy));
+
+        function catSection(label,id,lines,cats,kind){
+          const section=node('section','','a1-block');
+          section.append(heading(label,id,[zh(label+'。')].concat(lines.map(zh)),'h2'));
+          lines.forEach(t=>section.append(node('p',t)));
+          cats.forEach((pair,ci)=>{
+            const cat=pair[0],ens=pair[1];
+            const items=sortedWords.map(word=>({word,uses:word.uses.filter(use=>use.part==='n'&&use.countKind===kind&&use.countCat===cat)}))
+              .filter(({word,uses})=>uses.length&&ens.indexOf(word.en)>=0);
+            if(!items.length)return;
+            section.append(node('h3',cat+'（'+items.length+'）','a1-vocab-caption'));
+            section.append(card(items[0].word,items[0].uses,id+'-'+ci));
+            if(items.length>1)section.append(wordList(items.slice(1),id+'-'+ci,listSpeaker));
+          });
+          root.append(section);
+        }
+        catSection('可数名词：能一个一个数','4ch3-count',CC.countIntro,WMVocabulary4.countMeta.countCats,'count');
+        catSection('不可数名词：不能一个一个数','4ch3-uncount',CC.uncountIntro,WMVocabulary4.countMeta.uncountCats,'uncount');
+
+        const dual=node('section','','a1-block');
+        const dualId='4ch3-dual';
+        dual.append(heading('同一拼写，有时可数有时不可数',dualId,[zh('同一拼写，有时可数有时不可数。')].concat(CC.dualIntro.map(zh)),'h2'));
+        CC.dualIntro.forEach(t=>dual.append(node('p',t)));
+        CC.dual.forEach((d,di)=>{
+          const word=sortedWords.find(w=>w.en===d.en)||{id:'4ch3-'+d.en,en:d.en};
+          const base=word.uses[0];
+          if(!base)return;
+          const mk=(side,index,kind)=>{
+            const gloss=side[2].split('，')[0];
+            return Object.assign({},base,{id:base.id+'-dual-'+index,gloss,zh:gloss,sentence:side[0],sentenceZh:side[1],countKind:kind,
+              silent:false,note:'这一句里 '+word.en+' 指'+gloss+'，'+(kind==='count'?'是能数出来的，所以可数。':'是不能一个一个数的，所以不可数。')});
+          };
+          const kindOf=side=>side[2].indexOf('不可数')>=0?'uncount':'count';
+          const uses=[mk(d.a,0,kindOf(d.a)),mk(d.b,1,kindOf(d.b))];
+          dual.append(card(word,uses,dualId+'-'+di));
+        });
+        root.append(dual);
+
+        root.append(prose('一眼判：可数还是不可数','4ch3-rule',CC.rule));
+        const bridge=prose('接到第五课：冠词怎么选','4ch3-bridge',CC.bridge.concat([CC.guardNote]));
+        const go=node('a','去第五课','a1-button');go.href='sentence-game.html?level=5';
+        bridge.append(go);root.append(bridge);
+      }
+    }
+    if(number===5){
       const ART=WMVocabulary4.articleCourse;
       if(ART){
         const blocks=[['汇总：冠词和名词怎么搭','4ch2-article-intro',ART.intro,null],
@@ -259,7 +319,7 @@
         }
       }
     }
-    if(number===6){
+    if(number===7){
       const groups=[['实义动词','verb-main','实义动词是最“实”的那类动词：句子里到底干了什么、有什么、知道什么，都由它说。We swim in the sea. 这句里，只有 swim 在说我们干的事；把它删掉，这句话就散了。所以它自己能把意思撑起来：后面可以不接东西（We swim.），也可以接上被做的那一样（We help our pals.）。','We swim in the sea.'],
         ['系动词','verb-link','它不在说动作，而是把前面的主语和后面的描述连起来，说明主语是什么样。所以它后面接“什么样的”，不接动作的对象：You seem sad.（对）／You seem a sad.（错）','You seem sad.'],
         ['助动词','verb-aux','它自己没有任何动作，只帮忙变问句、否定或凑时态，真正的动作在后面。所以它后面要跟真正的动词：Does she like it?','Does she like it?'],
@@ -285,7 +345,7 @@
       root.append(close);
     }
 
-    if(number===9){
+    if(number===10){
       const id='4ch7-all';
       const section=node('section','','a1-block');
       const items=sortedWords.map(word=>({word,uses:word.uses}));
@@ -294,8 +354,8 @@
     }
     if(number===3){
       const more=node('p','','a1-block');
-      more.append('同一拼写、不同词类的词，等第四、五、六课学完，集中放在第九课复习：');
-      const go=node('a','去第九课','a1-button');go.href='sentence-game.html?level=9';
+      more.append('同一拼写、不同词类的词，等第五、六、七课学完，集中放在第十课复习：');
+      const go=node('a','去第十课','a1-button');go.href='sentence-game.html?level=10';
       more.append(go);
       root.append(more);
     }
@@ -364,7 +424,7 @@
       }));
       optionBox.append(...options);
       const title='课堂练习 · '+(startAt+1)+' / '+questions.length;
-      const prompt=mode==='focus'?(number===4?'选择适合填空的词。':'高亮动词在这句里起什么作用？'):mode==='class'?'高亮词在这句里属于哪个词类？':'高亮词在这句里是什么意思？';
+      const prompt=mode==='focus'?(number===5?'选择适合填空的词。':number===4?'判断这个名词是可数还是不可数。':'高亮动词在这句里起什么作用？'):mode==='class'?'高亮词在这句里属于哪个词类？':'高亮词在这句里是什么意思？';
       task.replaceChildren(heading(title,'4ch1-question-'+id,[en(use.sentence)]),
         node('p',prompt),highlight(node('p','','a1-vocabulary-example'),use.sentence,word.en),optionBox,feedback);
     }

@@ -3100,3 +3100,132 @@
     use.artKind=kind;
   });
 })();
+
+/* ---- 20261129 新增第四课：可数名词与不可数名词；原四至九课顺延为五至十课 ---- */
+;(function(){
+  var V=window.WMVocabulary4;if(!V)return;
+  var C=V.courses;
+  var COUNT_CATS=[
+    ['人物',['king','wife']],
+    ['动物',['bear','lion','deer']],
+    ['物品',['bell','doll','comb','shoe','sock','coin','note','page','menu','song','star','wall','nest']],
+    ['地点',['park','shop','town','room','road']],
+    ['时间单位',['hour','week','year','mile']],
+    ['事件',['trip','test','joke','meal']],
+    ['抽象概念',['plan','rule','fact']]
+  ];
+  var UNCOUNT_CATS=[
+    ['食物',['meat','milk','rice','salt','soup','corn']],
+    ['材料',['soap','wood','dust','coke']],
+    ['自然现象',['rain','snow']],
+    ['抽象概念',['time','work','news']],
+    ['物品',['hair']]
+  ];
+  var QUANT={milk:['a glass of milk','一杯牛奶'],rice:['a bowl of rice','一碗米饭'],meat:['a piece of meat','一块肉'],salt:['a bag of salt','一袋盐'],soup:['a bowl of soup','一碗汤'],corn:['a bag of corn','一袋玉米'],soap:['a bar of soap','一块肥皂'],wood:['a piece of wood','一块木头'],dust:['a bit of dust','一点灰尘'],coke:['a bag of coke','一袋焦炭'],rain:['a lot of rain','很多雨'],snow:['a lot of snow','很多雪'],time:['a lot of time','很多时间'],work:['a lot of work','很多工作'],news:['a piece of news','一条新闻'],hair:['a bit of hair','一点头发']};
+  var PLURAL={deer:['two deer','两只鹿']};
+  var MOVE=[];COUNT_CATS.concat(UNCOUNT_CATS).forEach(function(pair){
+    pair[1].forEach(function(en){MOVE.push({en:en,cat:pair[0],kind:(pair===COUNT_CATS[0]?'count':null)});});
+  });
+  var KIND={},CAT={};
+  COUNT_CATS.forEach(function(pair){pair[1].forEach(function(en){KIND[en]='count';CAT[en]=pair[0];});});
+  UNCOUNT_CATS.forEach(function(pair){pair[1].forEach(function(en){KIND[en]='uncount';CAT[en]=pair[0];});});
+  var nouns=C[5];if(!nouns)return;
+  var stay=[],moved=[];
+  nouns.words.forEach(function(w){
+    if(!KIND[w.en]||!w.uses.some(function(u){return u.part==='n';})){stay.push(w);return;}
+    var uses=w.uses.filter(function(u){return u.part==='n';});
+    uses.forEach(function(u){
+      u.countKind=KIND[w.en];u.countCat=CAT[w.en];u.silent=false;
+      if(u.countKind==='count'){
+        var pl=PLURAL[w.en]||[w.en+'s',''];
+        u.countDemo=pl[0];u.countDemoZh=pl[1]||('两个'+u.zh);
+        u.note=w.en+' 指'+u.gloss+'，是一个能一个一个数出来的东西：one '+w.en+'、'+pl[0]+'。所以是可数名词。';
+      }else{
+        var q=QUANT[w.en]||['some '+w.en,'一些'+u.zh];
+        u.countDemo=q[0];u.countDemoZh=q[1];
+        u.note=w.en+' 指'+u.gloss+'，是不能一个一个数的东西：不能说 a '+w.en+'，也不能说 two '+w.en+'；要说量，用 '+q[0]+'。所以是不可数名词。';
+      }
+    });
+    moved.push(Object.assign({},w,{uses:uses,main:uses[0].zh,zh:uses.map(function(u){return u.label+'：'+u.gloss;}).join('；')}));
+  });
+  nouns.words=stay;nouns.targets=stay.filter(function(w){return !w.exampleOnly;});
+  nouns.practice={word:stay,phrase:[],sentence:[],passage:[]};
+  stay.forEach(function(w){w.uses.forEach(function(u){
+    nouns.practice.phrase.push({id:u.id+'-phrase',kind:'phrase',en:u.phrase,zh:u.phraseZh});
+    nouns.practice.sentence.push({id:u.id+'-sentence',kind:'sentence',en:u.sentence,zh:u.sentenceZh});
+  });});
+  function makeCourse(number,list,classes){
+    var practice={word:list,phrase:[],sentence:[],passage:[]};
+    list.forEach(function(w){w.uses.forEach(function(u){
+      practice.phrase.push({id:u.id+'-phrase',kind:'phrase',en:u.phrase,zh:u.phraseZh});
+      practice.sentence.push({id:u.id+'-sentence',kind:'sentence',en:u.sentence,zh:u.sentenceZh});
+    });});
+    return {number:number,words:list,targets:list.filter(function(w){return !w.exampleOnly;}),classes:classes,practice:practice};
+  }
+  function demoUse(word,gloss,sentence,sentenceZh,kind){
+    return {id:word.id+'-demo-'+kind,part:'n',label:'名词',gloss:gloss,zh:gloss,phrase:'',
+      phraseZh:'',sentence:sentence,sentenceZh:sentenceZh,countKind:kind,
+      note:word.en+' 在这句里指的是'+gloss+'，'+(kind==='count'?'是能一个一个数出来的东西，所以可数。':'是不能一个一个数的东西，所以不可数。')};
+  }
+  var countCourse=makeCourse(4,moved,nouns.classes);
+  V.countCourse={
+    intro:[
+      '这一课只讲一件事：名词的可数与不可数。先说范围——只有名词才分可数与不可数。tall 是形容词、very 是副词、be 是动词，它们都不谈「一个、两个」。',
+      '动词也有 -s：he runs、she watches。这个 s 看的是主语是单数还是复数，叫主谓一致，不是「几个动作」。动词本身也不能加 a 或 an。',
+      '一个词可以在两个词类里跑：I run 里 run 是动词；I go for a run 里 run 已经当了名词，a 加的是当名词的那个 run。拼写一样，词类不同，规矩就不同。',
+      '形容词不能直接加 a/an：不能说 a tall；只有名词化以后才行，比如 the rich，指「有钱人这一类」，那里的 the 指一类人，不是「一个」。',
+      '不可数名词也能用 the：the milk in the fridge。the 不挑可数不可数，只有 a 和 an 挑单数可数。',
+      '所以判断顺序是：先看它在这句里是不是名词，再看是单数还是复数，再看可数还是不可数，最后才轮到 a、an、the。'
+    ],
+    sWhy:[
+      '结尾的 s 多数时候是复数标记：shoe 变 shoes、sock 变 socks。但不总是。news 里的 s 是这个词拼写本身的一部分，拆成 new + s 是错的，它从造出来那天就这么写，一直是不可数。',
+      '所以判断不看结尾，只看能不能数：news 不能说 a news，也不能说 two news；要说量，用 a piece of news。',
+      '反过来两种情况也要知道：有些词带 s 但永远当复数用，比如 glasses（眼镜）、clothes（衣服），那是成对、成组的东西，不是不可数；有些词复数压根不加 s，比如 two deer、two fish，单复同形——这一课的 deer 就是这种。',
+      '这一课里现成能对照的：news 不可数却带 s；deer 变复数也不加 s；shoe 变 shoes 是正常加 s。'
+    ],
+    countIntro:[
+      '可数名词：能一个一个数。单数前面要加 a 或 an（也可以换成 the、my 这类限定词），复数加 -s，还可以直接在词前放数字：a room、two rooms、three rooms。'
+    ],
+    uncountIntro:[
+      '不可数名词：不能一个一个数。不能加 a 或 an，没有复数，前面也不放数字。要说量，就借一个「杯、碗、块、袋」再加 of：a glass of milk、a bowl of rice、a piece of meat、a bar of soap。',
+      '注意 of 前面那个词才是被数的东西，milk 本身还是不可数：two glasses of milk，变复数的是 glass，不是 milk。'
+    ],
+    dualIntro:[
+      '同一个拼写，意思变了，可数不可数也跟着变。判断看这句里它指什么，不看拼写。',
+      '指材料、整体、抽象的东西，不可数；指一个能数的东西，或者「一次」，就可数。'
+    ],
+    rule:[
+      '一眼判：能说「一个 X、两个 X」，就是可数；只能说出「一些 X」，或者非得靠 of 才说得清量，就是不可数。',
+      '拿不准的时候看能不能直接跟数字：two milks 不通，two glasses of milk 才对。'
+    ],
+    bridge:[
+      '这一课是下一课的地基：只有单数可数名词才进得了 a 和 an。不可数的只能用 the 或者不加；复数的也是 the 或者不加。第五课就按这个前提讲 a、an、the 怎么选。'
+    ],
+    dual:[
+      {en:'time',zh:'时间／次数',a:['We have time to eat.','我们有时间吃饭。','时间，不可数'],b:['I go there three times a week.','我一周去那里三次。','次数，可数']},
+      {en:'hair',zh:'头发／一根',a:['Her hair is long.','她的头发很长。','整头头发，不可数'],b:['There is a hair in the soup.','汤里有一根头发。','一根，可数']},
+      {en:'room',zh:'房间／空间',a:['This room is nice.','这个房间很好。','房间，可数'],b:['There is room for one more.','还能再坐一个人。','空间，不可数']},
+      {en:'work',zh:'作品／工作',a:['This is a fine work.','这是一件好作品。','作品，可数'],b:['I have a lot of work today.','我今天有很多工作。','工作，不可数']}
+    ],
+    guardNote:'这一课的词只考「可数还是不可数」，不考 a 和 an 的读音；a/an 的规则留到第五课。'
+  };
+  /* 原四至九课整体后移一位 */
+  var old4=C[4],old5=nouns,old6=C[6],old7=C[7],old8=C[8],old9=C[9],old10=C[10];
+  if(old4){old4.number=5;}
+  old5.number=6;
+  if(old6){old6.number=7;}
+  if(old7){old7.number=8;}
+  if(old8){old8.number=9;}
+  if(old9){old9.number=10;}
+  delete C[4];delete C[5];delete C[6];delete C[7];delete C[8];delete C[9];delete C[10];
+  C[4]=countCourse;
+  if(old4)C[5]=old4;
+  C[6]=old5;
+  if(old6)C[7]=old6;
+  if(old7)C[8]=old7;
+  if(old8)C[9]=old8;
+  if(old9)C[10]=old9;
+  V.countMeta={countCats:COUNT_CATS,uncountCats:UNCOUNT_CATS,
+    moveCount:moved.filter(function(w){return KIND[w.en]==='count';}).length,
+    moveUncount:moved.filter(function(w){return KIND[w.en]==='uncount';}).length};
+})();
