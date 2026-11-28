@@ -86,7 +86,7 @@
     return '在「'+phrase+'」里，'+word.en+' 表示「'+use.zh+'」，'+role+'，所以是'+use.label+'。';
   }
   function narration(word,use){
-    const parts=[en(word.en),zh(use.label+'。'+use.gloss),en(use.sentence),zh(use.sentenceZh)];
+    const parts=[en(word.en),zh((number===3&&use.part==='v'?'动词':use.label)+'。'+use.gloss),en(use.sentence),zh(use.sentenceZh)];
     const why=explanation(word,use);
     if(why)parts.push(zh(why));
     if(use.skeleton)parts.push(zh(use.skeleton.includes('不跟东西')?'这句里它后面不跟东西，直接说在哪、怎么。':'这句里它后面接上被做的那一样东西。'));
@@ -172,7 +172,7 @@
       for(const use of uses){
         const box=node('div','','a1-vocabulary-use');
         box.append(
-          node('p',use.label+' · '+use.gloss),
+          node('p',(number===3&&use.part==='v'?'动词':use.label)+' · '+use.gloss),
           highlight(node('p','','a1-vocabulary-example'),use.sentence,word.en),
           node('p',use.sentenceZh)
         );
@@ -201,7 +201,7 @@
     }
     const listSpeaker=(items,id,details,grid)=>groupSpeaker('朗读这一组的 '+items.length+' 个词',id+'-group',items,details,grid);
     const reviewIntro='同一拼写，不同词类。同一个词，换个词类，意思和用法就不一样。这一课把前面几课学过的这类词放在一起对照复习。';
-    const tip=number===10?reviewIntro:number===8?'这一课全是形容词。形容词放在名词前说清它是什么样，也可以跟在 be 后面说主语的状态：a cold night（一个寒冷的夜晚），The night is cold.（夜晚很冷）。卡片只给词、义和例句和原有解说。':number===9?'这一课全是副词。副词说明动作怎么做、程度多少、时间地点：run fast（跑得快）、very cold（很冷）、Come here（来这里）。卡片只给词、义、例句和原有解说。':number===6?'这一课全是名词。卡片只给词、义和例句：能给它加 a / an、能给它起名字，它就落在名词这一类。a 与 an 怎么分，回头看第四课名词板块开头的说明。':number===5?'这一课讲冠词和名词怎么搭。先给一张汇总：冠词有 a、an、the 和「不加」四种，怎么选看单数可数、是否特指。然后分开讲：a 怎么用、an 怎么用、the 怎么用、什么情况不加（以及 my、your、this 这类限定词为什么不能再加冠词）。最后归拢哪些词能换着用。':number===7?'这一课按四类讲动词：实义动词、系动词、助动词、情态动词。判断时先看它后面接什么——自己带动作或状态、句子靠它撑起来的是实义动词；把主语和后面的描述连起来的是系动词；自己不表示动作、只帮忙提问否定或凑时态的是助动词；给后面动词加“必须、将会”态度的是情态动词。有的词会换类，同一个词后面接的东西不一样就可能是不同类型，课末再总结。':'这堂课按九大词类学四字母常用词。先看这一类词在句中起什么作用，再学词义和例句。判断词类时，可以观察位置，也要看它怎样和其他词搭配。';
+    const tip=number===10?reviewIntro:number===8?'这一课全是形容词。形容词放在名词前说清它是什么样，也可以跟在 be 后面说主语的状态：a cold night（一个寒冷的夜晚），The night is cold.（夜晚很冷）。卡片只给词、义和例句和原有解说。':number===9?'这一课全是副词。副词说明动作怎么做、程度多少、时间地点：run fast（跑得快）、very cold（很冷）、Come here（来这里）。卡片只给词、义、例句和原有解说。':number===6?'这一课全是名词。卡片只给词、义和例句：能给它加 a / an、能给它起名字，它就落在名词这一类。a 与 an 怎么分，回头看第五课冠词课的说明。':number===5?'这一课讲冠词和名词怎么搭。先给一张汇总：冠词有 a、an、the 和「不加」四种，怎么选看单数可数、是否特指。然后分开讲：a 怎么用、an 怎么用、the 怎么用、什么情况不加（以及 my、your、this 这类限定词为什么不能再加冠词）。最后归拢哪些词能换着用。':number===7?'这一课按四类讲动词：实义动词、系动词、助动词、情态动词。判断时先看它后面接什么——自己带动作或状态、句子靠它撑起来的是实义动词；把主语和后面的描述连起来的是系动词；自己不表示动作、只帮忙提问否定或凑时态的是助动词；给后面动词加“必须、将会”态度的是情态动词。有的词会换类，同一个词后面接的东西不一样就可能是不同类型，课末再总结。':'这堂课按九大词类学四字母常用词。先看这一类词在句中起什么作用，再学词义和例句。判断词类时，可以观察位置，也要看它怎样和其他词搭配。';
     const intro=node('section','','a1-block');
     const introTitle=number===3?'九大词类':number===4?'这一课讲什么：可数名词与不可数名词':number===5?'这一课讲什么：冠词与名词':number===6?'名词在句子里起什么作用？':number===7?'动词的四种用法':number===8?'形容词在句子里起什么作用？':number===9?'副词在句子里起什么作用？':'同一拼写，不同词类';
     intro.append(heading(introTitle,'4ch1-intro',[tip]),node('p',tip));
@@ -220,12 +220,14 @@
       const rest=entries.filter(item=>item!==example);
       const articles=part==='d'?words.filter(word=>word.exampleOnly):[];
       const readEntries=items=>items.flatMap(({word,uses})=>uses.flatMap(use=>narration(word,use)));
-      const blurbParts=part==='n'&&(number===3||number===5)&&WMVocabulary4.nounArticleIntro
+      const L3=number===3?WMVocabulary4.lesson3:null;
+      const blurbParts=part==='n'&&number===5&&WMVocabulary4.nounArticleIntro
         ? WMVocabulary4.nounArticleIntro.split(/\n\n+/).filter(Boolean).map(t=>t.trim())
         : [];
       section.append(heading(entry.label+(entry.en?' · '+entry.en:''),id,
-        [entry.label+'。'+entry.intro].concat(blurbParts)),node('p',entry.intro));
-      if(part==='n'&&(number===3||number===5)&&WMVocabulary4.nounArticleIntro){
+        [entry.label+'。'+entry.intro].concat(blurbParts)),
+        node('p',L3&&L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro));
+      if(part==='n'&&number===5&&WMVocabulary4.nounArticleIntro){
         const blurb=node('div',null,'a1-vocabulary-note');
         blurbParts.forEach(function(t){blurb.append(node('p',t));});
         section.append(blurb);
@@ -234,6 +236,22 @@
       for(const article of articles)section.append(card(article,article.uses,id));
       const groupSize=number===3?25:number===4?25:25;
       for(let i=0;i<rest.length;i+=groupSize)section.append(wordList(rest.slice(i,i+groupSize),id,listSpeaker));
+      if(L3){
+        if(part==='d'&&L3.numeralNote)section.append(node('p',L3.numeralNote,'a1-vocabulary-note'));
+        if(part==='r'&&L3.adverbNote){
+          const box=node('div',null,'a1-vocabulary-note');
+          box.append(node('h3','副词修饰对象对照','a1-vocab-caption'));
+          L3.adverbNote.forEach(t=>box.append(node('p',t)));
+          section.append(box);
+        }
+        const bd=L3.breakdown&&L3.breakdown[part];
+        if(bd){
+          const box=node('div',null,'a1-vocabulary-note');
+          box.append(node('h3','例句拆解','a1-vocab-caption'),
+            node('p',bd[0],'a1-vocabulary-example'),node('p',bd[1]),node('p',bd[2]));
+          section.append(box);
+        }
+      }
       root.append(section);
     }
 
@@ -352,6 +370,19 @@
       for(let i=0;i<items.length;i+=10)section.append(wordList(items.slice(i,i+10),id,listSpeaker));
       root.append(section);
     }
+    if(number===3&&WMVocabulary4.lesson3){
+      const L3=WMVocabulary4.lesson3;
+      intro.replaceChildren(heading('这一课讲什么：九大词类','4ch1-intro',
+          [zh('九大词类。')].concat(L3.lead.map(zh)),'h2'),...L3.lead.map(t=>node('p',t)));
+      const table=node('div',null,'a1-vocabulary-note');
+      table.append(node('h3','九类一览','a1-vocab-caption'));
+      L3.table.forEach(row=>{
+        const line=node('p');
+        line.append(node('strong',row[0]+' · '+row[1]+'　'),node('span',row[2]));
+        table.append(line);
+      });
+      intro.append(table);
+    }
     if(number===3){
       const more=node('p','','a1-block');
       more.append('同一拼写、不同词类的词，等第五、六、七课学完，集中放在第十课复习：');
@@ -359,7 +390,23 @@
       more.append(go);
       root.append(more);
     }
-    if(number===3&&WMVocabulary4.supplemental.words.length)root.append(wordList(WMVocabulary4.supplemental.words.map(word=>({word,uses:word.uses})),'extra',listSpeaker));
+    if(number===3){
+      const drop=['unto','lest','damn','levy','raid'];
+      const extra=WMVocabulary4.supplemental.words.filter(w=>drop.indexOf(w.en)<0);
+      if(extra.length)root.append(wordList(extra.map(word=>({word,uses:word.uses})),'extra',listSpeaker));
+    }
+    if(number===3&&WMVocabulary4.lesson3){
+      const L3=WMVocabulary4.lesson3,id='4ch1-summary';
+      const close=node('section','','a1-block a1-vocabulary-summary');
+      close.append(heading('课堂知识总结：从作用判断词类',id,
+        [zh('课堂知识总结：从作用判断词类。')].concat(L3.summaryLead.map(zh)),'h2'));
+      L3.summaryLead.forEach(t=>close.append(node('p',t)));
+      L3.summary.forEach(pair=>{
+        const line=node('p');line.append(node('strong',pair[0]+'　'),node('span','→ '+pair[1]));
+        close.append(line);
+      });
+      root.append(close);
+    }
 
     let record=read(),timer;
     const status=node('span','','a1-assessment-status');
@@ -394,7 +441,7 @@
         return;
       }
       const {id,mode,word,use,signature}=left[0];
-      const correct=mode==='class'?use.label:use.zh;
+      const correct=mode==='class'?(number===3&&use.part==='v'?'动词':use.label):use.zh;
       const allLabels=Object.values(classes).map(entry=>entry.label);
       const startAt=questions.length-left.length;
       const related=word.uses.filter(candidate=>candidate!==use).map(candidate=>mode==='class'?candidate.label:candidate.zh);

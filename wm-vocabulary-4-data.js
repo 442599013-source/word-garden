@@ -3229,3 +3229,153 @@
     moveCount:moved.filter(function(w){return KIND[w.en]==='count';}).length,
     moveUncount:moved.filter(function(w){return KIND[w.en]==='uncount';}).length};
 })();
+
+/* ---- 20261129 第三课修正：删考试不用的词、按既定释义方式重写、并入九类总表与总结 ---- */
+;(function(){
+  var V=window.WMVocabulary4;if(!V)return;
+  var c=V.courses[3];if(!c)return;
+  var DROP_W=['unto','lest','damn','levy','raid'];
+  var DROP_U=[['last','o'],['next','o'],['same','o'],['when','o']];
+  function rebuild(list){
+    c.words=list;
+    c.targets=list.filter(function(w){return !w.exampleOnly;});
+    c.practice={word:list,phrase:[],sentence:[],passage:[]};
+    list.forEach(function(w){w.uses.forEach(function(u){
+      c.practice.phrase.push({id:u.id+'-phrase',kind:'phrase',en:u.phrase,zh:u.phraseZh});
+      c.practice.sentence.push({id:u.id+'-sentence',kind:'sentence',en:u.sentence,zh:u.sentenceZh});
+    });});
+  }
+  var list=[];
+  c.words.forEach(function(w){
+    if(DROP_W.indexOf(w.en)>=0)return;
+    var uses=w.uses.filter(function(u){return DROP_U.every(function(p){return !(p[0]===w.en&&p[1]===u.part);});});
+    if(!uses.length)return;
+    list.push(Object.assign({},w,{uses:uses,main:uses[0].zh,zh:uses.map(function(u){return u.label+'：'+u.gloss;}).join('；')}));
+  });
+  rebuild(list);
+  function find(en,part){
+    var w=c.words.filter(function(x){return x.en===en;})[0];
+    if(!w)return null;
+    return w.uses.filter(function(u){return !part||u.part===part;})[0]||null;
+  }
+  function set(en,part,fields){
+    var u=find(en,part);if(!u)return;
+    Object.keys(fields).forEach(function(k){u[k]=fields[k];});
+    if(fields.part){u.label=c.classes[fields.part].label;}
+    var w=c.words.filter(function(x){return x.en===en;})[0];
+    w.zh=w.uses.map(function(x){return x.label+'：'+x.gloss;}).join('；');
+    w.main=w.uses[0].zh;w.pos=w.uses[0].part;
+  }
+  /* 名词：按三段式补正 */
+  set('bank','n',{gloss:'河岸',zh:'河岸',phrase:'the river bank',phraseZh:'那条河岸',sentence:'We sat on the river bank.',sentenceZh:'我们坐在河岸上。',
+    note:'bank 指河岸，是水边那条地。这句「We sat on the river bank.」里，bank 跟在介词 on 后，是坐的位置，作介词宾语；the 指眼前这条河岸，第一次提到时说 a river bank。所以它是名词。'});
+  var bankUses=c.words.filter(function(w){return w.en==='bank';})[0].uses;
+  bankUses.forEach(function(u){
+    if(u.part==='n'&&/机构|存取/.test(u.note||'')&&u.phrase!=='the river bank')return;
+  });
+  set('atom','n',{sentenceZh:'原子非常小。'});
+  set('baby','n',{phraseZh:'这个宝宝'});
+  set('ball','n',{phraseZh:'那个球'});
+  set('card','n',{phraseZh:'一张卡片'});
+  set('exam','n',{phraseZh:'一场考试'});
+  set('cake','n',{phraseZh:'一块蛋糕'});
+  set('idea','n',{phraseZh:'一个好主意'});
+  set('the','d',{zh:'这个、那个（特指）',phrase:'the door',phraseZh:'那扇门',sentence:'Shut the door.',sentenceZh:'把门关上。',
+    note:'the 表示「这个／那个」，是定冠词。这句「Shut the door.」里，the 放在 door 前，说明双方都知道是哪一扇门；它限定 door 所指的对象，是限定词。'});
+  set('a','d',{phrase:'a book',phraseZh:'一本书',sentence:'I have a book.',sentenceZh:'我有一本书。',
+    note:'a 表示「一个」，是不定冠词。这句「I have a book.」里，a 放在 book 前，说明是一本书、不是特定的那一本；它限定 book 所指的范围，是限定词。'});
+  set('an','d',{phrase:'an idea',phraseZh:'一个想法',sentence:'I have an idea.',sentenceZh:'我有一个想法。',
+    note:'an 表示「一个」，用在开头读元音音素的词前，是不定冠词。这句「I have an idea.」里，an 放在 idea 前，说明是一个想法；它限定 idea 所指的范围，是限定词。'});
+  /* 动词 */
+  set('been','v',{gloss:'be 的过去分词',phrase:'I have been here before.',phraseZh:'我以前来过这里',sentence:'I have been here before.',sentenceZh:'我以前来过这里。',
+    note:'been 是 be 的过去分词。这句说的是「我以前来过这里」，been 和 have 一起构成完成时，属于动词。'});
+  set('born','v',{gloss:'出生',phrase:'be born in July',phraseZh:'在七月出生',sentence:'He was born in July.',sentenceZh:'他出生于七月。',
+    note:'born 表示「出生」，常用在 be born 这个结构里。这句说的是他出生的月份，born 说明出生这回事，是动词。'});
+  set('does','v',{phrase:'does she like',phraseZh:'她喜欢吗'});
+  set('like','c',{phrase:'Do it like I do.',phraseZh:'像我这样做',sentence:'Do it like I do.',sentenceZh:'像我这样做。',
+    note:'like 表示「像……那样」。这句说的是照着我的做法办，like 把后面那句话接上来，是连词。'});
+  set('halt','v',{sentence:'We must halt the work.',sentenceZh:'我们必须停止这项工作。',note:'halt 表示「停止」。这句说的是让这件事不再往下做，halt 说明我们采取的动作，是实义动词。'});
+  set('scam','v',{sentence:'They scam people online.',sentenceZh:'他们在网上诈骗他人。',note:'scam 表示「诈骗」。这句说的是在网上哄人把钱交出去，scam 说明他们的做法，是实义动词。'});
+  /* 形容词：last / next 按定语用法讲 */
+  set('last','d',{part:'a',gloss:'上一个的',zh:'上一个的',phrase:'last week',phraseZh:'上周',sentence:'Last week was wet.',sentenceZh:'上周雨水很多。',
+    note:'last 表示「上一个的」。这句说的是刚过去的那一周，last 放在 week 前，说明是哪一周，是形容词。'});
+  set('next','d',{part:'a',gloss:'下一个的',zh:'下一个的',phrase:'the next bus',phraseZh:'下一班公共汽车',sentence:'Take the next bus.',sentenceZh:'乘坐下一班公共汽车。',
+    note:'next 表示「下一个的」。这句说的是这班之后那一班，next 放在 bus 前，说明是哪一班，是形容词。'});
+  /* 副词 / 介词 */
+  set('amid','p',{phrase:'amid the trees',phraseZh:'在树林之中',sentence:'She stood amid the trees.',sentenceZh:'她站在树林中。',
+    note:'amid 表示「在……之中」。这句说的是她站在树中间，amid 带出 the trees，说明在什么当中，是介词。'});
+  set('than','p',{phrase:'taller than me',phraseZh:'比我高'});
+  /* 冠词课那边一起改：去掉「两个元音相撞」的说法 */
+  if(V.articleCourse&&V.articleCourse.rules&&V.articleCourse.rules.an){
+    V.articleCourse.rules.an[0]='an 同样是「一个」，只用在开头读元音音素的单数可数名词前：an atom（/æ/）、an idea（/aɪ/）、an apple（/æ/）。字母是辅音、读起来是元音的也归这里：an hour，读 /ˈaʊə/；an honest man，读 /ˈɒnɪst/。an 和 a 意思一样，只是拼法按后面的读音配，写 an 是为了连读顺口，不要按字母去背。';
+  }
+  if(Array.isArray(V.nounArticleIntro))V.nounArticleIntro=V.nounArticleIntro.slice(0,3);
+  /* 第三课页面文案 */
+  V.lesson3={
+    table:[
+      ['Noun','名词','表示人、事物、地点或概念'],
+      ['Verb','动词','表示动作、变化或状态'],
+      ['Adjective','形容词','描述人或事物的性质、特征或状态'],
+      ['Adverb','副词','补充动作、程度、时间、地点等信息'],
+      ['Pronoun','代词','指代人、事物等'],
+      ['Determiner','限定词','限定名词所指的对象、归属或数量'],
+      ['Preposition','介词','表达时间、地点、方向等关系'],
+      ['Conjunction','连词','连接单词、短语或分句'],
+      ['Interjection','感叹词','表达感受、反应或应答']
+    ],
+    lead:['英语单词在句子里承担不同的作用。按它们的语法特点和用法，分成下面九类。',
+      '判断一个词属于哪一类，不能只看拼写或中文意思，要看它在具体句子里的用法。'],
+    defs:{
+      n:'名词是表示人、动物、物品、地点、事件、事物或抽象概念的词，可以作为名词短语的核心，充当句子的主语、宾语、表语。名词前面能不能加 a 或 an、加哪一个，要看它可数不可数、还要看开头读什么音，这两件事在第四课和第五课讲。',
+      v:'动词是表示动作、变化或状态的词，也是构成谓语的核心。它不一定表示身体动作，know、like、have 也算动词。按作用分，实义动词、系动词、助动词、情态动词在后面几课逐个学。',
+      a:'形容词用来描述人或事物的性质、特征或状态。常见两个位置：放名词前（a cold day），放系动词后（The day is cold.）。',
+      r:'副词可以修饰动词、形容词、其他副词，也可以修饰整句话；说明动作怎样、什么时候、在哪里、多少次、到什么程度。',
+      o:'代词用来指代人、事物、数量或已经知道的对象，避免重复名词。Tom is my friend. He is tall. 里，He 指 Tom，所以是代词。',
+      d:'限定词限定名词所指的对象、归属、数量或范围，通常放在名词前；名词前还有形容词时，限定词放在形容词前面：this book、my book、a good book。冠词 a、an、the 也属于限定词。具体哪些名词能配哪些限定词，后面几课再学。',
+      p:'介词和后面的名词、代词等组成介词短语，用来表达地点、时间、方向、方式等关系。',
+      c:'连词连接单词、短语或分句，并说出它们之间的关系，比如并列、时间、条件、比较。',
+      i:'感叹词表达说话人的情绪、感受、反应或应答，经常可以单独用。'
+    },
+    breakdown:{
+      n:['The ball is in the box.','球在盒子里。','ball 指出来的东西是一种物品，是主语 The ball 的核心词，所以属于名词。'],
+      v:['We swim in the sea.','我们在海里游泳。','swim 是主语 We 做的动作，所以属于动词。'],
+      a:['It is a tall tree.','这是一棵高树。','tall 描述 tree 高不高，所以属于形容词。'],
+      r:['He sings very well.','他唱得非常好。','very 修饰副词 well，well 修饰动词 sings；两个都在说明程度和方式，所以属于副词。'],
+      o:['This pen is mine.','这支笔是我的。','mine 相当于 my pen，指属于我的那支笔，所以属于代词。'],
+      d:['That book is mine.','那本书是我的。','that 限定 book，说明是哪一本书，所以属于限定词。'],
+      p:['The shop is near the park.','商店在公园附近。','near 带出 the park，组成介词短语，说明商店和公园的位置关系，所以属于介词。'],
+      c:['Call me when you arrive.','你到达时给我打电话。','when 把「你到达」和「给我打电话」接起来，说明什么时候打，所以属于连词。'],
+      i:['Yeah, I can do it.','嗯，我能做到。','yeah 是答应一声，表达肯定回应，所以属于感叹词。']
+    },
+    adverbNote:['He sings well. 他唱得很好。well 修饰动词 sings。',
+      'The ice is very cold. 冰非常冷。very 修饰形容词 cold。',
+      'He sings very well. 他唱得非常好。very 修饰副词 well。'],
+    numeralNote:'five、four、nine、zero 本身是基数词，在这些例句里起数量限定的作用；有的语法体系把数词单独列一类。',
+    summary:[
+      ['表示什么人、事物或概念？','名词'],
+      ['做什么、发生什么、处于什么状态？','动词'],
+      ['人或事物是什么样的？','形容词'],
+      ['怎样、何时、何地、什么程度？','副词'],
+      ['指代什么人或事物？','代词'],
+      ['哪一个、谁的、多少？','限定词'],
+      ['表达什么关系？','介词'],
+      ['连接了哪些语言成分？','连词'],
+      ['表达什么情绪或回应？','感叹词']
+    ],
+    summaryLead:['这些问题是判断的线索，不是公式。','同一个词可能属于不同词类，要看它所在的那一句；同一拼写的多词类对照，留在第十课集中复习。']
+  };
+})();
+
+/* ---- 第三课 bank 两条义项归位（上一步把「银行」误改成「河岸」） ---- */
+;(function(){
+  var V=window.WMVocabulary4;if(!V)return;
+  var w=V.courses[3].words.filter(function(x){return x.en==='bank';})[0];if(!w||w.uses.length<2)return;
+  var bank=w.uses[0],shore=w.uses[1];
+  Object.assign(bank,{gloss:'银行',zh:'银行',phrase:'the bank',phraseZh:'那家银行',
+    sentence:'The bank is near my home.',sentenceZh:'银行在我家附近。',
+    note:'bank 指一家办理存取的机构。这句「The bank is near my home.」里，bank 作主语，指说话人常去的那家；the 指双方都知道的那一家，第一次提到说 a bank，/bæŋk/ 是辅音音素。所以它是名词。'});
+  Object.assign(shore,{gloss:'河岸',zh:'河岸',phrase:'the river bank',phraseZh:'那条河岸',
+    sentence:'We sat on the river bank.',sentenceZh:'我们坐在河岸上。',
+    note:'bank 指河岸，是水边那条地。这句「We sat on the river bank.」里，bank 跟在介词 on 后，是坐的位置，作介词宾语；the 指眼前这条河岸，第一次提到说 a river bank。所以它是名词。'});
+  w.zh=w.uses.map(function(u){return u.label+'：'+u.gloss;}).join('；');
+})();
