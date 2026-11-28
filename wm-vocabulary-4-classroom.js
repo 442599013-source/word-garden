@@ -217,7 +217,7 @@
       const articles=part==='d'?words.filter(word=>word.exampleOnly):[];
       const readEntries=items=>items.flatMap(({word,uses})=>uses.flatMap(use=>narration(word,use)));
       const blurbParts=part==='n'&&WMVocabulary4.nounArticleIntro
-        ? WMVocabulary4.nounArticleIntro.split(/(?=为什么不一律用 a？|所以字母长什么样|一句话：)/).filter(Boolean).map(t=>t.trim())
+        ? WMVocabulary4.nounArticleIntro.split(/\n\n+/).filter(Boolean).map(t=>t.trim())
         : [];
       section.append(heading(entry.label+(entry.en?' · '+entry.en:''),id,
         [entry.label+'。'+entry.intro].concat(blurbParts)),node('p',entry.intro));
