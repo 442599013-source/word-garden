@@ -3455,3 +3455,20 @@
     });
   });
 })();
+
+/* ---- 第三课动词骨架行写具体：直接点出后面接的词 ---- */
+;(function(){
+  var V=window.WMVocabulary4;if(!V)return;
+  V.courses[3].words.forEach(function(word){
+    word.uses.forEach(function(u){
+      if(u.part!=='v'||!u.skeleton)return;
+      if(u.skeleton.indexOf('接下要做的那一样东西')<0)return;
+      var s=u.sentence||'',en=word.en;
+      var tail=s.slice(s.toLowerCase().indexOf(en.toLowerCase())+en.length)
+        .replace(/^[^A-Za-z]+/,'').replace(/[.?!,;，。？！、]+$/,'').trim();
+      if(!tail)return;
+      u.skeleton='… + '+en+' + '+tail+'（这句里 '+en+' 后面接的就是 '+tail+'）';
+      u.skeletonRead='这句里 '+en+' 后面接的是 '+tail+'。';
+    });
+  });
+})();

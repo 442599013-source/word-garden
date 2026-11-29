@@ -101,7 +101,7 @@
     const parts=[en(word.en),zh((number===3&&use.part==='v'?'动词':use.label)+'。'+use.gloss),en(use.sentence),zh(use.sentenceZh)];
     const why=explanation(word,use);
     if(why)parts.push(zh(why));
-    if(use.skeleton)parts.push(zh(use.skeleton.includes('不跟东西')?'这句里它后面不跟东西，直接说在哪、怎么。':'这句里它后面接上被做的那一样东西。'));
+    if(use.skeleton)parts.push(zh(use.skeletonRead||(use.skeleton.includes('不跟东西')?'这句里它后面不跟东西，直接说在哪、怎么。':use.skeleton)));
     return parts;
   }
   const multi=(number===3?WMVocabulary4.targets:targets).filter(word=>new Set(word.uses.map(use=>use.part)).size>1);
