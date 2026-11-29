@@ -241,8 +241,6 @@
         headParts=[entry.label+'。'+(L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro)];
         if(part==='d'&&L3.numeralNote)headParts.push(L3.numeralNote);
         if(part==='r'&&L3.adverbNote)headParts=headParts.concat(['副词修饰对象对照'],L3.adverbNote);
-        const bdLine=L3.breakdown&&L3.breakdown[part];
-        if(bdLine)headParts=headParts.concat(['例句拆解'],bdLine);
       }
       section.append(heading(entry.label+(entry.en?' · '+entry.en:''),id,headParts),
         node('p',L3&&L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro));
@@ -261,13 +259,6 @@
           const box=node('div',null,'a1-vocabulary-note');
           box.append(node('h3','副词修饰对象对照','a1-vocab-caption'));
           L3.adverbNote.forEach(t=>box.append(node('p',t)));
-          section.append(box);
-        }
-        const bd=L3.breakdown&&L3.breakdown[part];
-        if(bd){
-          const box=node('div',null,'a1-vocabulary-note');
-          box.append(node('h3','例句拆解','a1-vocab-caption'),
-            node('p',bd[0],'a1-vocabulary-example'),node('p',bd[1]),node('p',bd[2]));
           section.append(box);
         }
       }
