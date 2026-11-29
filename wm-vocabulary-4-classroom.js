@@ -98,9 +98,9 @@
     return '在「'+phrase+'」里，'+word.en+' 表示「'+use.zh+'」，'+role+'，所以是'+use.label+'。';
   }
   function narration(word,use){
-    const parts=[en(word.en),zh((number===3&&use.part==='v'?'动词':use.label)+'。'+use.gloss),en(use.sentence),zh(use.sentenceZh)];
-    // 朗读顺序必须与卡片从上到下的行序一致：例句→译文→语法结构→解说
-    if(use.skeleton)parts.push(zh(use.skeletonRead||(use.skeleton.includes('不跟东西')?'这句里它后面不跟东西，直接说在哪、怎么。':use.skeleton)));
+    // 朗读必须逐字对上屏幕上的每一行，顺序也按屏幕从上到下
+    const parts=[en(word.en),zh((number===3&&use.part==='v'?'动词':use.label)+'，'+use.gloss),en(use.sentence),zh(use.sentenceZh)];
+    if(use.skeleton)parts.push(zh('语法结构：'+use.skeleton));
     const why=explanation(word,use);
     if(why)parts.push(zh(why));
     return parts;
