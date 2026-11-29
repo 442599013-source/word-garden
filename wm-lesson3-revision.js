@@ -1,7 +1,7 @@
-/* Goldy Magic English — 20261130-0038. Lesson 3 classroom-only revision. */
+/* Goldy Magic English — 20261130-0840. Lesson 3 classroom-only revision. */
 (() => {
   'use strict';
-  const version='20261130-0038';
+  const version='20261130-0840';
   // One entry per existing use. Bank has two noun senses, matched by example.
   const notes={
     'a:d':'a 是不定冠词，表示一个。I have a book. 里，a 放在 book 前，表示我有一本书，不要求听的人知道是哪一本。book 的首音素 /b/ 是辅音音素，所以这里用 a。它限定了书的数量和范围，所以是限定词。',
@@ -10,7 +10,7 @@
     'arch:n':'arch 指弯成弧形的门洞。We sat by an arch. 里，an arch 指我们坐在旁边的拱门；arch 是这个名词短语的核心。an 后紧接 arch，首音素 /ɑː/ 是元音音素。arch 给这种建筑结构命名，所以是名词。',
     'atom:n':'atom 指构成物质的微小粒子。An atom is tiny. 里，An atom 是被描述的对象，atom 是其中的名称。an 后紧接 atom，首音素 /æ/ 是元音音素。atom 给这种粒子命名，所以是名词。',
     'aunt:n':'aunt 指姑妈、姨妈等亲属。My aunt has a red car. 里，My aunt 指拥有红车的人，aunt 是亲属的名称；my 说明是谁的姑妈，不再加冠词。aunt 给这种亲属关系中的人命名，所以是名词。',
-    'away:r':'away 表示「离开、远离」。She ran away. 里，ran 表示跑，away 说明她跑离了原来的地方，补充跑的方向，所以是副词。',
+    'away:r':'away 在这里表达的是方向信息，回答“朝哪里跑”的问题。它修饰的是动词 ran（跑），而不是名词，因此属于副词。由于它表达的是移动的方向，所以属于地点副词（Adverb of Place）。',
     'baby:n':'baby 指婴儿。The baby is in bed. 里，The baby 指正在床上的宝宝；the 表示语境中可以辨认的那个宝宝。baby 是这个名词短语的核心，给这类人命名，所以是名词。',
     'ball:n':'ball 指球。The ball is in the box. 里，The ball 指盒子里的球；the 表示语境中可以辨认的那个球。ball 给这种物品命名，所以是名词。',
     'bank:n:银行':'bank 指办理存款、取款等业务的银行。The bank is near my home. 里，The bank 是位于我家附近的机构，bank 是这个名词短语的核心；the 表示语境中可以辨认的那家银行。bank 给这种机构命名，所以是名词。',
@@ -25,7 +25,7 @@
     'card:n':'card 指卡片。I have a new card. 里，a new card 是我拥有的物品，card 是这个名词短语的核心。a 后紧接 new，首音素 /n/ 是辅音音素。card 给这种物品命名，所以是名词。',
     'cold:a':'cold 表示「寒冷的」，它在这句话中跟在系动词 is 后，形容名词 wind（风），说明风很冷，所以它是形容词。',
     'does:v':'does 是动词 do 的一种形式。Does she like it? 里，does 放在 she 前面，帮助把一般现在时的陈述变成疑问句，后面的 like 保持原形，表示喜欢的状态。does 在这里承担帮助提问的作用，所以是动词中的助动词。',
-    'down:r':'down 表示「向下」。Look down at the map. 里，down 说明视线朝下，补充 look 的方向，所以是副词。',
+    'down:r':'down 在这里表达的是方向信息，回答“朝哪个方向看”的问题。它修饰的是动词 look（看），而不是名词，因此属于副词。由于它表达的是视线的方向，所以属于地点副词（Adverb of Place）。',
     'down:p':'down 表示「沿着……向下」。We ran down the hill. 里，down 和 the hill 组成介词短语，说明我们跑下山的路线，所以是介词。',
     'each:d':'each 表示「每个」。Each kid has a cup. 里，each 放在 kid 前，说明逐个孩子都有一个杯子，限定所说的孩子范围，所以是限定词。',
     'each:o':'each 表示「每一个」。Each has a name. 里，each 单独指每一个相关的人或物，不必重复这些对象的名称，所以按本课采用的分类属于代词。',
@@ -44,7 +44,7 @@
     'hard:a':'hard 表示「难的」，它在这句话中跟在系动词 is 后，形容名词 task（任务），说明这项任务不容易完成，所以它是形容词。',
     'have:v':'have 表示「有」。We have time. 说的是我们现在有可支配的时间。拥有是一种状态，并不一定有身体动作；动词也能表达拥有的状态，所以 have 是动词。',
     'help:v':'help 表示「帮助」。We help our pals. 说的是我们给朋友提供帮助，协助他们做事或解决困难。help 表示这种行为，所以是动词。',
-    'here:r':'here 表示「在这里」。Stay here with me. 里，here 说明待在哪里，补充 stay 的地点，所以是副词。',
+    'here:r':'here 在这里表达的是地点信息，回答“待在哪里”的问题。它修饰的是动词 stay（停留），而不是名词，因此属于副词。由于它表达的是停留的地点，所以属于地点副词（Adverb of Place）。',
     'hers:o':'hers 表示「她的」。The blue coat is hers. 里，hers 指属于她的那件外套，相当于 her coat，不用再重复 coat，所以是物主代词。',
     'idea:n':'idea 指脑子里想到的主意。That is a good idea. 里，a good idea 说明那是什么，idea 是这个概念的名称。a 后紧接 good，首音素 /ɡ/ 是辅音音素；直接说 an idea 时，idea 的首音素 /aɪ/ 是元音音素。idea 给一种抽象概念命名，所以是名词。',
     'into:p':'into 表示「进入……里面」。He went into the room. 里，into 和 the room 组成介词短语，说明他走进哪里，所以是介词。',
@@ -73,7 +73,7 @@
     'nice:a':'nice 表示「令人愉快的」，它在这句话中形容名词 day（一天），说明那天让人感觉愉快，所以它是形容词。',
     'nine:d':'nine 表示「九」。Nine kids came. 里，nine 放在 kids 前，说明来了九个孩子。nine 在这里限定数量。',
     'none:o':'none 表示「一个也没有」。None came. 里，none 指相关的人中没有一个到来，不需要重复 people，所以按本课采用的分类属于代词。',
-    'once:r':'once 表示「一次」。I met her once. 里，once 说明见她的次数是一次，补充 met 的次数，所以是副词。',
+    'once:r':'once 在这里表达的是次数信息，回答“见过几次”的问题。它修饰的是动词 met（见面），而不是名词，因此属于副词。由于它表达的是动作发生的次数，所以属于频率副词（Adverb of Frequency）。',
     'once:c':'once 表示「一旦」。Once you come, call me. 里，once 将你到来和给我打电话联系起来，说明你一到就给我打电话，所以是连词。',
     'onto:p':'onto 表示「到……上面」。The cat got onto the bed. 里，onto 和 the bed 组成介词短语，说明猫移动到床上，所以是介词。',
     'ours:o':'ours 表示「我们的」。The tent is ours. 里，ours 指属于我们的帐篷，相当于 our tent，不必重复 tent，所以是物主代词。',
@@ -88,7 +88,7 @@
     'slow:a':'slow 表示「慢的」，它在这句话中形容名词 bus（公交车），说明这趟车行驶得慢，所以它是形容词。',
     'some:d':'some 表示「一些」。Some tips are here. 里，some 放在 tips 前，说明这里有一些提示，但没有说明具体多少条，所以是限定词。',
     'some:o':'some 表示「一些人或物」。Some wait at home. 里，some 单独指一些人，并没有说明具体是谁，所以按本课采用的分类属于代词。',
-    'soon:r':'soon 表示「不久」。They will come soon. 里，soon 说明他们什么时候来，补充 come 的时间，所以是副词。',
+    'soon:r':'soon 在这里表达的是时间信息，回答“什么时候来”的问题。它修饰的是动词 come（来），而不是名词，因此属于副词。由于它表达的是时间信息，所以属于时间副词（Adverb of Time）。',
     'such:d':'such 表示「这样的、如此的」。I saw such a big fish. 里，such 放在 a big fish 前，强调鱼如此之大；按本课采用的分类属于限定词。',
     'such:o':'such 表示「如此」。Such is life. 里，such 单独指语境中的这种情况，说明生活就是这样；按本课采用的传统分类属于代词。',
     'swim:v':'swim 表示「游泳」。We swim in the sea. 说的是我们在海水中通过身体的动作游动。swim 表示游泳这一活动，所以是动词。',
@@ -108,9 +108,9 @@
     'till:c':'till 表示「直到……为止」。Wait till the rain ends. 里，till 把等待与雨停联系起来，说明等待持续到雨停，所以是连词。',
     'true:a':'true 表示「真实的、正确的」，它在这句话中形容名词 tale（故事），说明这个故事是真实的，所以它是形容词。',
     'upon:p':'upon 在 call upon 中与 call 搭配表示拜访。I called upon my friend. 里，upon 后接 my friend，指出拜访的对象；upon 在这个搭配中是介词。',
-    'very:r':'very 表示「非常」。The ice is very cold. 里，very 修饰形容词 cold，说明冰冷到什么程度，而不是修饰动作，所以是副词。',
+    'very:r':'very 在这里表达的是程度信息，回答“冷到什么程度”的问题。它修饰的是形容词 cold（冷的），而不是名词，因此属于副词。由于它表达的是寒冷的程度，所以属于程度副词（Adverb of Degree）。',
     'warm:a':'warm 表示「温暖的」，它在这句话中形容名词 coat（外套），说明这件外套能给人温暖，所以它是形容词。',
-    'well:r':'well 表示「好地」。He can sing well. 里，well 修饰 sing，说明他唱歌唱得怎么样，所以是副词。',
+    'well:r':'well 在这里表达的是方式信息，回答“唱得怎么样”的问题。它修饰的是动词 sing（唱歌），而不是名词，因此属于副词。由于它描述的是唱歌的表现，所以属于方式副词（Adverb of Manner）。',
     'well:i':'well 在 Well, I can try. 中表示「嗯、好吧」，说话人先作出回应，再表示自己可以试试。well 在这里表达语气和反应，所以按本课采用的分类属于感叹词。',
     'were:v':'were 是动词 be 的过去式之一。We were late. 里，were 把 We 和 late 联系起来，说明我们当时迟到了。这里表达的是过去的状态，所以 were 是动词中的系动词。',
     'what:d':'what 表示「什么」。What time is it? 里，what 放在 time 前，询问具体是什么时间，限定所询问的信息范围，所以是限定词。',
@@ -171,7 +171,7 @@
     n:'名词是表示人、动物、物品、地点、事件或抽象概念的词。名词可以单独使用，也可以与限定词、形容词等组成名词短语。能不能加 a 或 an 要看名词的可数性；选 a 还是 an 要听紧随冠词的词的首音素。the 表示语境中可以辨认的对象，不要求名词必须是单数可数。第四、五课再详细学习。',
     v:'动词不仅表示身体动作，也可以表示思维活动、认知、情感、拥有、需求、发生、变化、存在和状态。部分动词帮助构成问句、否定句、时态，或表达能力、必要性、意愿等。后面的动词课再学习实义动词、系动词、助动词和情态动词。',
     a:'形容词描述人或事物的性质、特征或状态。常见位置是名词前，例如 a cold day；也可跟在系动词后，例如 The day is cold. 和 You seem sad.，并不一定只能跟在 be 后。',
-    r:'副词可以修饰动词、形容词、其他副词或整个句子，说明方式、时间、地点、次数、程度等信息。',
+    r:'形容词和副词都能修饰，但分工不同：形容词主要修饰名词，描述人或事物的性质和特征；副词修饰的不是名词，凡修饰动词、形容词、其他副词或整个句子的词，通常就归入副词。副词按它表达的信息分成几类：方式副词说怎么做，例如 fast（快速地）；时间副词说什么时候，例如 now（现在）；地点副词说在哪里，例如 here（这里）；频率副词说多久一次，例如 often（经常）；程度副词说到什么程度，例如 very（非常）；评注副词说对事情的判断或评价，例如 maybe（也许）；连接副词说前后内容的逻辑关系，例如 thus（因此）。与名词、动词、形容词这些词类相比，副词没有高度统一的核心意义，也没有统一的单词形式，所以在传统语法分类里，副词被看作杂项类别、剩余类别，像一个收纳筐：一些难以归入名词、动词、形容词、介词等其他词类，同时又符合副词语法特征的单词，就会放进副词。这也是副词含义和形式多种多样、难以用单一标准辨别的原因；学副词要重点理解它表达的信息、在句子里起的作用，而不是死记硬背。',
     o:'代词可以指代人、事物或名词短语，也可以指未知或不确定的对象。例如 Tom is my friend. He is tall. 中 He 指 Tom；What did you see? 中 what 询问未知对象。',
     d:'限定词通常放在名词前，限定其所指的对象、归属、数量或范围，可以表示特指，也可以表示泛指。例如 this book、my book、a good book。冠词 a、an、the 也属于限定词。',
     p:'介词通常与后面的名词短语、代词等组成介词短语，表达地点、时间、方向、方式等关系。',
@@ -197,6 +197,7 @@
   const cardFixes={
     'past:p':{sentenceZh:'我们跑过了大门。'},
     'very:r':{sentenceZh:'冰非常冷。'},
+    'soon:r':{sentenceZh:'他们很快就会来。'},
     'like:p':{sentenceZh:'她能像鸟儿一样歌唱。'},
     'look:v':{sentenceZh:'看这张地图。'},
     'this:d':{sentenceZh:'这一页很难懂。'},
