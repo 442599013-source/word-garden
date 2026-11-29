@@ -1,7 +1,7 @@
-/* Goldy Magic English — 20261129-2344. Lesson 3 classroom-only revision. */
+/* Goldy Magic English — 20261130-0016. Lesson 3 classroom-only revision. */
 (() => {
   'use strict';
-  const version='20261129-2344';
+  const version='20261130-0016';
   // One entry per existing use. Bank has two noun senses, matched by example.
   const notes={
     'a:d':'a 是不定冠词，表示一个。I have a book. 里，a 放在 book 前，表示我有一本书，不要求听的人知道是哪一本。book 的首音素 /b/ 是辅音音素，所以这里用 a。它限定了书的数量和范围，所以是限定词。',
@@ -33,8 +33,8 @@
     'exam:n':'exam 指考试。We have an exam. 里，an exam 指我们要参加的一场考试。an 后紧接 exam，首音素 /ɪ/ 是元音音素。exam 给这种活动命名，所以是名词。',
     'fast:a':'fast 表示「快的」，它在这句话中形容名词 car（汽车），说明这辆车速度很快，所以它是形容词。',
     'feel:v':'feel 表示「感到」。I feel good now. 里，feel 把 I 和 good 联系起来，说明我现在感觉不错，表达我的感受和状态，所以 feel 是动词中的系动词。',
-    'five:d':'five 表示「五」。Five kids came. 里，five 放在 kids 前，说明来了五个孩子。five 本身是数词，在本课采用的分类中承担数量限定的作用。',
-    'four:d':'four 表示「四」。Four eggs are left. 里，four 放在 eggs 前，说明剩下四个鸡蛋。four 本身是数词，在本课采用的分类中承担数量限定的作用。',
+    'five:d':'five 表示「五」。Five kids came. 里，five 放在 kids 前，说明来了五个孩子。five 在这里限定数量。',
+    'four:d':'four 表示「四」。Four eggs are left. 里，four 放在 eggs 前，说明剩下四个鸡蛋。four 在这里限定数量。',
     'free:a':'free 表示「免费的」，它在这句话中跟在系动词 is 后，形容名词 bus（公交车），说明乘坐这趟公交车不用付费，所以它是形容词。',
     'from:p':'from 表示「从、来自」。This note is from Ana. 里，from 和 Ana 组成介词短语，说明纸条来自谁，所以是介词。',
     'good:a':'good 表示「好的」，它在这句话中形容名词 idea（主意），说明这是个好主意，所以它是形容词。',
@@ -71,7 +71,7 @@
     'need:v':'need 表示「需要」。We need more time. 说的是现有时间不够，还需要更多时间。need 表达的是人的需求状态，而不一定是一个身体动作，所以是动词。',
     'next:a':'next 表示「下一个的」。Take the next bus. 里，next 放在 bus（公交车）前，说明要乘坐的是接下来的一班车。按本课采用的传统分类，这个用法属于形容词。',
     'nice:a':'nice 表示「令人愉快的」，它在这句话中形容名词 day（一天），说明那天让人感觉愉快，所以它是形容词。',
-    'nine:d':'nine 表示「九」。Nine kids came. 里，nine 放在 kids 前，说明来了九个孩子。nine 本身是数词，在本课采用的分类中承担数量限定的作用。',
+    'nine:d':'nine 表示「九」。Nine kids came. 里，nine 放在 kids 前，说明来了九个孩子。nine 在这里限定数量。',
     'none:o':'none 表示「一个也没有」。None came. 里，none 指相关的人中没有一个到来，不需要重复 people，所以按本课采用的分类属于代词。',
     'once:r':'once 表示「一次」。I met her once. 里，once 说明见她的次数是一次，补充 met 的次数，所以是副词。',
     'once:c':'once 表示「一旦」。Once you come, call me. 里，once 将你到来和给我打电话联系起来，说明你一到就给我打电话，所以是连词。',
@@ -121,7 +121,7 @@
     'with:p':'with 表示「和……一起」。Come with me. 里，with 和 me 组成介词短语，说明跟谁一起来，所以是介词。',
     'yeah:i':'yeah 表示「嗯、是的」。Yeah, I can do it. 里，yeah 先回应对方，表达肯定，再说明自己能做到，所以按本课采用的分类属于感叹词。',
     'your:d':'your 表示「你的、你们的」。Your cup is here. 里，your 放在 cup 前，说明杯子的归属，所以是限定词。',
-    'zero:d':'zero 表示「零」。We had zero rain. 里，zero 放在 rain 前，说明降雨量为零。zero 本身是数词，在本课采用的分类中承担数量限定的作用。'
+    'zero:d':'zero 表示「零」。We had zero rain. 里，zero 放在 rain 前，说明降雨量为零。zero 在这里限定数量。'
   };
   const skeletons={
     been:'have + been + here + before（have 与 been 构成完成时；here 表示这里，before 表示以前）',
@@ -178,10 +178,20 @@
     c:'连词连接单词、短语或分句，表达并列、时间、条件、比较等关系。',
     i:'感叹词表达说话人的情绪、感受、反应或应答，常可独立使用。'
   };
-  const summaryItems=[
-    ['We like this song.','我们喜欢这首歌。','like 表示对歌曲的喜爱，是表达情感状态的动词。'],
-    ['She can sing like a bird.','她能像鸟儿一样歌唱。','like 与 a bird 组成介词短语，说明唱歌的方式与什么相比。'],
-    ['Do it like I do.','像我这样做。','like 连接 Do it 和 I do，说明照着我的做法做；按本课传统分类属于口语连词。']
+  const summaryGroups=[
+    {word:'like',items:[
+      ['动词 · Verb','表示动作、变化、情感或状态等。','I like this song.','我喜欢这首歌。','like 表示喜爱的情感状态，属于动词。'],
+      ['名词 · Noun','给人、事物或概念命名。','I got a like.','我收到了一个点赞。','like 在这里表示一个点赞，属于名词。'],
+      ['形容词 · Adjective','描述人或事物的性质、特征。','We have like minds.','我们有相似的想法。','like 描述 minds（思想），表示相似的，属于形容词。这个用法较少见。'],
+      ['副词 · Adverb','补充说明程度、数量、方式等信息。','It cost like ten dollars.','它大约花了十美元。','like 表示大约，属于口语中的副词用法。'],
+      ['介词 · Preposition','表达事物之间的关系。','She sings like a bird.','她像鸟儿一样歌唱。','like 与 a bird 组成介词短语，表达比较关系，属于介词。'],
+      ['连词 · Conjunction','连接语言成分，表达它们之间的关系。','Do it like I do.','像我这样做。','like 连接前后两个分句，按本课传统分类属于口语连词。']
+    ]},
+    {word:'what',items:[
+      ['代词 · Pronoun','指代人、事物或未知对象。','What did you see?','你看见了什么？','what 指代未知的事物，属于代词。'],
+      ['限定词 · Determiner','限定名词所指的对象或范围。','What time is it?','现在几点？','what 放在 time 前，限定所询问的内容，属于限定词。'],
+      ['感叹词 · Interjection','表达情绪、感受或反应。','What! You won?','什么！你赢了？','what 在这里表达惊讶，属于感叹词用法。']
+    ]}
   ];
   // Classroom-only translations and contextual meanings; practice remains on the source data.
   const cardFixes={
@@ -232,12 +242,12 @@
       if(example){out[3]=example[0];out[4]=example[1];}
       return out;
     });
-    return {...base,table,defs:{...base.defs,...defs},verbExamples,
+    return {...base,table:[...table.filter(row=>row[0]!=='Verb'),...table.filter(row=>row[0]==='Verb')],defs:{...base.defs,...defs},verbExamples,
       lead:['英语单词在句子里承担不同的作用。本课采用九大词类的教学框架。个别词的归类在不同语法体系中可能有差异。','判断一个词属于哪一类，不能只看拼写或中文意思，要看它在具体句子里的用法。'],
-      adverbNote:['He sings well. 他唱得很好。well 修饰动词 sings。','The ice is very cold. 冰非常冷。very 修饰形容词 cold。','He sings very well. 他唱得非常好。very 修饰副词 well。','Sadly, he left. 遗憾的是，他离开了。Sadly 对整件事作出评价，修饰整个句子。'],
-      summary:base.summary.map((pair,i)=>i===1?['做什么、发生什么、有什么、知道什么、感受什么、处于什么状态或承担什么语法作用？','动词']:i===3?['补充说明动作、形容词、副词或整个句子的什么信息？','副词']:pair.slice()),
-      summaryItems,summaryConclusion:'三个 like 拼写一样，在不同句子中的位置和作用不同，所以可以属于不同词类。判断时要看具体用法。'};
+      adverbNote:null,numeralNote:null,
+      summaryGroups,summaryConclusion:'相同的拼写，在不同句子中的位置和作用不同，所以可以属于不同词类。判断时要看具体用法。'};
   }
   window.WMLesson3Revision=Object.freeze({version,apply,overview,notes,skeletons,verbExamples});
 })();
+
 

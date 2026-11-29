@@ -3,7 +3,7 @@
   'use strict';
   function makeClassroom(courseData){
   const {number,words,targets,classes}=courseData;
-  // 20261129-2344: only the third classroom reads revised explanations.
+  // 20261130-0016: only the third classroom reads revised explanations.
   // Original question data, IDs, answer signatures and shared courses are untouched.
   const lesson3Revision=number===3?window.WMLesson3Revision:null;
   const teachingData=lesson3Revision?lesson3Revision.apply(courseData):courseData;
@@ -125,24 +125,19 @@
       clearMark();
       audio.stop();
     }
-    function speaker(label,id,parts,segments){
+    function speaker(label,id,parts,segments,expand){
       audio.registerNarration(id,parts);
       if(segments)segments.forEach((part,i)=>audio.registerNarration(id+'-segment-'+i,part));
       const control=button('',async()=>{
         const wasPlaying=playing===control;
         stop();
         if(wasPlaying)return;
+        if(expand)expand.open=true;
         const current=token;
         playing=control;control.paint(true);audioStatus.textContent='';
         let ok=true;
         if(segments){
-          let failed=0;
-          for(let i=0;i<segments.length;i++){
-            if(current!==token)return;
-            if(await audio.play('section-'+id+'-segment-'+i)===false)failed++;
-            if(current!==token)return;
-          }
-          ok=failed===0;
+          ok=audio.playSections?await audio.playSections(...segments.map((_,i)=>'section-'+id+'-segment-'+i)):await audio.play(...segments.map((_,i)=>'section-'+id+'-segment-'+i));
         }else ok=await audio.play('section-'+id);
         if(current!==token)return;
         playing=null;control.paint(false);
@@ -153,6 +148,7 @@
         WMStudyIcons.set(control,isPlaying?'stop':'speaker',isPlaying?'停止朗读':label);
       };
       control.paint(false);
+      if(expand)control.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();});
       return control;
     }
     function groupSpeaker(label,id,items,details,grid){
@@ -271,15 +267,6 @@
       for(const article of articles)section.append(card(article,article.uses,id));
       const groupSize=number===3?25:number===4?25:25;
       for(let i=0;i<rest.length;i+=groupSize)section.append(wordList(rest.slice(i,i+groupSize),id,listSpeaker));
-      if(L3){
-        if(part==='d'&&L3.numeralNote){const box=node('div','','a1-vocabulary-note');const line=node('div','','a1-block-heading');line.append(node('p',L3.numeralNote),speaker('朗读数词说明',id+'-numeral',[zh(L3.numeralNote)]));box.append(line);section.append(box);}
-        if(part==='r'&&L3.adverbNote){
-          const box=node('div',null,'a1-vocabulary-note');
-          box.append(heading('副词修饰对象对照',id+'-adverb',[zh('副词修饰对象对照'),...L3.adverbNote.map(zh)],'h3'));
-          L3.adverbNote.forEach(t=>box.append(node('p',t)));
-          section.append(box);
-        }
-      }
       root.append(section);
     }
 
@@ -410,19 +397,18 @@
       const verbParts=([label,sentence,translation,why])=>[zh(label),en(sentence),zh(translation),zh(why)];
       const title='这一课讲什么：九大词类';
       const leadParts=[zh(title),...L3.lead.map(zh)];
-      const segments=[[...leadParts,zh('九类一览')],...L3.table.flatMap(row=>[
-        rowParts(row),...(row[0]==='Verb'?(L3.verbExamples||[]).map(verbParts):[])
-      ])];
-      const allParts=segments.flat();
-      intro.replaceChildren(heading(title,'4ch1-intro',allParts,'h2',segments),
+      const ordinary=L3.table.filter(row=>row[0]!=='Verb'),verb=L3.table.find(row=>row[0]==='Verb');
+      const segments=[[...leadParts,zh('九类一览')],...ordinary.map(rowParts)];
+      intro.replaceChildren(heading(title,'4ch1-intro',segments.flat(),'h2',segments),
         ...L3.lead.map(t=>node('p',t)));
       const table=node('div',null,'a1-vocabulary-note');
       table.append(node('h3','九类一览','a1-vocab-caption'));
-      L3.table.forEach((row,i)=>{
+      function renderRow(row,i,verbGroup=false){
         const line=node('div',null,'a1-class-row');
         const head=node('div','','a1-block-heading');
-        head.append(node('strong',row[0]+' · '+row[1],'a1-class-name'),
-          speaker('朗读'+row[1],'4ch1-overview-'+i,rowParts(row)));
+        const label=verbGroup?'动词基础定义':row[0]+' · '+row[1];
+        const parts=verbGroup?[zh(label),...rowParts(row).slice(2)]:rowParts(row);
+        head.append(node('strong',label,'a1-class-name'),speaker('朗读'+label,'4ch1-overview-'+i,parts));
         line.append(head,node('p',row[2],'a1-class-desc'));
         if(row[3]){
           const sample=node('p',null,'a1-class-sample-line');
@@ -432,15 +418,24 @@
           if(row[4])line.append(node('p',row[4],'a1-class-translation'));
           if(row[5])line.append(node('p',row[5],'a1-class-why'));
         }
-        if(row[0]==='Verb'&&L3.verbExamples)L3.verbExamples.forEach((item,j)=>{
+        return line;
+      }
+      ordinary.forEach((row,i)=>table.append(renderRow(row,i)));
+      if(verb){
+        const group=node('details','','a1-vocabulary-section');
+        const top=node('summary');top.append(node('span','Verb · 动词','a1-vocab-caption'));
+        const verbSegments=[[en('Verb'),zh('动词'),zh('动词基础定义'),...rowParts(verb).slice(2)],...(L3.verbExamples||[]).map(verbParts)];
+        top.append(speaker('朗读完整动词讲解','4ch1-overview-verb-all',verbSegments.flat(),verbSegments,group));
+        group.append(top,renderRow(verb,8,true));
+        (L3.verbExamples||[]).forEach((item,j)=>{
           const [label,sentence,translation,why]=item;
-          const subhead=node('div','','a1-block-heading');
-          subhead.append(node('p',label,'a1-class-name'),
-            speaker('朗读'+label,'4ch1-overview-verb-'+j,verbParts(item)));
+          const line=node('div','','a1-class-row'),subhead=node('div','','a1-block-heading');
+          subhead.append(node('p',label,'a1-class-name'),speaker('朗读'+label,'4ch1-overview-verb-'+j,verbParts(item)));
           line.append(subhead,node('p',sentence,'a1-class-sample-line'),node('p',translation,'a1-class-translation'),node('p',why,'a1-class-why'));
+          group.append(line);
         });
-        table.append(line);
-      });
+        table.append(group);
+      }
       intro.append(table);
     }
     if(number===3){
@@ -456,29 +451,27 @@
     if(number===3&&WMVocabulary4.lesson3){
       const L3=lesson3Overview,id='4ch1-summary';
       const close=node('section','','a1-block a1-vocabulary-summary');
-      const items=L3.summaryItems||[['We like this song.','我们喜欢这支歌。','like 表示对歌曲的喜爱，是动词。'],
-        ['She can sing like a bird.','她能唱得像鸟一样。','like 与 a bird 组成介词短语。'],
-        ['Do it like I do.','像我这样做。','like 按传统分类是口语连词。']];
-      const conclusion=L3.summaryConclusion||'三个 like 拼写一样，位置和作用不同，词类就不同。';
-      const summaryTitle='课堂知识总结：从作用判断词类',sampleTitle='示例：同一个拼写，三个词类';
-      close.append(heading(summaryTitle,id,
-        [zh(summaryTitle)].concat(L3.summaryLead.map(zh),
-          L3.summary.map(pair=>zh(pair[0]+'　→ '+pair[1])),[zh(sampleTitle)],
-          items.flatMap(it=>[en(it[0]),zh(it[1]),zh(it[2])]),[zh(conclusion)]),'h2'));
+      const conclusion=L3.summaryConclusion;
+      const summaryTitle='课堂知识总结：从作用判断词类';
+      const itemParts=([label,rule,sentence,translation,why])=>[zh(label),zh(rule),en(sentence),zh(translation),zh(why)];
+      const groups=L3.summaryGroups;
+      const sections=[[zh(summaryTitle),...L3.summaryLead.map(zh)],...groups.flatMap(g=>[[en(g.word)],...g.items.map(itemParts)]),[zh(conclusion)]];
+      close.append(heading(summaryTitle,id,sections.flat(),'h2',sections));
       L3.summaryLead.forEach(t=>close.append(node('p',t)));
-      L3.summary.forEach(pair=>{
-        const line=node('p');line.append(node('strong',pair[0]+'　'),node('span','→ '+pair[1]));
-        close.append(line);
+      groups.forEach(g=>{
+        const box=node('div',null,'a1-vocabulary-note');
+        const parts=[[en(g.word)],...g.items.map(itemParts)];
+        box.append(heading(g.word,id+'-'+g.word,parts.flat(),'h3',parts));
+        g.items.forEach((item,j)=>{
+          const [label,rule,sentence,translation,why]=item;
+          const line=node('div','','a1-class-sample'),head=node('div','','a1-block-heading');
+          head.append(node('strong',label),speaker('朗读'+g.word+' '+label,id+'-'+g.word+'-'+j,itemParts(item)));
+          line.append(head,node('p',rule),highlight(node('p','','a1-vocabulary-example'),sentence,g.word),node('p',translation,'a1-class-translation'),node('p',why,'a1-class-why'));
+          box.append(line);
+        });
+        close.append(box);
       });
-      const box=node('div',null,'a1-vocabulary-note');
-      box.append(heading(sampleTitle,id+'-examples',[zh(sampleTitle),...items.flatMap(it=>[en(it[0]),zh(it[1]),zh(it[2])]),zh(conclusion)],'h3'));
-      items.forEach(function(it){
-        const line=node('div','','a1-class-sample');
-        line.append(node('p',it[0],'a1-vocabulary-example'),node('p',it[1],'a1-class-translation'),node('p',it[2],'a1-class-why'));
-        box.append(line);
-      });
-      box.append(node('p',conclusion));
-      close.append(box);
+      close.append(node('p',conclusion));
       root.append(close);
     }
 
@@ -558,4 +551,5 @@
   }
   window.WMVocabularyClassrooms=Object.fromEntries(Object.entries(WMVocabulary4.courses).map(([id,c])=>[id,makeClassroom(c)]));
 })();
+
 

@@ -17,6 +17,7 @@
     token++;
     player.pause();
     interrupt?.();
+    reader.cancelNext?.();
     reader.stop();
   }
   function narration(line) {
@@ -76,30 +77,34 @@
       player.play().catch(() => finish(false));
     });
   }
-  async function playAt(rate,...ids) {
-    stop();
-    const current = token;
-    for (const id of ids) {
-      const sectionId = id.startsWith('section-') ? id.slice('section-'.length) : '';
-      const section = sections.get(sectionId);
-      const queue = lessonNarration.get(sectionId) ||
-        (section ? section.lines.flatMap(narration) : [task(id)]);
-      for (const entry of queue) {
-        if (!entry || current !== token) return false;
-        if (entry.id) {
-          const played = await playSound(entry.id,rate);
-          if (current !== token || !played) return false;
-        } else {
-          try { await reader.play(entry.text,entry.locale,rate); }
-          catch { return false; }
-        }
+  function getQueue(id){
+    const sectionId=id.startsWith('section-')?id.slice('section-'.length):'';
+    const section=sections.get(sectionId);
+    return lessonNarration.get(sectionId)||(section?section.lines.flatMap(narration):[task(id)]);
+  }
+  async function playQueue(rate,continueOnFailure,...ids){
+    stop();const current=token,queues=ids.map(getQueue);let failed=false;
+    for(let j=0;j<queues.length;j++){
+      const queue=queues[j];
+      for(let i=0;i<queue.length;i++){
+        const entry=queue[i];if(current!==token)return false;
+        if(!entry){failed=true;if(!continueOnFailure)return false;break;}
+        const next=queue[i+1]||queues[j+1]?.[0];
+        const warm=()=>{if(current===token&&next&&!next.id)reader.prepareNext?.(next.text,next.locale);};
+        let ok=true;
+        if(entry.id){const pending=playSound(entry.id,rate);warm();ok=await pending;}
+        else try{await reader.play(entry.text,entry.locale,rate,warm)}catch{ok=false;}
+        if(current!==token)return false;
+        if(!ok){failed=true;if(!continueOnFailure){reader.cancelNext?.();return false;}break;}
       }
     }
-    return current === token;
+    reader.cancelNext?.();return current===token&&!failed;
   }
+  const playAt=(rate,...ids)=>playQueue(rate,false,...ids);
   window.addEventListener('pagehide',stop);
   function registerNarration(id, parts) {
     lessonNarration.set(id, parts.flatMap(part=>typeof part==='string' ? narration(part) : part.locale ? [part] : [task(part.id)]));
   }
-  window.WMA1Audio = {play:(...ids) => playAt(1,...ids),playAt,stop,registerNarration};
+  window.WMA1Audio = {play:(...ids) => playAt(1,...ids),playAt,playSections:(...ids)=>playQueue(1,true,...ids),stop,registerNarration};
 })();
+
