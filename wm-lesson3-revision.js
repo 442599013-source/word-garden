@@ -1,7 +1,7 @@
-/* Goldy Magic English — 20261129-2200. Lesson 3 classroom-only revision. */
+/* Goldy Magic English — 20261129-2344. Lesson 3 classroom-only revision. */
 (() => {
   'use strict';
-  const version='20261129-2200';
+  const version='20261129-2344';
   // One entry per existing use. Bank has two noun senses, matched by example.
   const notes={
     'a:d':'a 是不定冠词，表示一个。I have a book. 里，a 放在 book 前，表示我有一本书，不要求听的人知道是哪一本。book 的首音素 /b/ 是辅音音素，所以这里用 a。它限定了书的数量和范围，所以是限定词。',
@@ -23,25 +23,25 @@
     'busy:a':'busy 表示「忙碌的」，它在这句话中形容名词 day（一天），说明那一天安排或事情很多、很忙，所以它是形容词。',
     'cake:n':'cake 指蛋糕。Mum buys a big cake. 里，a big cake 是妈妈购买的东西，cake 是其中的名称。a 后紧接 big，首音素 /b/ 是辅音音素，不能跳过 big 去判断 cake 的首音。cake 给这种食物命名，所以是名词。',
     'card:n':'card 指卡片。I have a new card. 里，a new card 是我拥有的物品，card 是这个名词短语的核心。a 后紧接 new，首音素 /n/ 是辅音音素。card 给这种物品命名，所以是名词。',
-    'cold:a':'cold 表示「寒冷的」，它在这句话中形容名词 wind（风），说明风很冷，所以它是形容词。',
+    'cold:a':'cold 表示「寒冷的」，它在这句话中跟在系动词 is 后，形容名词 wind（风），说明风很冷，所以它是形容词。',
     'does:v':'does 是动词 do 的一种形式。Does she like it? 里，does 放在 she 前面，帮助把一般现在时的陈述变成疑问句，后面的 like 保持原形，表示喜欢的状态。does 在这里承担帮助提问的作用，所以是动词中的助动词。',
     'down:r':'down 表示「向下」。Look down at the map. 里，down 说明视线朝下，补充 look 的方向，所以是副词。',
     'down:p':'down 表示「沿着……向下」。We ran down the hill. 里，down 和 the hill 组成介词短语，说明我们跑下山的路线，所以是介词。',
     'each:d':'each 表示「每个」。Each kid has a cup. 里，each 放在 kid 前，说明逐个孩子都有一个杯子，限定所说的孩子范围，所以是限定词。',
     'each:o':'each 表示「每一个」。Each has a name. 里，each 单独指每一个相关的人或物，不必重复这些对象的名称，所以按本课采用的分类属于代词。',
-    'easy:a':'easy 表示「容易的」，它在这句话中形容名词 test（测验），说明这次测验不难，所以它是形容词。',
+    'easy:a':'easy 表示「容易的」，它在这句话中跟在系动词 is 后，形容名词 test（测验），说明这次测验不难，所以它是形容词。',
     'exam:n':'exam 指考试。We have an exam. 里，an exam 指我们要参加的一场考试。an 后紧接 exam，首音素 /ɪ/ 是元音音素。exam 给这种活动命名，所以是名词。',
     'fast:a':'fast 表示「快的」，它在这句话中形容名词 car（汽车），说明这辆车速度很快，所以它是形容词。',
     'feel:v':'feel 表示「感到」。I feel good now. 里，feel 把 I 和 good 联系起来，说明我现在感觉不错，表达我的感受和状态，所以 feel 是动词中的系动词。',
     'five:d':'five 表示「五」。Five kids came. 里，five 放在 kids 前，说明来了五个孩子。five 本身是数词，在本课采用的分类中承担数量限定的作用。',
     'four:d':'four 表示「四」。Four eggs are left. 里，four 放在 eggs 前，说明剩下四个鸡蛋。four 本身是数词，在本课采用的分类中承担数量限定的作用。',
-    'free:a':'free 表示「免费的」，它在这句话中形容名词 bus（公交车），说明乘坐这趟公交车不用付费，所以它是形容词。',
+    'free:a':'free 表示「免费的」，它在这句话中跟在系动词 is 后，形容名词 bus（公交车），说明乘坐这趟公交车不用付费，所以它是形容词。',
     'from:p':'from 表示「从、来自」。This note is from Ana. 里，from 和 Ana 组成介词短语，说明纸条来自谁，所以是介词。',
     'good:a':'good 表示「好的」，它在这句话中形容名词 idea（主意），说明这是个好主意，所以它是形容词。',
     'half:d':'half 表示「一半」。Half the team came. 里，half 放在 the team 前，说明来的是整个团队的一半，起数量限定作用，所以按本课采用的分类属于限定词。',
     'half:o':'half 表示「一半」。Half were wet. 里，half 单独指语境中相关对象的一半，不再重复对象名称，所以按本课采用的分类属于代词。',
     'halt:v':'halt 表示「停止、使停止」。We must halt the work. 说的是必须让正在进行的工作停下来。halt 表示使工作停止的行为，所以是动词。',
-    'hard:a':'hard 表示「难的、坚硬的」，它在这句话中形容名词 task（任务），说明这项任务不容易完成，所以它是形容词。',
+    'hard:a':'hard 表示「难的」，它在这句话中跟在系动词 is 后，形容名词 task（任务），说明这项任务不容易完成，所以它是形容词。',
     'have:v':'have 表示「有」。We have time. 说的是我们现在有可支配的时间。拥有是一种状态，并不一定有身体动作；动词也能表达拥有的状态，所以 have 是动词。',
     'help:v':'help 表示「帮助」。We help our pals. 说的是我们给朋友提供帮助，协助他们做事或解决困难。help 表示这种行为，所以是动词。',
     'here:r':'here 表示「在这里」。Stay here with me. 里，here 说明待在哪里，补充 stay 的地点，所以是副词。',
@@ -70,7 +70,7 @@
     'near:p':'near 表示「在……附近」。The shop is near the park. 里，near 和 the park 组成介词短语，说明商店与公园的位置关系，所以是介词。',
     'need:v':'need 表示「需要」。We need more time. 说的是现有时间不够，还需要更多时间。need 表达的是人的需求状态，而不一定是一个身体动作，所以是动词。',
     'next:a':'next 表示「下一个的」。Take the next bus. 里，next 放在 bus（公交车）前，说明要乘坐的是接下来的一班车。按本课采用的传统分类，这个用法属于形容词。',
-    'nice:a':'nice 表示「好的、令人愉快的」，它在这句话中形容名词 day（一天），说明那天让人感觉愉快，所以它是形容词。',
+    'nice:a':'nice 表示「令人愉快的」，它在这句话中形容名词 day（一天），说明那天让人感觉愉快，所以它是形容词。',
     'nine:d':'nine 表示「九」。Nine kids came. 里，nine 放在 kids 前，说明来了九个孩子。nine 本身是数词，在本课采用的分类中承担数量限定的作用。',
     'none:o':'none 表示「一个也没有」。None came. 里，none 指相关的人中没有一个到来，不需要重复 people，所以按本课采用的分类属于代词。',
     'once:r':'once 表示「一次」。I met her once. 里，once 说明见她的次数是一次，补充 met 的次数，所以是副词。',
@@ -149,21 +149,21 @@
   // Each row is the single source used by both the classroom and narration.
   const verbExamples=[
     ['① 身体动作','We swim in the sea.','我们在海里游泳。','swim 表示身体在水中游动，是身体实际做出的动作。'],
-    ['② 思维活动与认知状态','I think. We know the rule.','我思考。我们知道这条规则。','think 可表示思考这一活动；know 表示已经掌握某项知识的认知状态。'],
+    ['② 思维活动与认知状态','I think about the test, and I know what to do.','我思考这次测验，并且知道该怎么做。','think 可表示思考这一活动；know 表示已经掌握某项知识的认知状态。'],
     ['③ 情感与心理状态','We like this song.','我们喜欢这首歌。','like 表示内心对这首歌的喜爱，而不是身体动作。'],
-    ['④ 拥有与需求','We have time. We need more time.','我们有时间。我们需要更多时间。','have 说明拥有时间；need 说明对更多时间的需求。'],
+    ['④ 拥有与需求','We have some time, but we need more time.','我们有一些时间，但我们需要更多时间。','have 说明拥有时间；need 说明对更多时间的需求。'],
     ['⑤ 发生与变化','Kids grow.','孩子们长大。','grow 表示孩子的身体随着时间发生生长变化。'],
-    ['⑥ 存在与状态','We live here. We were late.','我们住在这里。我们当时迟到了。','live 表示居住的状态；were 将人和过去的状态联系起来。'],
+    ['⑥ 存在与状态','We live here, and we feel good.','我们住在这里，而且感觉很好。','live 表示居住的状态；feel 表示感受，并把 we 与 good 联系起来。'],
     ['⑦ 特殊的语法作用','Does she like it? You must go. We will meet soon.','她喜欢它吗？你必须走。我们很快会见面。','does 帮助提问，must 表示必要性，will 在这里表达将来的情况。']
   ];
   const overviewByPart={
     noun:['表示人、动物、物品、地点、事件或抽象概念','baby 是婴儿的名称，card 是卡片的名称，bed 是床的名称。它们分别给人和物品命名，所以都是名词。'],
-    verb:['表示动作、思维、认知、情感、拥有、需求、发生、变化、存在和状态，也可承担语法作用','swim 表示游泳这一身体动作；know 表示知道规则的认知状态。动词不只表示动作。下面从七个方面认识动词的表达内容和语法作用，这不是七种互斥的语法分类。'],
-    adjective:['描述人或事物的性质、特征或状态','cold 放在 day 前，说明那天很冷；warm 跟在系动词 was 后，说明 night 的状态。was 是 be 的过去式，也可使用其他系动词，例如 The night became warm.（夜晚变暖了。）所以 cold 和 warm 都是形容词。'],
+    verb:['表示动作、思维、认知、情感、拥有、需求、发生、变化、存在和状态，也可承担语法作用','swim 表示游泳这一身体动作；know 表示知道这里是否安全的认知状态。动词不只表示动作。下面从七个方面认识动词的表达内容和语法作用，这不是七种互斥的语法分类。'],
+    adjective:['描述人或事物的性质、特征或状态','cold 放在 day 前，说明那天很冷；warm 跟在系动词 was 后，说明 coat（外套）的状态。was 是 be 的过去式，也可以使用其他系动词，例如 My coat feels warm.（我的外套摸起来很暖和。）所以 cold 和 warm 都是形容词。'],
     adverb:['修饰动词、形容词、其他副词或整个句子','well 修饰 sings，说明唱得怎么样；fast 修饰 runs，说明跑得怎么样。所以两者都是副词。副词也能修饰形容词、其他副词或整句话，例如 very cold（很冷）、very well（非常好）。'],
-    pronoun:['指代人、事物或名词短语，也可指未知或不确定对象','they 指看见别人的人，them 通常指被看见的另一批人；this 指眼前的东西，mine 指属于我的东西。它们指代人或物，所以都是代词。如果是他们看见了自己，一般会说 They saw themselves.'],
+    pronoun:['指代人、事物或名词短语，也可指未知或不确定对象','they 指前面提到的人，them 指他们的两支笔，this 指我手里的另一支笔，mine 相当于 my pen，指我的笔。它们指代人或物，所以都是代词。'],
     determiner:['限定名词所指的对象、归属、数量或范围，可以特指也可以泛指','this 限定 book，my 说明 cup 的归属，that 限定 desk，所以它们都是限定词。限定词并不一定指明具体哪一个，例如 a book 只表示一本书，不要求知道是哪一本。a、an、the 也属于限定词。'],
-    preposition:['表达时间、地点、方向、方式等关系','onto 与 the bed 组成介词短语，说明猫移动到床上；past 与 the gate 组成介词短语，说明我们跑过大门的路线。所以 onto 和 past 都是介词。'],
+    preposition:['表达时间、地点、方向、方式等关系','past 与 the door 组成介词短语，说明猫跑过门口的路线；onto 与 the bed 组成介词短语，说明猫跳到床上。所以 past 和 onto 都是介词。'],
     conjunction:['连接单词、短语或分句，表达它们之间的关系','when 把到家和打电话联系起来，说明打电话的时间；till 把等待和我来找你联系起来，说明等待的终点；and 连接打电话与等待这两项行为。所以都是连词。'],
     interjection:['表达感受、情绪、反应或应答','yeah 表达肯定回应，well 表示开口时的语气，所以按本课分类属于感叹词。感叹词也可表达惊讶、疼痛、喜悦等，例如 Oh!。well 在 He sings well. 中是副词，在 I am well. 中可作形容词。yeah 和 well 的归类在不同语法体系中可能有差异。']
   };
@@ -180,9 +180,28 @@
   };
   const summaryItems=[
     ['We like this song.','我们喜欢这首歌。','like 表示对歌曲的喜爱，是表达情感状态的动词。'],
-    ['She can sing like a bird.','她能唱得像鸟一样。','like 与 a bird 组成介词短语，说明唱歌的方式与什么相比。'],
+    ['She can sing like a bird.','她能像鸟儿一样歌唱。','like 与 a bird 组成介词短语，说明唱歌的方式与什么相比。'],
     ['Do it like I do.','像我这样做。','like 连接 Do it 和 I do，说明照着我的做法做；按本课传统分类属于口语连词。']
   ];
+  // Classroom-only translations and contextual meanings; practice remains on the source data.
+  const cardFixes={
+    'past:p':{sentenceZh:'我们跑过了大门。'},
+    'very:r':{sentenceZh:'冰非常冷。'},
+    'like:p':{sentenceZh:'她能像鸟儿一样歌唱。'},
+    'look:v':{sentenceZh:'看这张地图。'},
+    'this:d':{sentenceZh:'这一页很难懂。'},
+    'were:v':{sentenceZh:'我们当时迟到了。'},
+    'hard:a':{gloss:'难的'},
+    'nice:a':{gloss:'令人愉快的'},
+    'take:v':{gloss:'乘坐'},
+    'upon:p':{gloss:'（call upon）拜访'},
+  };
+  const overviewExamples={
+    verb:['We swim in the sea because we know it is safe.','我们在海里游泳，因为我们知道那里是安全的。'],
+    adjective:['It was a cold day, but my coat was warm.','那天天气很冷，但我的外套很暖和。'],
+    pronoun:['They have two pens. I can see them. This is mine.','他们有两支笔。我能看见那两支笔。这支是我的。'],
+    preposition:['The cat ran past the door and jumped onto the bed.','猫跑过门口，跳到了床上。']
+  };
   function keyFor(word,use){
     const key=word.en+':'+use.part;
     if(key==='bank:n')return key+':'+(/river bank/i.test(use.sentence)?'河岸':'银行');
@@ -196,7 +215,7 @@
       if(!note){missing.push(key);return {...use};}
       hits.add(key);
       const skeleton=use.part==='v'?skeletons[word.en]:undefined;
-      return {...use,note,silent:false,...(skeleton?{skeleton,skeletonRead:'语法结构：'+skeleton}:{})};
+      return {...use,...cardFixes[key],note,silent:false,...(skeleton?{skeleton,skeletonRead:'语法结构：'+skeleton}:{})};
     })}));
     const byId=new Map(words.map(w=>[w.id,w]));
     const targets=course.targets.map(w=>byId.get(w.id)||w);
@@ -209,7 +228,8 @@
       const revised=overviewByPart[String(row[0]).toLowerCase()];
       if(!revised)return row.slice();
       const out=row.slice();out[2]=revised[0];out[5]=revised[1];
-      if(String(row[0]).toLowerCase()==='pronoun')out[4]='他们看见了另一些人，而这个是我的。';
+      const example=overviewExamples[String(row[0]).toLowerCase()];
+      if(example){out[3]=example[0];out[4]=example[1];}
       return out;
     });
     return {...base,table,defs:{...base.defs,...defs},verbExamples,
@@ -220,3 +240,4 @@
   }
   window.WMLesson3Revision=Object.freeze({version,apply,overview,notes,skeletons,verbExamples});
 })();
+
