@@ -101,10 +101,17 @@
     reader.cancelNext?.();return current===token&&!failed;
   }
   const playAt=(rate,...ids)=>playQueue(rate,false,...ids);
-  window.addEventListener('pagehide',stop);
+  window.addEventListener('pagehide',()=>{stop();reader.cancelPageWarm?.();});
   function registerNarration(id, parts) {
     lessonNarration.set(id, parts.flatMap(part=>typeof part==='string' ? narration(part) : part.locale ? [part] : [task(part.id)]));
   }
-  window.WMA1Audio = {play:(...ids) => playAt(1,...ids),playAt,playSections:(...ids)=>playQueue(1,true,...ids),stop,registerNarration};
+  function prewarmPage(){
+    const entries=[...lessonNarration.entries()];
+    const priority=id=>id.startsWith('4ch1-intro')?0:id.startsWith('4ch1-overview')?1:id.startsWith('4ch1-class')?2:id.startsWith('4ch1-summary')?4:3;
+    entries.sort((a,b)=>priority(a[0])-priority(b[0]));
+    reader.warmPage?.(entries.flatMap(([,parts])=>parts));
+  }
+  window.WMA1Audio = {prewarmPage,play:(...ids) => playAt(1,...ids),playAt,playSections:(...ids)=>playQueue(1,true,...ids),stop,registerNarration};
 })();
+
 

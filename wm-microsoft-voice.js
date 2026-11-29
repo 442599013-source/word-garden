@@ -32,9 +32,9 @@ window.WMMicrosoftVoice=class{
   if(!afterCapture||window.WMSpeechInput?.Session?.active)return;
   try{sessionStorage.removeItem(this.captureMarker)}catch{}
  }
- destroy(){this.cancelNext();this.stop();this.prefetchController?.abort();window.WMMicrosoftVoice.instances.delete(this)}
+ destroy(){this.cancelPageWarm();this.cancelNext();this.stop();this.prefetchController?.abort();window.WMMicrosoftVoice.instances.delete(this)}
  static stopForMicrophone(){for(const instance of this.instances){instance.cancelNext();instance.stop()}}
- constructor(audio){this.audio=audio;this.token=0;this.repeatAudio=new Map();this.nextAudio=null;audio.volume=1;audio.muted=false;window.WMMicrosoftVoice.instances.add(this)}
+ constructor(audio){this.audio=audio;this.token=0;this.repeatAudio=new Map();this.nextAudio=null;this.audioJobs=new Map();this.pageWarm=null;audio.volume=1;audio.muted=false;window.WMMicrosoftVoice.instances.add(this)}
  preload(items){const queue=items.filter(([text])=>text).slice(0,90);if(this.prefetchController)this.prefetchController.abort();const controller=this.prefetchController=new AbortController();let cursor=0;const run=async()=>{let cache;try{cache=await caches.open('wordmatch-microsoft-bilingual-v9')}catch{}while(cursor<queue.length&&!controller.signal.aborted){const [text,requestedLocale]=queue[cursor++],locale=String(requestedLocale).startsWith('en')?'en-GB':requestedLocale,voice=window.WMMicrosoftVoice.voiceFor(locale),key=new URL('./__microsoft_audio_v6432__/'+voice+'/'+encodeURIComponent(text),location.href).href;try{if(cache&&await cache.match(key))continue;const response=await fetch('https://wordmatch-voice.442599013.workers.dev/tts-cache-v6493',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,locale,voice,lookupOnly:true}),signal:controller.signal});if(!response.ok)continue;window.WMMicrosoftVoice.verifyVoice(response,voice);const blob=await response.blob();if(blob.size&&blob.type.startsWith('audio/')&&cache)await cache.put(key,new Response(blob))}catch{}}};void Promise.all([run(),run()])}
  static normalizeSamples(channels){let sum=0,count=0;for(const samples of channels)for(const v of samples)if(Math.abs(v)>.003){sum+=v*v;count++}const rms=count?Math.sqrt(sum/count):0;if(rms<.0001)return channels;const gain=Math.max(1,Math.min(6,.16/rms));return channels.map(samples=>Float32Array.from(samples,v=>{const x=v*gain,a=Math.abs(x);return a<=.8?x:Math.sign(x)*(.8+.18*(1-Math.exp(-(a-.8)/.18)))}))}
  async louder(blob){const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)return {blob,changed:false};const context=new Offline(1,1,24000);const decoded=await context.decodeAudioData(await blob.arrayBuffer());const channels=[];for(let c=0;c<decoded.numberOfChannels;c++)channels.push(decoded.getChannelData(c));const pcm=window.WMMicrosoftVoice.normalizeSamples(channels),n=decoded.length,count=pcm.length,buffer=new ArrayBuffer(44+n*count*2),view=new DataView(buffer);const ascii=(at,text)=>{for(let i=0;i<text.length;i++)view.setUint8(at+i,text.charCodeAt(i))};ascii(0,'RIFF');view.setUint32(4,36+n*count*2,true);ascii(8,'WAVE');ascii(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,count,true);view.setUint32(24,decoded.sampleRate,true);view.setUint32(28,decoded.sampleRate*count*2,true);view.setUint16(32,count*2,true);view.setUint16(34,16,true);ascii(36,'data');view.setUint32(40,n*count*2,true);for(let i=0;i<n;i++)for(let c=0;c<count;c++){const v=Math.max(-1,Math.min(1,pcm[c][i]));view.setInt16(44+(i*count+c)*2,v<0?v*32768:v*32767,true)}return {blob:new Blob([buffer],{type:'audio/wav'}),changed:true}}
@@ -46,7 +46,7 @@ window.WMMicrosoftVoice=class{
  }
  cancelNext(){this.nextAudio?.controller.abort();this.nextAudio=null;}
  remember(key,blob){this.repeatAudio.delete(key);this.repeatAudio.set(key,blob);while(this.repeatAudio.size>16)this.repeatAudio.delete(this.repeatAudio.keys().next().value);}
- async getAudio(text,locale,signal){
+ async fetchAudio(text,locale,signal){
   const {voice,key}=this.audioKey(text,locale),cached=this.repeatAudio.get(key);
   if(cached)return cached;
   const boostedKey=key.replace('__microsoft_audio_v6432__','__microsoft_audio_louder_v6481__');
@@ -75,6 +75,34 @@ window.WMMicrosoftVoice=class{
   check();
   if(!boosted){try{const normalized=await deadline(this.louder(blob),6000,'Audio processing timeout');check();blob=normalized.blob;if(cache&&normalized.changed)void cache.put(boostedKey,new Response(blob)).catch(()=>{})}catch{check()}}
   check();this.remember(key,blob);return blob;
+ }
+ async getAudio(text,locale,signal){
+  const {key}=this.audioKey(text,locale);if(signal.aborted)throw new DOMException('Stopped','AbortError');
+  const ready=this.repeatAudio.get(key);if(ready)return ready;
+  let job=this.audioJobs.get(key);
+  if(!job){
+   const controller=new AbortController();
+   const promise=this.fetchAudio(text,locale,controller.signal).finally(()=>this.audioJobs.delete(key));
+   job={promise,controller};this.audioJobs.set(key,job);
+  }
+  // An individual click or prefetch cancellation must not cancel a shared synthesis job.
+  let abort;
+  try{return await Promise.race([job.promise,new Promise((_,reject)=>{abort=()=>reject(new DOMException('Stopped','AbortError'));signal.addEventListener('abort',abort,{once:true});if(signal.aborted)abort()})])}
+  finally{signal.removeEventListener('abort',abort)}
+ }
+ cancelPageWarm(){this.pageWarm?.abort();this.pageWarm=null;for(const job of this.audioJobs.values())job.controller.abort();}
+ warmPage(items){
+  if(this.pageWarm)return;
+  const controller=new AbortController();this.pageWarm=controller;
+  const seen=new Set(),queue=[];
+  for(const entry of items){if(!entry?.text||!entry.locale)continue;const key=this.audioKey(entry.text,entry.locale).key;if(!seen.has(key)){seen.add(key);queue.push(entry)}}
+  let cursor=0,paused=false;
+  const run=async()=>{while(!controller.signal.aborted&&!paused&&cursor<queue.length){
+   const entry=queue[cursor++];try{await this.getAudio(entry.text,entry.locale,controller.signal)}catch(error){
+    if(/429|503/.test(String(error)))paused=true;
+   }
+  }};
+  void Promise.all([run(),run()]).finally(()=>{if(this.pageWarm===controller)this.pageWarm=null});
  }
  prepareNext(text,locale='en-GB'){
   locale=String(locale).startsWith('en')?'en-GB':locale;
@@ -119,5 +147,6 @@ if(['reading','writing'].includes(document.body?.dataset.skill)){
  restorePlayback();
  window.addEventListener('pageshow',restorePlayback);
 }
-window.addEventListener('wm-companions-change',()=>{for(const instance of window.WMMicrosoftVoice.instances)instance.stop()});})();
+window.addEventListener('wm-companions-change',()=>{for(const instance of window.WMMicrosoftVoice.instances){instance.cancelPageWarm();instance.stop()}});})();
+
 

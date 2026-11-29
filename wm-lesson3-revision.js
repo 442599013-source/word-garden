@@ -1,7 +1,7 @@
-/* Goldy Magic English — 20261130-0016. Lesson 3 classroom-only revision. */
+/* Goldy Magic English — 20261130-0038. Lesson 3 classroom-only revision. */
 (() => {
   'use strict';
-  const version='20261130-0016';
+  const version='20261130-0038';
   // One entry per existing use. Bank has two noun senses, matched by example.
   const notes={
     'a:d':'a 是不定冠词，表示一个。I have a book. 里，a 放在 book 前，表示我有一本书，不要求听的人知道是哪一本。book 的首音素 /b/ 是辅音音素，所以这里用 a。它限定了书的数量和范围，所以是限定词。',
@@ -218,7 +218,7 @@
     return key;
   }
   function apply(course){
-    if(!course||course.number!==3) return course;
+    if(!course||course.number!==3||course.syncedLesson3) return course;
     const hits=new Set(),missing=[];
     const words=course.words.map(word=>({...word,uses:word.uses.map(use=>{
       const key=keyFor(word,use),note=notes[key];
@@ -247,7 +247,62 @@
       adverbNote:null,numeralNote:null,
       summaryGroups,summaryConclusion:'相同的拼写，在不同句子中的位置和作用不同，所以可以属于不同词类。判断时要看具体用法。'};
   }
-  window.WMLesson3Revision=Object.freeze({version,apply,overview,notes,skeletons,verbExamples});
+  // Only level 3 is finalized. Reuse every original word/use ID and append new IDs.
+  function sync(base){
+    if(!base||base.syncedLesson3)return base;
+    const classroomView=apply(base);
+    const words=classroomView.words.map(w=>({...w,uses:w.uses.map(u=>({...u,zh:u.gloss,label:u.part==='v'?'动词':u.label}))}));
+    const byWord=new Map(words.map(w=>[w.en,w]));
+    const parts={动词:'v',名词:'n',形容词:'a',副词:'r',代词:'o',限定词:'d',介词:'p',连词:'c',感叹词:'i'};
+    const summaryPhrases={
+      'like:v':['like this song','喜欢这首歌','喜欢'],
+      'like:n':['a like','一个点赞','点赞'],
+      'like:a':['like minds','相似的想法','相似的（较少见）'],
+      'like:r':['like ten dollars','大约十美元','大约（口语）'],
+      'like:p':['like a bird','像鸟儿一样','像'],
+      'like:c':['like I do','像我这样','像……那样（口语）'],
+      'what:o':['what you saw','你看到的东西','什么'],
+      'what:d':['what time','什么时间','什么（放名词前）'],
+      'what:i':['What!','什么！','什么！（惊讶）']
+    };
+    for(const group of summaryGroups){
+      const w=byWord.get(group.word);
+      for(const [label,rule,sentence,sentenceZh,note] of group.items){
+        const cls=label.split(' · ')[0],part=parts[cls];
+        const [phrase,phraseZh,gloss]=summaryPhrases[group.word+':'+part];
+        let use=w.uses.find(u=>u.part===part);
+        if(!use){use={id:w.id+'-use-summary-'+part};w.uses.push(use)}
+        Object.assign(use,{part,label:cls,gloss,zh:gloss,phrase,phraseZh,sentence,sentenceZh,note,silent:false});
+      }
+    }
+    const termExamples={
+      noun:['a noun','一个名词','A noun names a thing.','名词给事物命名。'],
+      adjective:['an adjective','一个形容词','An adjective can describe a coat.','形容词可以描述一件外套。'],
+      adverb:['an adverb','一个副词','An adverb can describe how we swim.','副词可以说明我们怎样游泳。'],
+      pronoun:['a pronoun','一个代词','"They" is a pronoun.','They 是代词。'],
+      determiner:['a determiner','一个限定词','"My" is a determiner.','My 是限定词。'],
+      preposition:['a preposition','一个介词','"With" is a preposition.','With 是介词。'],
+      conjunction:['a conjunction','一个连词','"And" is a conjunction.','And 是连词。'],
+      interjection:['an interjection','一个感叹词','"Yeah" is an interjection.','Yeah 是感叹词。'],
+      verb:['a verb','一个动词','A verb can show an action.','动词可以表示动作。']
+    };
+    for(const [part,entry] of Object.entries(base.classes)){
+      const en=entry.en;if(byWord.has(en))continue;
+      const id='4ch1-word-'+en,[phrase,phraseZh,sentence,sentenceZh]=termExamples[en];
+      const term={id,kind:'word',en,exampleOnly:false,uses:[{id:id+'-use-term',part:'n',label:'名词',gloss:entry.label,zh:entry.label,phrase,phraseZh,sentence,sentenceZh,note:en+' 表示「'+entry.label+'」。'}]};
+      words.push(term);byWord.set(en,term);
+    }
+    for(const w of words){w.zh=w.uses.map(u=>u.label+'：'+u.zh).join('；');w.main=w.uses[0].zh;w.pos=w.uses[0].part;}
+    const practice={...base.practice,word:words,phrase:[],sentence:[]};
+    for(const w of words)for(const u of w.uses){
+      practice.phrase.push({id:u.id+'-phrase',kind:'phrase',en:u.phrase,zh:u.phraseZh});
+      practice.sentence.push({id:u.id+'-sentence',kind:'sentence',en:u.sentence,zh:u.sentenceZh});
+    }
+    return {...base,syncedLesson3:true,classroomView,words,targets:words.filter(w=>!w.exampleOnly),practice};
+  }
+  window.WMLesson3Revision=Object.freeze({version,apply,overview,sync,notes,skeletons,verbExamples});
+  if(window.WMVocabulary4?.courses?.[3])window.WMVocabulary4.courses[3]=sync(window.WMVocabulary4.courses[3]);
 })();
+
 
 

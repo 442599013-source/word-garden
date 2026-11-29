@@ -34,7 +34,7 @@ export default {
   const url=new URL(request.url);
   if(request.method==='OPTIONS')return new Response(null,{headers:cors()});
   if(url.pathname==='/stt'&&request.method==='POST')return shortSpeech(request,env);
-  if(url.pathname==='/health')return sttJson({service:'wordmatch-voice',version:'audio-backup-v1',sttReady:!!env.AZURE_SPEECH_KEY},200);
+  if(url.pathname==='/health')return sttJson({service:'wordmatch-voice',version:'20261130-0038',sttReady:!!env.AZURE_SPEECH_KEY},200);
   if(!['/tts','/tts-cache-v6493'].includes(url.pathname)||request.method!=='POST')return json('Not found',404);
   if(request.headers.get('Origin')!==ALLOWED_ORIGIN)return json('Origin not allowed',403);
   if(!env.AUDIO_CACHE||!env.AZURE_SPEECH_KEY)return json('Worker cache or Azure key not configured',503);
@@ -50,9 +50,7 @@ export default {
   const cacheKey='speech:'+hash;
   const params={hash,cacheKey,locale,voice,text};
   try {
-    const stored=await readShared(env,params);
-    if(stored)return audioResponse(stored,true,voice);
-    if(url.pathname==='/tts-cache-v6493'||data.lookupOnly)return json('Audio not stored',404);
+    if(url.pathname==='/tts-cache-v6493'||data.lookupOnly){const stored=await readShared(env,params);return stored?audioResponse(stored,true,voice):json('Audio not stored',404);}
     if(!env.VOICE_COORDINATOR)return json('Shared synthesis is paused until the coordinator is bound',503);
     const id=env.VOICE_COORDINATOR.idFromName('shared-voice-v1');
     return await env.VOICE_COORDINATOR.get(id).fetch('https://voice.internal/generate',{method:'POST',body:JSON.stringify(params)});
@@ -60,14 +58,16 @@ export default {
  }
 };
 
+async function boundedFetch(url,options,ms,consume){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
+ try{const response=await fetch(url,{...options,signal:controller.signal});return await consume(response)}finally{clearTimeout(timer)}
+}
 async function synthesize(env,{text,locale,voice}){
   const ssml=`<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${locale}"><voice name="${voice}">${xmlEscape(text)}</voice></speak>`;
-  let response;
-  try{response=await fetch(`https://${env.AZURE_SPEECH_REGION||'eastus'}.tts.speech.microsoft.com/cognitiveservices/v1`,{method:'POST',headers:{'Ocp-Apim-Subscription-Key':env.AZURE_SPEECH_KEY,'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3','User-Agent':'wordmatch-tts'},body:ssml})}catch{return json('Azure connection failed',502)}
-  if(!response.ok)return json(response.status===429?'Azure free tier is rate-limited; try again later':`Azure returned ${response.status}`,response.status===429?429:502);
-  const audio=await response.arrayBuffer();
-  if(!audio.byteLength)return json('Azure returned empty audio',502);
-  return audio;
+  try{return await boundedFetch(`https://${env.AZURE_SPEECH_REGION||'eastus'}.tts.speech.microsoft.com/cognitiveservices/v1`,{method:'POST',headers:{'Ocp-Apim-Subscription-Key':env.AZURE_SPEECH_KEY,'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3','User-Agent':'wordmatch-tts'},body:ssml},15000,async response=>{
+    if(!response.ok)return json(response.status===429?'Azure free tier is rate-limited; try again later':`Azure returned ${response.status}`,response.status===429?429:502);
+    const audio=await response.arrayBuffer();return audio.byteLength?audio:json('Azure returned empty audio',502);
+  })}catch{return json('Azure connection failed or timed out',502)}
 }
 
 // All OSS credentials stay in Worker secrets. A custom HTTPS host can point at a private bucket.
@@ -90,7 +90,7 @@ async function oss(env,method,hash,body){
  for(const component of [day,region,'oss','aliyun_v4_request'])key=await hmac(key,component);
  const signature=hex(await hmac(key,['OSS4-HMAC-SHA256',date,scope,digest].join('\n')));
  headers.Authorization='OSS4-HMAC-SHA256 Credential='+env.OSS_ACCESS_KEY_ID+'/'+scope+',Signature='+signature;
- return fetch('https://'+env.OSS_HOST+'/'+path,{method,headers,body,redirect:'error'});
+ return boundedFetch('https://'+env.OSS_HOST+'/'+path,{method,headers,body,redirect:'error'},method==='GET'?3500:10000,async response=>({ok:response.ok,status:response.status,data:response.ok&&method==='GET'?await response.arrayBuffer():null}));
 }
 function usesOSS(env,hash){
  return !!env.OSS_BUCKET&&((env.OSS_PILOT_HASHES==='all')||String(env.OSS_PILOT_HASHES||'').split(',').map(s=>s.trim()).includes(hash));
@@ -98,7 +98,7 @@ function usesOSS(env,hash){
 async function readShared(env,p){
  if(usesOSS(env,p.hash)){
   const response=await oss(env,'GET',p.hash);
-  if(response.ok)return response.arrayBuffer();
+  if(response.ok)return response.data;
   if(response.status!==404)throw Error('OSS read failed');
  }
  return env.AUDIO_CACHE.get(p.cacheKey,'arrayBuffer');
@@ -111,7 +111,7 @@ async function writeShared(env,p,audio){
 }
 // Coordinate misses across regions, keep successfully generated files until shared writes recover.
 export class VoiceCoordinator{
- constructor(state,env){this.db=state.storage;this.env=env;this.inflight=new Map()}
+ constructor(state,env){this.state=state;this.db=state.storage;this.env=env;this.inflight=new Map();this.writes=new Map()}
  async fetch(request){
   const p=await request.json();
   let job=this.inflight.get(p.hash);
@@ -124,50 +124,65 @@ export class VoiceCoordinator{
    return result instanceof Response?result.clone():audioResponse(result,false,p.voice);
   }catch{return json('Shared audio temporarily unavailable',503)}
  }
+ async pendingAudio(hash){
+   const prefix='pending:'+hash+':',count=await this.db.get(prefix+'count');
+   if(!count)return null;
+   const keys=Array.from({length:count},(_,i)=>prefix+i),parts=await this.db.get(keys);
+   if(keys.some(key=>!parts.get(key)))throw Error('Pending audio incomplete');
+   return new Blob(keys.map(key=>parts.get(key))).arrayBuffer();
+ }
+ async scheduleAlarm(time){
+   const previous=await this.db.getAlarm();if(previous==null||previous>time)await this.db.setAlarm(time);
+ }
+ async queueWrite(p,audio){
+   const retry={hash:p.hash,cacheKey:p.cacheKey,next:Date.now()+1000};
+   await this.db.put('retry:'+p.hash,retry);await this.scheduleAlarm(retry.next);
+   this.state.waitUntil(this.flush(p,audio));
+ }
+ async flush(p,audio){
+   if(this.writes.has(p.hash))return this.writes.get(p.hash);
+   const job=(async()=>{
+     const pauseKey=usesOSS(this.env,p.hash)?'pause:oss':'pause:kv';
+     try{
+       await writeShared(this.env,p,audio);
+       await this.db.delete('retry:'+p.hash);
+       if(!usesOSS(this.env,p.hash)){
+         const expiry=Date.now()+180000;await this.db.put('expiry:'+p.hash,expiry);await this.scheduleAlarm(expiry);
+       }else await this.clearPending(p.hash);
+     }catch{
+       const next=usesOSS(this.env,p.hash)?Date.now()+60000:(Math.floor(Date.now()/86400000)+1)*86400000;
+       await this.db.put(pauseKey,next);await this.db.put('retry:'+p.hash,{hash:p.hash,cacheKey:p.cacheKey,next});await this.scheduleAlarm(next);
+     }
+   })().finally(()=>this.writes.delete(p.hash));
+   this.writes.set(p.hash,job);return job;
+ }
  async generate(p){
-  const stored=await readShared(this.env,p);
-  if(stored)return stored;
-  const prefix='pending:'+p.hash+':';
-  const count=await this.db.get(prefix+'count');
-  let audio;
-  if(count){
-   const keys=Array.from({length:count},(_,i)=>prefix+i);
-   const parts=await this.db.get(keys);
-   audio=await new Blob(keys.map(key=>parts.get(key))).arrayBuffer();
-   if(Number(await this.db.get('expiry:'+p.hash))>Date.now())return audio;
-  }
-  const pauseKey=usesOSS(this.env,p.hash)?'pause:oss':'pause:kv';
-  if(Number(await this.db.get(pauseKey))>Date.now())return audio||json('Shared storage full; generation paused',503);
-  if(!audio){
-   audio=await synthesize(this.env,p);
-   if(audio instanceof Response)return audio;
-   const chunks={};
+   // The durable pending copy is checked first, avoiding duplicate synthesis while OSS writes.
+   let audio=await this.pendingAudio(p.hash);
+   if(audio){const retry=await this.db.get('retry:'+p.hash);if(retry&&retry.next<=Date.now()&&!this.writes.has(p.hash))this.state.waitUntil(this.flush(p,audio));else if(!retry&&!await this.db.get('expiry:'+p.hash))await this.queueWrite(p,audio);return audio;}
+   const stored=await readShared(this.env,p);if(stored)return stored;
+   const pauseKey=usesOSS(this.env,p.hash)?'pause:oss':'pause:kv';
+   if(Number(await this.db.get(pauseKey))>Date.now())return json('Shared storage full; generation paused',503);
+   audio=await synthesize(this.env,p);if(audio instanceof Response)return audio;
+   const prefix='pending:'+p.hash+':',chunks={};
    for(let i=0;i<audio.byteLength;i+=65536)chunks[prefix+i/65536]=audio.slice(i,i+65536);
    chunks[prefix+'count']=Math.ceil(audio.byteLength/65536);
-   await this.db.put(chunks);
-  }
-  try{await writeShared(this.env,p,audio)}
-  catch{
-   const delay=usesOSS(this.env,p.hash)?Date.now()+60000:(Math.floor(Date.now()/86400000)+1)*86400000;
-   await this.db.put(pauseKey,delay);
-   return audio;
-  }
-  // Retain a short copy during KV propagation so simultaneous regions cannot regenerate.
-  if(!usesOSS(this.env,p.hash)){
-   await this.db.put('expiry:'+p.hash,Date.now()+180000);
-   if(await this.db.getAlarm()==null)await this.db.setAlarm(Date.now()+185000);
-  }else await this.clearPending(p.hash);
-  return audio;
+   // Durable journal before returning, but never wait for remote OSS/KV writes.
+   await this.db.put(chunks);await this.queueWrite(p,audio);return audio;
  }
  async clearPending(hash){
   const rows=await this.db.list({prefix:'pending:'+hash+':'});
   if(rows.size)await this.db.delete([...rows.keys()]);
  }
  async alarm(){
-  const rows=await this.db.list({prefix:'expiry:'});
-  for(const [key,time] of rows)if(time<=Date.now()){
-   await this.clearPending(key.slice(7));await this.db.delete(key);
-  }
-  if((await this.db.list({prefix:'expiry:',limit:1})).size)await this.db.setAlarm(Date.now()+185000);
+  const now=Date.now(),rows=await this.db.list({prefix:'expiry:'});
+  for(const [key,time] of rows)if(time<=now){await this.clearPending(key.slice(7));await this.db.delete(key);}
+  const retry=await this.db.list({prefix:'retry:'});let next=Infinity;
+  for(const [key,p] of retry){if(p.next<=now){const audio=await this.pendingAudio(p.hash);if(audio)await this.flush(p,audio);else await this.db.delete(key);}else next=Math.min(next,p.next);}
+  for(const [,time] of await this.db.list({prefix:'expiry:'}))next=Math.min(next,time);
+  for(const [,p] of await this.db.list({prefix:'retry:'}))next=Math.min(next,p.next);
+  if(Number.isFinite(next))await this.db.setAlarm(Math.max(Date.now()+1000,next));
+
  }
 }
+

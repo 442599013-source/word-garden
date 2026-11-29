@@ -3,10 +3,10 @@
   'use strict';
   function makeClassroom(courseData){
   const {number,words,targets,classes}=courseData;
-  // 20261130-0016: only the third classroom reads revised explanations.
+  // 20261130-0038: only the third classroom reads revised explanations.
   // Original question data, IDs, answer signatures and shared courses are untouched.
   const lesson3Revision=number===3?window.WMLesson3Revision:null;
-  const teachingData=lesson3Revision?lesson3Revision.apply(courseData):courseData;
+  const teachingData=courseData.classroomView||(lesson3Revision?lesson3Revision.apply(courseData):courseData);
   const lesson3Overview=lesson3Revision?lesson3Revision.overview(WMVocabulary4.lesson3):WMVocabulary4.lesson3;
   const audio=WMA1Audio;
   const key='goldy-vocabulary-4:practice';
@@ -543,6 +543,7 @@
         node('p',prompt),highlight(node('p','','a1-vocabulary-example'),use.sentence,word.en),optionBox,feedback);
     }
     refresh();
+    if(number===3)audio.prewarmPage?.();
     if(location.hash==='#a1-assessment')open();
     window.addEventListener('pagehide',()=>{clearTimeout(timer);stop()});
     window.addEventListener('pageshow',event=>{if(event.persisted&&!task.hidden){record=read();draw()}});
@@ -551,5 +552,6 @@
   }
   window.WMVocabularyClassrooms=Object.fromEntries(Object.entries(WMVocabulary4.courses).map(([id,c])=>[id,makeClassroom(c)]));
 })();
+
 
 
