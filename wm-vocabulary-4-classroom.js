@@ -407,16 +407,6 @@
       intro.append(table);
     }
     if(number===3){
-      const more=node('section','','a1-block');
-      const id='4ch1-next';
-      const lines=['这一课先认清九类。接下来第四课讲可数名词与不可数名词，第五课讲冠词怎么和名词搭配，然后第六课到第九课把名词、动词、形容词、副词逐个学细。',
-        '同一个词在不同句子里可能属于不同词类，这件事等前面几课学完，再回头一起对照，不用现在背。'];
-      more.append(heading('接下来往哪走','4ch1-next-title',
-        [zh('接下来往哪走。')].concat(lines.map(zh)),'h2'),
-        ...lines.map(t=>node('p',t)));
-      root.append(more);
-    }
-    if(number===3){
       const drop=['unto','lest','damn','levy','raid'];
       const extra=WMVocabulary4.supplemental.words.filter(w=>drop.indexOf(w.en)<0);
       if(extra.length)root.append(wordList(extra.map(word=>({word,uses:word.uses})),'extra',listSpeaker));
@@ -426,12 +416,29 @@
       const close=node('section','','a1-block a1-vocabulary-summary');
       close.append(heading('课堂知识总结：从作用判断词类',id,
         [zh('课堂知识总结：从作用判断词类。')].concat(L3.summaryLead.map(zh),
-          L3.summary.map(pair=>zh(pair[0]+' 是'+pair[1]+'。'))),'h2'));
+          L3.summary.map(pair=>zh(pair[0]+' 是'+pair[1]+'。')),
+          [zh('示例：同一个拼写，三个词类。'),
+           zh('We like this song.我们喜欢这支歌。like 是动词，作谓语，说我们喜欢什么。'),
+           zh('She can sing like a bird.她能唱得像鸟一样。like 是介词，放在 a bird 前面，介绍像什么。'),
+           zh('Do it like I do.像我这样做。like 是连词，把我这样做接上去，说明照着谁的做法。'),
+           zh('三个 like 拼写一样，位置和作用不同，词类就不同，判断只看它在句子里干什么。')]),'h2'));
       L3.summaryLead.forEach(t=>close.append(node('p',t)));
       L3.summary.forEach(pair=>{
         const line=node('p');line.append(node('strong',pair[0]+'　'),node('span','→ '+pair[1]));
         close.append(line);
       });
+      const box=node('div',null,'a1-vocabulary-note');
+      box.append(node('h3','示例：同一个拼写，三个词类','a1-vocab-caption'));
+      const items=[['We like this song.','我们喜欢这支歌。','like 是动词，作谓语，说我们喜欢什么。'],
+        ['She can sing like a bird.','她能唱得像鸟一样。','like 是介词，放在 a bird 前面，介绍“像什么”。'],
+        ['Do it like I do.','像我这样做。','like 是连词，把“我这样做”接上去，说明照着谁的做法。']];
+      items.forEach(function(it){
+        const line=node('div','','a1-class-sample');
+        line.append(node('p',it[0],'a1-vocabulary-example'),node('p',it[1],'a1-class-translation'),node('p',it[2],'a1-class-why'));
+        box.append(line);
+      });
+      box.append(node('p','三个 like 拼写一样，位置和作用不同，词类就不同——判断只看它在句子里干什么，不看它长什么样。'));
+      close.append(box);
       root.append(close);
     }
 
