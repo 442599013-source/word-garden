@@ -5,7 +5,7 @@
   'use strict';
   const classes = {
     n:{label:'名词', en:'noun', intro:'noun 就是「名词」。给人、事物、地点或概念命名。可作主语、宾语，也可出现在介词后。', example:'book', reason:'给句中提到的人、事物或概念命名'},
-    v:{label:'动词', en:'verb', intro:'verb 就是「动词」。表示做什么、发生了什么或处于什么状态。助动词和情态动词帮助构成谓语。', example:'read', reason:'说明动作、变化或状态，是谓语或动词短语的一部分'},
+    v:{label:'动词', en:'verb', intro:'verb 就是「动词」。表示做什么、发生了什么或处于什么状态。助动词和情态动词不自己说事，是帮忙的，要和别的动词一起用。', example:'read', reason:'说明动作、变化或状态，常常就是句子里主要的那个动词'},
     a:{label:'形容词', en:'adjective', intro:'adjective 就是「形容词」。描述人或事物。常在名词前，也常在 be、seem 等动词后。', example:'cold', reason:'描述句中的人或事物具有怎样的性质或状态'},
     r:{label:'副词', en:'adverb', intro:'adverb 就是「副词」。说明怎么做、何时、何地或到什么程度。可修饰动词、形容词或全句。', example:'soon', reason:'补充句中的时间、方式、地点、程度或逻辑关系'},
     o:{label:'代词', en:'pronoun', intro:'pronoun 就是「代词」。代替名词或名词短语。位置取决于它作主语、宾语还是表语等。', example:'they', reason:'指代句中或语境中的人、事物、时间等'},
@@ -3345,7 +3345,7 @@
       '判断一个词属于哪一类，不能只看拼写或中文意思，要看它在具体句子里的用法。'],
     defs:{
       n:'名词是表示人、动物、物品、地点、事件、事物或抽象概念的词，可以作为名词短语的核心，充当句子的主语、宾语、表语。名词前面能不能加 a 或 an、加哪一个，要看它可数不可数、还要看开头读什么音，这两件事在第四课和第五课讲。',
-      v:'动词是表示动作、变化或状态的词，也是构成谓语的核心。它不一定表示身体动作，know、like、have 也算动词。按作用分，实义动词、系动词、助动词、情态动词在后面几课逐个学。',
+      v:'动词是表示动作、变化或状态的词，常常就是句子里的主要动词。它不一定表示身体动作，know、like、have 也算动词。按作用分，实义动词、系动词、助动词、情态动词在后面几课逐个学。',
       a:'形容词用来描述人或事物的性质、特征或状态。常见两个位置：放名词前（a cold day），放系动词后（The day is cold.）。',
       r:'副词可以修饰动词、形容词、其他副词，也可以修饰整句话；说明动作怎样、什么时候、在哪里、多少次、到什么程度。',
       o:'代词用来指代人、事物、数量或已经知道的对象，避免重复名词。Tom is my friend. He is tall. 里，He 指 Tom，所以是代词。',
@@ -3408,7 +3408,7 @@
     n:{en:'The baby has a card, and the card is on the bed.',zh:'宝宝有一张卡片，卡片在床上。',
        hit:['baby','card','bed'],note:'baby、card、bed 都是人和物件的名字，在句子里作主语或宾语。'},
     v:{en:'We swim in the sea, and we know the rule.',zh:'我们在海里游泳，也知道这条规矩。',
-       hit:['swim','know'],note:'swim、know 都是句子的谓语，一个说做的动作，一个说知道的内容。'},
+       hit:['swim','know'],note:'swim、know 都是句子里的主要动词，一个说做的动作，一个说知道的内容。'},
     a:{en:'It was a cold day, and the night was warm.',zh:'那天很冷，夜里却暖和。',
        hit:['cold','warm'],note:'cold、warm 都放在名词前或系动词后，说人、日子是什么样的。'},
     r:{en:'He sings well and runs fast.',zh:'他唱得好，跑得也快。',
@@ -3438,7 +3438,7 @@
   var V=window.WMVocabulary4;if(!V)return;
   var keep={'does:v':1,'must:v':1,'will:v':1,'been:v':1,'feel:v':1,'seem:v':1,'were:v':1,'a:d':1,'an:d':1,'the:d':1,'that:c':1,'born:v':1};
   var tpl={
-    v:function(w,g,sz){return w+' 表示「'+g+'」，是动词。动词说明动作，动脑子也算动作；这句里 '+w+' 作谓语，说的是「'+sz+'」，所以是动词。';},
+    v:function(w,g,sz){return w+' 表示「'+g+'」，是动词。这句里 '+w+' 说的是「'+sz+'」这件事，做的是一件事，所以是动词。';},
     a:function(w,g,sz){return w+' 表示「'+g+'」，是形容词。形容词形容名词，贴在名词前面，或者跟在 be 后面；这句里说的就是「'+sz+'」，它在形容句中的名词，所以是形容词。';},
     r:function(w,g,sz){return w+' 表示「'+g+'」，是副词。副词放在动作旁边，附加说明这个动作怎么做、到什么程度、什么时候、在哪里；这句里说的就是「'+sz+'」，所以是副词。';},
     o:function(w,g,sz){return w+' 表示「'+g+'」，是代词。代词代替名词，可以指确定的，也可以指不确定的，能作主语、宾语、表语；这句里说的就是「'+sz+'」，所以是代词。';},
@@ -3469,6 +3469,37 @@
       if(!tail)return;
       u.skeleton='… + '+en+' + '+tail+'（这句里 '+en+' 后面接的就是 '+tail+'）';
       u.skeletonRead='这句里 '+en+' 后面接的是 '+tail+'。';
+    });
+  });
+})();
+
+/* ---- 第三课动词解说改按各自动作说明（去掉套用的「动脑子也算动作」）+ been 定稿 ---- */
+;(function(){
+  var V=window.WMVocabulary4;if(!V)return;
+  var act={
+    book:'先把房间定下来，这件事就做成了',
+    halt:'把正在做的事停下来',
+    have:'手上有时间，这种「有」是一种状态，动词除了动作也管状态',
+    help:'伸手帮别人做事',
+    know:'知道要靠动脑子，动脑子也是一个动作',
+    like:'心里喜欢一样东西',
+    look:'眼睛朝图上看过去',
+    need:'缺时间、要用到它，这是一种状态',
+    play:'手在乐器上弹出曲子',
+    read:'眼睛看着字，出声就是嘴巴念出来',
+    scam:'骗别人的钱或东西',
+    swim:'身体在水里划动',
+    take:'上公交、坐它走一趟'
+  };
+  V.courses[3].words.forEach(function(word){
+    word.uses.forEach(function(u){
+      if(u.part!=='v')return;
+      if(word.en==='been'){
+        u.note='been 是动词 be 的过去分词。它不能自己单独用，必须和 have 一起出现：have 表示「已经」，been 表示「来过」，两个合起来就是「已经来过」。这句说的是我以前来过这个地方——have 负责「已经」，been 负责「来过」，here 是这里，before 是以前。来过是一个动作，所以 been 属于动词这一类，是 be 的过去分词形式。';
+        return;
+      }
+      var a=act[word.en];if(!a)return;
+      u.note=word.en+' 表示「'+u.gloss+'」，是动词。这句里 '+word.en+' 说的是「'+String(u.sentenceZh).replace(/。$/,'')+'」——'+a+'，所以是动词。';
     });
   });
 })();

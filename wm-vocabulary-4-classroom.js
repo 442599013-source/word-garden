@@ -418,7 +418,7 @@
         [zh('课堂知识总结：从作用判断词类。')].concat(L3.summaryLead.map(zh),
           L3.summary.map(pair=>zh(pair[0]+' 是'+pair[1]+'。')),
           [zh('示例：同一个拼写，三个词类。'),
-           zh('We like this song.我们喜欢这支歌。like 是动词，作谓语，说我们喜欢什么。'),
+           zh('We like this song.我们喜欢这支歌。like 是动词，是这句话的主要动词，说我们喜欢什么。'),
            zh('She can sing like a bird.她能唱得像鸟一样。like 是介词，放在 a bird 前面，介绍像什么。'),
            zh('Do it like I do.像我这样做。like 是连词，把我这样做接上去，说明照着谁的做法。'),
            zh('三个 like 拼写一样，位置和作用不同，词类就不同，判断只看它在句子里干什么。')]),'h2'));
@@ -429,7 +429,7 @@
       });
       const box=node('div',null,'a1-vocabulary-note');
       box.append(node('h3','示例：同一个拼写，三个词类','a1-vocab-caption'));
-      const items=[['We like this song.','我们喜欢这支歌。','like 是动词，作谓语，说我们喜欢什么。'],
+      const items=[['We like this song.','我们喜欢这支歌。','like 是动词，是这句话的主要动词，说我们喜欢什么。'],
         ['She can sing like a bird.','她能唱得像鸟一样。','like 是介词，放在 a bird 前面，介绍“像什么”。'],
         ['Do it like I do.','像我这样做。','like 是连词，把“我这样做”接上去，说明照着谁的做法。']];
       items.forEach(function(it){
