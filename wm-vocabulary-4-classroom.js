@@ -3,6 +3,11 @@
   'use strict';
   function makeClassroom(courseData){
   const {number,words,targets,classes}=courseData;
+  // 20261129-2200: only the third classroom reads revised explanations.
+  // Original question data, IDs, answer signatures and shared courses are untouched.
+  const lesson3Revision=number===3?window.WMLesson3Revision:null;
+  const teachingData=lesson3Revision?lesson3Revision.apply(courseData):courseData;
+  const lesson3Overview=lesson3Revision?lesson3Revision.overview(WMVocabulary4.lesson3):WMVocabulary4.lesson3;
   const audio=WMA1Audio;
   const key='goldy-vocabulary-4:practice';
   const modes=['meaning','class'];
@@ -97,14 +102,15 @@
     const role=use.part==='r'?'补充说明「'+use.zh+'」这一用法，修饰句中的动作、性质或整句话':classes[use.part].reason;
     return '在「'+phrase+'」里，'+word.en+' 表示「'+use.zh+'」，'+role+'，所以是'+use.label+'。';
   }
-  function narration(word,use){
+  function narration(word,use,includeWord=true){
     // 朗读必须逐字对上屏幕上的每一行，顺序也按屏幕从上到下
-    const parts=[en(word.en),zh((number===3&&use.part==='v'?'动词':use.label)+'，'+use.gloss),en(use.sentence),zh(use.sentenceZh)];
+    const parts=[...(includeWord?[en(word.en)]:[]),zh((number===3&&use.part==='v'?'动词':use.label)+(number===3?' · ':'，')+use.gloss),en(use.sentence),zh(use.sentenceZh)];
     if(use.skeleton)parts.push(zh('语法结构：'+use.skeleton));
     const why=explanation(word,use);
     if(why)parts.push(zh(why));
     return parts;
   }
+  const cardNarration=(word,uses)=>uses.flatMap((use,i)=>narration(word,use,number!==3||i===0));
   const multi=(number===3?WMVocabulary4.targets:targets).filter(word=>new Set(word.uses.map(use=>use.part)).size>1);
   function mount(root){
     const course=WMClassroomCatalog.lessons.find(lesson=>lesson.number===number);
@@ -140,7 +146,8 @@
       return control;
     }
     function groupSpeaker(label,id,items,details,grid){
-      items.forEach(({word,uses},i)=>audio.registerNarration(id+'-'+i,uses.flatMap(use=>narration(word,use))));
+      items.forEach(({word,uses},i)=>audio.registerNarration(id+'-'+i,cardNarration(word,uses)));
+      if(number===3){const caption=details.querySelector('summary .a1-vocab-caption')?.textContent;if(caption)audio.registerNarration(id+'-caption',[zh(caption)]);}
       const control=button('',async()=>{
         const wasPlaying=playing===control;
         stop();
@@ -151,6 +158,7 @@
         await Promise.resolve();
         if(!grid.childElementCount)grid.append(...items.map(({word,uses})=>card(word,uses,id)));
         let failed=0;
+        if(number===3&&details.querySelector('summary .a1-vocab-caption')?.textContent){await audio.play('section-'+id+'-caption');if(current!==token)return;}
         for(let i=0;i<items.length;i++){
           if(current!==token)return;
           clearMark();
@@ -181,7 +189,7 @@
     }
     function card(word,uses,prefix){
       const card=node('article','','a1-vocabulary-word');
-      card.append(heading(word.en,prefix+'-'+word.id,uses.flatMap(use=>narration(word,use)),'h3'));
+      card.append(heading(word.en,prefix+'-'+word.id,cardNarration(word,uses),'h3'));
       for(const use of uses){
         const box=node('div','','a1-vocabulary-use');
         box.append(
@@ -221,7 +229,7 @@
     root.append(node('p',course.code,'a1-kicker'),node('h1',course.titleZh),audioStatus,intro);
 
     const bySpelling=(a,b)=>a.en.localeCompare(b.en,'en');
-    const sortedWords=[...targets].sort(bySpelling);
+    const sortedWords=[...teachingData.targets].sort(bySpelling);
     for(const [part,entry] of Object.entries(number===10||number===7||number===5||number===4?{}:classes)){
       const id='4ch1-class-'+part;
       const section=node('section','','a1-block');
@@ -231,15 +239,15 @@
       if(!entries.length)continue;
       const example=entries.find(({word})=>word.en===entry.example)||entries[0];
       const rest=entries.filter(item=>item!==example);
-      const articles=part==='d'?words.filter(word=>word.exampleOnly):[];
+      const articles=part==='d'?teachingData.words.filter(word=>word.exampleOnly):[];
       const readEntries=items=>items.flatMap(({word,uses})=>uses.flatMap(use=>narration(word,use)));
-      const L3=number===3?WMVocabulary4.lesson3:null;
+      const L3=number===3?lesson3Overview:null;
       const blurbParts=part==='n'&&number===5&&WMVocabulary4.nounArticleIntro
         ? WMVocabulary4.nounArticleIntro.split(/\n\n+/).filter(Boolean).map(t=>t.trim())
         : [];
       let headParts=[entry.label+(entry.en?'，'+entry.en:'')+'。'+entry.intro].concat(blurbParts);
       if(L3){
-        headParts=[entry.label+(entry.en?'，'+entry.en:'')+'。'+(L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro)];
+        headParts=[entry.label+(entry.en?' · '+entry.en:''),(L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro)];
         if(part==='d'&&L3.numeralNote)headParts.push(L3.numeralNote);
         if(part==='r'&&L3.adverbNote)headParts=headParts.concat(['副词修饰对象对照'],L3.adverbNote);
       }
@@ -382,12 +390,17 @@
       root.append(section);
     }
     if(number===3&&WMVocabulary4.lesson3){
-      const L3=WMVocabulary4.lesson3;
+      const L3=lesson3Overview;
       intro.replaceChildren(heading('这一课讲什么：九大词类','4ch1-intro',
-          [zh('九大词类。')].concat(L3.lead.map(zh),
-            [zh('九类一览。')].concat(L3.table.flatMap(row=>row[3]
-              ?[zh(row[0]+'，'+row[1]+'。'+row[2]+'。示例：'+row[3]),en(row[3]),zh(row[4]||''),zh(row[5]||'')]
-              :[zh(row[0]+'，'+row[1]+'。'+row[2])]))),'h2'),
+          [zh('这一课讲什么：九大词类')].concat(L3.lead.map(zh),
+            [zh('九类一览')],L3.table.flatMap(row=>{
+              const lines=[zh(row[0]+' · '+row[1]),zh(row[2])];
+              if(row[3])lines.push(zh('示例：'),en(row[3]));
+              if(row[4])lines.push(zh(row[4]));
+              if(row[5])lines.push(zh(row[5]));
+              if(row[0]==='Verb'&&L3.verbExamples)for(const [label,sentence,translation,why] of L3.verbExamples)lines.push(zh(label),en(sentence),zh(translation),zh(why));
+              return lines;
+            })),'h2'),
           ...L3.lead.map(t=>node('p',t)));
       const table=node('div',null,'a1-vocabulary-note');
       table.append(node('h3','九类一览','a1-vocab-caption'));
@@ -402,6 +415,9 @@
           line.append(sample);
           if(row[4])line.append(node('p',row[4],'a1-class-translation'));
           if(row[5])line.append(node('p',row[5],'a1-class-why'));
+        }
+        if(row[0]==='Verb'&&L3.verbExamples)for(const [label,sentence,translation,why] of L3.verbExamples){
+          line.append(node('p',label,'a1-class-name'),node('p',sentence,'a1-class-sample-line'),node('p',translation,'a1-class-translation'),node('p',why,'a1-class-why'));
         }
         table.append(line);
       });
@@ -418,32 +434,30 @@
       })();
     }
     if(number===3&&WMVocabulary4.lesson3){
-      const L3=WMVocabulary4.lesson3,id='4ch1-summary';
+      const L3=lesson3Overview,id='4ch1-summary';
       const close=node('section','','a1-block a1-vocabulary-summary');
-      close.append(heading('课堂知识总结：从作用判断词类',id,
-        [zh('课堂知识总结：从作用判断词类。')].concat(L3.summaryLead.map(zh),
-          L3.summary.map(pair=>zh(pair[0]+' 是'+pair[1]+'。')),
-          [zh('示例：同一个拼写，三个词类。'),
-           zh('We like this song.我们喜欢这支歌。like 是动词，是这句话的主要动词，说我们喜欢什么。'),
-           zh('She can sing like a bird.她能唱得像鸟一样。like 是介词，放在 a bird 前面，介绍像什么。'),
-           zh('Do it like I do.像我这样做。like 是连词，把我这样做接上去，说明照着谁的做法。'),
-           zh('三个 like 拼写一样，位置和作用不同，词类就不同，判断只看它在句子里干什么。')]),'h2'));
+      const items=L3.summaryItems||[['We like this song.','我们喜欢这支歌。','like 表示对歌曲的喜爱，是动词。'],
+        ['She can sing like a bird.','她能唱得像鸟一样。','like 与 a bird 组成介词短语。'],
+        ['Do it like I do.','像我这样做。','like 按传统分类是口语连词。']];
+      const conclusion=L3.summaryConclusion||'三个 like 拼写一样，位置和作用不同，词类就不同。';
+      const summaryTitle='课堂知识总结：从作用判断词类',sampleTitle='示例：同一个拼写，三个词类';
+      close.append(heading(summaryTitle,id,
+        [zh(summaryTitle)].concat(L3.summaryLead.map(zh),
+          L3.summary.map(pair=>zh(pair[0]+'　→ '+pair[1])),[zh(sampleTitle)],
+          items.flatMap(it=>[en(it[0]),zh(it[1]),zh(it[2])]),[zh(conclusion)]),'h2'));
       L3.summaryLead.forEach(t=>close.append(node('p',t)));
       L3.summary.forEach(pair=>{
         const line=node('p');line.append(node('strong',pair[0]+'　'),node('span','→ '+pair[1]));
         close.append(line);
       });
       const box=node('div',null,'a1-vocabulary-note');
-      box.append(node('h3','示例：同一个拼写，三个词类','a1-vocab-caption'));
-      const items=[['We like this song.','我们喜欢这支歌。','like 是动词，是这句话的主要动词，说我们喜欢什么。'],
-        ['She can sing like a bird.','她能唱得像鸟一样。','like 是介词，放在 a bird 前面，介绍“像什么”。'],
-        ['Do it like I do.','像我这样做。','like 是连词，把“我这样做”接上去，说明照着谁的做法。']];
+      box.append(node('h3',sampleTitle,'a1-vocab-caption'));
       items.forEach(function(it){
         const line=node('div','','a1-class-sample');
         line.append(node('p',it[0],'a1-vocabulary-example'),node('p',it[1],'a1-class-translation'),node('p',it[2],'a1-class-why'));
         box.append(line);
       });
-      box.append(node('p','三个 like 拼写一样，位置和作用不同，词类就不同——判断只看它在句子里干什么，不看它长什么样。'));
+      box.append(node('p',conclusion));
       close.append(box);
       root.append(close);
     }
