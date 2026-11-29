@@ -39,7 +39,7 @@ window.WMMicrosoftVoice=class{
  static normalizeSamples(channels){let sum=0,count=0;for(const samples of channels)for(const v of samples)if(Math.abs(v)>.003){sum+=v*v;count++}const rms=count?Math.sqrt(sum/count):0;if(rms<.0001)return channels;const gain=Math.max(1,Math.min(6,.16/rms));return channels.map(samples=>Float32Array.from(samples,v=>{const x=v*gain,a=Math.abs(x);return a<=.8?x:Math.sign(x)*(.8+.18*(1-Math.exp(-(a-.8)/.18)))}))}
  async louder(blob){const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)return {blob,changed:false};const context=new Offline(1,1,24000);const decoded=await context.decodeAudioData(await blob.arrayBuffer());const channels=[];for(let c=0;c<decoded.numberOfChannels;c++)channels.push(decoded.getChannelData(c));const pcm=window.WMMicrosoftVoice.normalizeSamples(channels),n=decoded.length,count=pcm.length,buffer=new ArrayBuffer(44+n*count*2),view=new DataView(buffer);const ascii=(at,text)=>{for(let i=0;i<text.length;i++)view.setUint8(at+i,text.charCodeAt(i))};ascii(0,'RIFF');view.setUint32(4,36+n*count*2,true);ascii(8,'WAVE');ascii(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,count,true);view.setUint32(24,decoded.sampleRate,true);view.setUint32(28,decoded.sampleRate*count*2,true);view.setUint16(32,count*2,true);view.setUint16(34,16,true);ascii(36,'data');view.setUint32(40,n*count*2,true);for(let i=0;i<n;i++)for(let c=0;c<count;c++){const v=Math.max(-1,Math.min(1,pcm[c][i]));view.setInt16(44+(i*count+c)*2,v<0?v*32768:v*32767,true)}return {blob:new Blob([buffer],{type:'audio/wav'}),changed:true}}
 
- stop(){this.token++;this.controller?.abort();this.cancel?.();this.audio.pause();if(this.url)URL.revokeObjectURL(this.url);this.url=null}
+ stop(){this.token++;this.pendingPlayback=null;this.controller?.abort();this.cancel?.();this.audio.pause();if(this.url)URL.revokeObjectURL(this.url);this.url=null}
  audioKey(text,locale){
   const voice=window.WMMicrosoftVoice.voiceFor(locale);
   return {voice,key:new URL('./__microsoft_audio_v6432__/'+voice+'/'+encodeURIComponent(text),location.href).href};
@@ -98,11 +98,13 @@ window.WMMicrosoftVoice=class{
   for(const entry of items){if(!entry?.text||!entry.locale)continue;const key=this.audioKey(entry.text,entry.locale).key;if(!seen.has(key)){seen.add(key);queue.push(entry)}}
   let cursor=0,paused=false;
   const run=async()=>{while(!controller.signal.aborted&&!paused&&cursor<queue.length){
+   // Foreground audio takes priority over starting another background synthesis.
+   if(this.pendingPlayback){await new Promise(resolve=>setTimeout(resolve,100));continue;}
    const entry=queue[cursor++];try{await this.getAudio(entry.text,entry.locale,controller.signal)}catch(error){
     if(/429|503/.test(String(error)))paused=true;
    }
   }};
-  void Promise.all([run(),run()]).finally(()=>{if(this.pageWarm===controller)this.pageWarm=null});
+  void run().finally(()=>{if(this.pageWarm===controller)this.pageWarm=null});
  }
  prepareNext(text,locale='en-GB'){
   locale=String(locale).startsWith('en')?'en-GB':locale;
@@ -114,20 +116,25 @@ window.WMMicrosoftVoice=class{
  }
  async play(text,locale='en-GB',rate=1,onStart=()=>{}){
   locale=String(locale).startsWith('en')?'en-GB':locale;
+  const key=this.audioKey(text,locale).key;
+  // Repeat taps while loading share the same playback; an explicit stop still cancels.
+  if(this.pendingPlayback?.key===key&&this.pendingPlayback.rate===rate&&!this.controller?.signal.aborted)return this.pendingPlayback.promise;
   this.stop();const token=this.token;this.controller=new AbortController();const signal=this.controller.signal;
-  const check=()=>{if(token!==this.token)throw new DOMException('Stopped','AbortError')};
+  const promise=this.startPlayback(text,locale,rate,onStart,token,signal,key);
+  this.pendingPlayback={key,rate,promise};
+  try{return await promise}finally{if(this.pendingPlayback?.promise===promise)this.pendingPlayback=null;}
+ }
+ async startPlayback(text,locale,rate,onStart,token,signal,key){
+  const check=()=>{if(token!==this.token||signal.aborted)throw new DOMException('Stopped','AbortError')};
   const preparePlayback=window.WMSpeechInput?.preparePlayback;
-  if(preparePlayback)await deadline(preparePlayback(),5000,'麦克风释放超时');
-  check();
-  const {key}=this.audioKey(text,locale);
+  // Fetch the audio while the microphone is being released, rather than serially.
+  const prepare=Promise.resolve().then(()=>preparePlayback?deadline(preparePlayback(),5000,'麦克风释放超时'):undefined);
+  const next=this.nextAudio?.key===key?this.nextAudio:null;
+  const load=this.getAudio(text,locale,signal);
   let blob;
-  if(this.nextAudio?.key===key){
-   const next=this.nextAudio;const abort=()=>next.controller.abort();
-   signal.addEventListener('abort',abort,{once:true});
-   try{blob=await next.promise}finally{signal.removeEventListener('abort',abort);if(this.nextAudio===next)this.nextAudio=null}
-  }
-  check();if(!blob)blob=await this.getAudio(text,locale,signal);
-  check();this.url=URL.createObjectURL(blob);return this.playSource(this.url,rate,onStart,token,Math.max(90000,text.length*1200/rate));
+  try{[blob]=await Promise.all([load,prepare]);}finally{if(next&&this.nextAudio===next){next.controller.abort();this.nextAudio=null;}}
+  check();this.url=URL.createObjectURL(blob);
+  return this.playSource(this.url,rate,()=>{if(token===this.token)this.pendingPlayback=null;onStart();},token,Math.max(90000,text.length*1200/rate));
  }
  async playFile(src,rate=1,onStart=()=>{}){
   this.stop();

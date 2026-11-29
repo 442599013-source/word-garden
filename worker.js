@@ -34,7 +34,7 @@ export default {
   const url=new URL(request.url);
   if(request.method==='OPTIONS')return new Response(null,{headers:cors()});
   if(url.pathname==='/stt'&&request.method==='POST')return shortSpeech(request,env);
-  if(url.pathname==='/health')return sttJson({service:'wordmatch-voice',version:'20261130-0038',sttReady:!!env.AZURE_SPEECH_KEY},200);
+  if(url.pathname==='/health')return sttJson({service:'wordmatch-voice',version:'20261130-0112',sttReady:!!env.AZURE_SPEECH_KEY},200);
   if(!['/tts','/tts-cache-v6493'].includes(url.pathname)||request.method!=='POST')return json('Not found',404);
   if(request.headers.get('Origin')!==ALLOWED_ORIGIN)return json('Origin not allowed',403);
   if(!env.AUDIO_CACHE||!env.AZURE_SPEECH_KEY)return json('Worker cache or Azure key not configured',503);
@@ -97,9 +97,15 @@ function usesOSS(env,hash){
 }
 async function readShared(env,p){
  if(usesOSS(env,p.hash)){
-  const response=await oss(env,'GET',p.hash);
-  if(response.ok)return response.data;
-  if(response.status!==404)throw Error('OSS read failed');
+  try{
+   const response=await oss(env,'GET',p.hash);
+   if(response.ok)return response.data;
+   if(response.status!==404)throw Error('OSS read failed');
+  }catch(error){
+   const legacy=await env.AUDIO_CACHE.get(p.cacheKey,'arrayBuffer');
+   if(legacy)return legacy;
+   throw error; // An uncertain read is not a confirmed cache miss. Avoid duplicate synthesis.
+  }
  }
  return env.AUDIO_CACHE.get(p.cacheKey,'arrayBuffer');
 }
@@ -146,6 +152,7 @@ export class VoiceCoordinator{
      try{
        await writeShared(this.env,p,audio);
        await this.db.delete('retry:'+p.hash);
+       if(usesOSS(this.env,p.hash))await this.db.delete(pauseKey);
        if(!usesOSS(this.env,p.hash)){
          const expiry=Date.now()+180000;await this.db.put('expiry:'+p.hash,expiry);await this.scheduleAlarm(expiry);
        }else await this.clearPending(p.hash);
@@ -162,7 +169,12 @@ export class VoiceCoordinator{
    if(audio){const retry=await this.db.get('retry:'+p.hash);if(retry&&retry.next<=Date.now()&&!this.writes.has(p.hash))this.state.waitUntil(this.flush(p,audio));else if(!retry&&!await this.db.get('expiry:'+p.hash))await this.queueWrite(p,audio);return audio;}
    const stored=await readShared(this.env,p);if(stored)return stored;
    const pauseKey=usesOSS(this.env,p.hash)?'pause:oss':'pause:kv';
-   if(Number(await this.db.get(pauseKey))>Date.now())return json('Shared storage full; generation paused',503);
+   if(usesOSS(this.env,p.hash)){
+     // A failed upload must not block unrelated new words for 60 seconds.
+     // Bound durable pending writes and active requests to protect storage and Azure usage.
+     const pending=await this.db.list({prefix:'retry:',limit:32});
+     if(pending.size+this.inflight.size>32)return json('Shared audio backlog full; try again later',503);
+   }else if(Number(await this.db.get(pauseKey))>Date.now())return json('Shared storage full; generation paused',503);
    audio=await synthesize(this.env,p);if(audio instanceof Response)return audio;
    const prefix='pending:'+p.hash+':',chunks={};
    for(let i=0;i<audio.byteLength;i+=65536)chunks[prefix+i/65536]=audio.slice(i,i+65536);
