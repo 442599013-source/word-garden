@@ -3313,15 +3313,33 @@
   /* 第三课页面文案 */
   V.lesson3={
     table:[
-      ['Noun','名词','表示人、事物、地点或概念','The baby has a card, and the card is on the bed.'],
-      ['Verb','动词','表示动作、变化或状态','We swim in the sea, and we know the rule.'],
-      ['Adjective','形容词','描述人或事物的性质、特征或状态','It was a cold day, and the night was warm.'],
-      ['Adverb','副词','补充动作、程度、时间、地点等信息','He sings well and runs fast.'],
-      ['Pronoun','代词','指代人、事物等','They saw them, and this is mine.'],
-      ['Determiner','限定词','限定名词所指的对象、归属或数量','This book and my cup are on that desk.'],
-      ['Preposition','介词','表达时间、地点、方向等关系','The cat got onto the bed, and we ran past the gate.'],
-      ['Conjunction','连词','连接单词、短语或分句','Call me when you arrive, and wait till the rain ends.'],
-      ['Interjection','感叹词','表达感受、反应或应答','Yeah, well, I can try.']
+      ['Noun','名词','表示人、事物、地点或概念',
+       'The baby has a card, and the card is on the bed.','宝宝有一张卡片，而卡片在床上。',
+       'baby 是给某个人（婴儿）起的名字，card 是给某种物件（卡片）起的名字，bed 是给睡觉躺的那件家具起的名字——都是给人、给物起的名字，所以都是名词。'],
+      ['Verb','动词','表示动作、变化或状态',
+       'We swim in the sea, and we know the rule.','我们在海里游泳，而我们知道这条规矩。',
+       'swim 说的是我们游泳这个动作，身体在水里划；know 说的是我们知道这条规矩——知道要靠动脑子，动脑子也是一种动作。一个动身子、一个动脑子，都是动作，所以都是动词。'],
+      ['Adjective','形容词','描述人或事物的性质、特征或状态',
+       'It was a cold day, and the night was warm.','那是一个冷天，而夜里是暖的。',
+       '形容词是用来形容名词的。day、night 都是名词。cold 放在 day 前面：这句要说的是这一天很冷，所以先说冷、后说天，a cold day 就是“一个冷天”。warm 放在 night 后面，中间必须加 be——be 是动词，意思是“是”，这里是它的过去式 was，the night was warm 就是“夜里是暖的”。cold 形容 day，warm 形容 night，都在形容名词，所以都是形容词。'],
+      ['Adverb','副词','补充动作、程度、时间、地点等信息',
+       'He sings well and runs fast.','他唱歌唱得好，跑步跑得快。',
+       '副词是用来附加说明动作的。sings、runs 都是他做的动作。well 跟在 sings 后面，说的是他唱得怎么样——唱得好；fast 跟在 runs 后面，说的是他跑得怎么样——跑得快。两个都放在动作旁边，都在附加说明这个动作是怎么做的，所以都是副词。'],
+      ['Pronoun','代词','指代人、事物等',
+       'They saw them, and this is mine.','他们看见他们，而这是我的。',
+       '代词是代替名词用的。它代替的对象可以是确定的——眼前这支笔、前文提到的那个人；也可以是不确定的——不知道叫什么、甚至没看见的东西。它放在句子里，能作主语，也能作宾语、表语。这句里 they 指前文那批人，them 也是那批人，是“看见”的对象；this 指眼前这一件；mine 代替“我的那支笔”，等于 my pen。所以都是代词。'],
+      ['Determiner','限定词','限定名词所指的对象、归属或数量',
+       'This book and my cup are on that desk.','这本书和我的杯子在那张桌子上。',
+       '限定词是放在名词前面、把名词说明确的词：说的是哪一本、谁的、哪一张。这句里 this 放在 book 前面，明确是这一本书；my 放在 cup 前面，明确是我的杯子；that 放在 desk 前面，明确是那张桌子。没有它们，book、cup、desk 就只是笼统的一个名词，不知道指的是哪一个。所以 this、my、that 都是限定词。a、an、the 也属于这一类，第五课专门讲。'],
+      ['Preposition','介词','表达时间、地点、方向等关系',
+       'The cat got onto the bed, and we ran past the gate.','猫到了床上，而我们跑过了那道门。',
+       'onto 放在前面，先介绍“到了哪儿”，后面的 bed 把空补上，合起来是“到了床上”；past 先介绍“跑过哪儿”，gate 补上，合起来是“跑过了门口”。它自己说半句，像桥梁一样一头挂动作、一头挂名词，靠后面的名词补齐，所以 onto、past 都是介词。'],
+      ['Conjunction','连词','连接单词、短语或分句',
+       'When you get home, call me, and wait there till I come to you.','当你到家的时候，给我打电话，然后在那儿等我来找你。',
+       '连词就是连接用的词，负责把两个词、短语或句子接起来。这句里 when 就是“当……的时候”，把“你到家”这个时刻说出来，然后接上在这时候要做的事 call me；till 是“直到……为止”，把“在那儿等”接到“我来找你”上；and 把前后这两件事并在一起。它们都在做连接，所以都是连词。'],
+      ['Interjection','感叹词','表达感受、反应或应答',
+       'Yeah, well, I can try.','嗯，好吧，我可以试试。',
+       '感叹词是说出说话时的应答、情绪和口气的词，经常自己单独用，不当句子的成分。这句里 yeah 是应一声，表示“是、可以”；well 是开口前想一下的那一下，意思是“嗯，那就……”。两个都不参与组句，只把说话人的口气带出来，所以都是感叹词。well 还能当副词（He sings well. 唱得好），也能当形容词（I am well. 身体好），拼写一样、词类不同，要看它干什么活。yeah 的意思是“是、对、行”，有些语法书把它算副词，有些算感叹词，两种标法都有。'],
     ],
     lead:['英语单词在句子里承担不同的作用。按它们的语法特点和用法，分成下面九类。',
       '判断一个词属于哪一类，不能只看拼写或中文意思，要看它在具体句子里的用法。'],
@@ -3385,7 +3403,7 @@
   var V=window.WMVocabulary4;if(!V||!V.lesson3)return;
   V.lesson3.tableHits={noun:['baby','card','bed'],verb:['swim','know'],adjective:['cold','warm'],adverb:['well','fast'],
     pronoun:['they','them','this','mine'],determiner:['this','my','that'],preposition:['onto','past'],
-    conjunction:['when','till'],interjection:['yeah','well']};
+    conjunction:['when','till','and'],interjection:['yeah','well']};
   V.lesson3.samples={
     n:{en:'The baby has a card, and the card is on the bed.',zh:'宝宝有一张卡片，卡片在床上。',
        hit:['baby','card','bed'],note:'baby、card、bed 都是人和物件的名字，在句子里作主语或宾语。'},

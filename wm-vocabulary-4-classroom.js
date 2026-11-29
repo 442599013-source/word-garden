@@ -393,7 +393,9 @@
       const L3=WMVocabulary4.lesson3;
       intro.replaceChildren(heading('这一课讲什么：九大词类','4ch1-intro',
           [zh('九大词类。')].concat(L3.lead.map(zh),
-            [zh('九类一览。')].concat(L3.table.flatMap(row=>row[3]?[zh(row[0]+'，'+row[1]+'。'+row[2]+'。示例：'+row[3])]:[zh(row[0]+'，'+row[1]+'。'+row[2])]))),'h2'),
+            [zh('九类一览。')].concat(L3.table.flatMap(row=>row[3]
+              ?[zh(row[0]+'，'+row[1]+'。'+row[2]+'。示例：'+row[3]),en(row[3]),zh(row[4]||''),zh(row[5]||'')]
+              :[zh(row[0]+'，'+row[1]+'。'+row[2])]))),'h2'),
           ...L3.lead.map(t=>node('p',t)));
       const table=node('div',null,'a1-vocabulary-note');
       table.append(node('h3','九类一览','a1-vocab-caption'));
@@ -404,9 +406,10 @@
         if(row[3]){
           const sample=node('p',null,'a1-class-sample-line');
           sample.append(node('span','示例：','a1-class-sample-label'));
-
           bolded(sample,row[3],(L3.tableHits&&L3.tableHits[row[0].toLowerCase()])||[]);
           line.append(sample);
+          if(row[4])line.append(node('p',row[4],'a1-class-translation'));
+          if(row[5])line.append(node('p',row[5],'a1-class-why'));
         }
         table.append(line);
       });

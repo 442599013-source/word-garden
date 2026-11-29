@@ -139,3 +139,7 @@ body.a1-ability [hidden],body[data-skill] .wm-study-page [hidden]{display:none!i
 .a1-class-sample-line{display:block;margin:.25rem 0 0;padding-left:1rem;font-size:.9em;line-height:1.5}
 .a1-class-sample-line .a1-class-sample-label{color:#7a6a92;font-weight:600}
 .a1-class-sample-line strong{background:#fee5a9;border-radius:.2em;padding-inline:.12em}
+.a1-class-translation{display:block;margin:.2rem 0 0;padding-left:1rem;font-size:.86em;color:#7d8794;line-height:1.5}
+.a1-class-why{display:block;margin:.35rem 0 0;padding-left:1rem;font-size:.95em;line-height:1.65;color:#2f3542}
+.a1-class-translation{display:block;margin:.2rem 0 0;padding-left:1rem;font-size:.86em;color:#7d8794;line-height:1.5}
+.a1-class-why{display:block;margin:.35rem 0 0;padding-left:1rem;font-size:.95em;line-height:1.65;color:#2f3542}
