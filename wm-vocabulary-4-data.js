@@ -3503,3 +3503,85 @@
     });
   });
 })();
+
+/* ---- 第三课动词解说与语法结构行（按 been 式样，逐词自己的活） ---- */
+;(function(){
+  var V=window.WMVocabulary4;if(!V)return;
+  var note={
+    read:'read 表示「阅读」。阅读是靠眼睛看字，或者把字念出声来；不管是眼睛看字还是嘴巴念出来，都属于动作，所以 read 叫动词。',
+    book:'book 表示「预订」。先把房间定下来、把这件事办成，是动作，所以 book 叫动词。',
+    halt:'halt 表示「停止、使停止」。把正在做的事停下来，是动作，所以 halt 叫动词。',
+    have:'have 表示「有」。手上有时间，这种「有」是一种状态；动词除了动作，也管状态，所以 have 叫动词。',
+    help:'help 表示「帮助」。伸手帮别人做事，是动作，所以 help 叫动词。',
+    know:'know 表示「知道」。知道要靠动脑子，动脑子也是一个动作，所以 know 叫动词。',
+    like:'like 表示「喜欢」。心里喜欢一样东西，是心里的动作，所以 like 叫动词。',
+    look:'look 表示「看」。眼睛朝一样东西看过去，是动作，所以 look 叫动词。',
+    need:'need 表示「需要」。缺这样东西、要用到它，是一种状态；动词除了动作，也管状态，所以 need 叫动词。',
+    play:'play 表示「玩、演奏」。手在乐器上弹出曲子，是动作，所以 play 叫动词。',
+    scam:'scam 表示「诈骗」。骗别人的钱或东西，是动作，所以 scam 叫动词。',
+    swim:'swim 表示「游泳」。身体在水里划动，是动作，所以 swim 叫动词。',
+    take:'take 表示「拿、乘坐」。上公交、坐着它走一趟，是动作，所以 take 叫动词。',
+    does:'does 表示「帮助提问」。这句说的是「她喜欢它吗」——does 自己不表示任何动作，只把这句话变成问句，真正做事的是 like。它不表示动作、只负责提问，所以 does 是助动词。',
+    must:'must 表示「必须」。这句说的是「你必须戴帽子」——must 不表示动作，只给后面的 wear 加上「没有别的选择」这层态度；它只管态度、不管动作，所以 must 是情态动词。',
+    will:'will 表示「将会、愿意」。这句说的是「我们很快会见」——will 不表示动作，只把后面的 meet 挪到往后，加上「将会」；它只管往后、不管动作，所以 will 是情态动词。',
+    feel:'feel 表示「感到」。这句说的是「我现在感觉不错」——feel 后面跟 good，把 I 和 good 连起来，说我现在是什么样；它不自己说动作，所以 feel 是系动词。',
+    seem:'seem 表示「似乎」。这句说的是「你看起来不太高兴」——seem 后面跟 sad，把 You 和 sad 连起来，说你看上去是什么样；它不自己说动作，所以 seem 是系动词。',
+    were:'were 表示「是（be 的过去式）」。这句说的是「我们当时晚了」——were 后面跟 late，把 We 和 late 连起来，说当时我们是什么样；它不自己说动作，所以 were 是系动词。',
+    born:'born 表示「出生」。这句说的是「他出生于七月」——出生是一件事，但英语不说 he borns，固定用 be born，把人和出生的时间接起来；它说明出生这回事，所以 born 归动词这一类。',
+    been:'been 是动词 be 的过去分词。它不能自己单独用，必须和 have 一起出现：have 表示「已经」，been 表示「来过」，两个合起来就是「已经来过」。这句说的是我以前来过这个地方——have 负责「已经」，been 负责「来过」，here 是这里，before 是以前。来过是一个动作，所以 been 属于动词这一类，是 be 的过去分词形式。'
+  };
+  var skel={
+    read:'read + the note（read 是动词，后面接名词；接的 the note 是名词，名词前面要有冠词 the，说清读的是那张条）',
+    book:'book + a room（book 是动词，后面接名词；a room 是名词，名词前面要有冠词 a）',
+    halt:'halt + the work（halt 是动词，后面接名词；the work 是名词，名词前面要有冠词 the）',
+    have:'have + time（have 是动词，后面接名词 time，说手上有的是什么）',
+    help:'help + our pals（help 是动词，后面接名词 our pals，说帮的是谁）',
+    know:'know + the rule（know 是动词，后面接名词；the rule 是名词，名词前面要有冠词 the）',
+    like:'like + this song（like 是动词，后面接名词 this song，说喜欢的是什么）',
+    look:'look + at the map（look 是动词，后面接介词 at 再加名词，说朝哪儿看）',
+    need:'need + more time（need 是动词，后面接名词 more time，说缺的是什么）',
+    play:'play + a tune（play 是动词，后面接名词；a tune 是名词，名词前面要有冠词 a）',
+    scam:'scam + people（scam 是动词，后面接名词 people，说骗的是谁）',
+    swim:'swim + in the sea（swim 是动词，后面接介词短语，说在哪儿游）',
+    take:'take + the bus（take 是动词，后面接名词；the bus 是名词，名词前面要有冠词 the）',
+    does:'does + 主语 + 动词原形（助动词放在主语前面，把句子变成问句）',
+    must:'must + 动词原形（情态动词放在动词前面，给这个动作加态度）',
+    will:'will + 动词原形（情态动词放在动词前面，说往后会发生）',
+    feel:'feel + good（系动词后面接描述，说主语是什么样）',
+    seem:'seem + sad（系动词后面接描述，说主语看起来什么样）',
+    were:'were + late（系动词后面接描述，说主语当时是什么样）',
+    born:'be + born（固定说法，后面接出生的时间或地点）',
+    been:'have + been（have 在前面表示「已经」，been 跟在后面表示「来过」）'
+  };
+  var say={
+    read:'语法结构：read 后面接名词 the note，名词前面要有冠词 the。',
+    book:'语法结构：book 后面接名词 a room，名词前面要有冠词 a。',
+    halt:'语法结构：halt 后面接名词 the work，名词前面要有冠词 the。',
+    have:'语法结构：have 后面接名词 time。',
+    help:'语法结构：help 后面接名词 our pals。',
+    know:'语法结构：know 后面接名词 the rule，名词前面要有冠词 the。',
+    like:'语法结构：like 后面接名词 this song。',
+    look:'语法结构：look 后面接介词 at，再加名词。',
+    need:'语法结构：need 后面接名词 more time。',
+    play:'语法结构：play 后面接名词 a tune，名词前面要有冠词 a。',
+    scam:'语法结构：scam 后面接名词 people。',
+    swim:'语法结构：swim 后面接介词短语 in the sea，说在哪儿游。',
+    take:'语法结构：take 后面接名词 the bus，名词前面要有冠词 the。',
+    does:'语法结构：does 放在主语前面，后面接动词原形，把句子变成问句。',
+    must:'语法结构：must 放在动词前面，后面接动词原形，给动作加态度。',
+    will:'语法结构：will 放在动词前面，后面接动词原形，说往后会发生。',
+    feel:'语法结构：feel 是系动词，后面接描述。',
+    seem:'语法结构：seem 是系动词，后面接描述。',
+    were:'语法结构：were 是系动词，后面接描述。',
+    born:'语法结构：固定用 be born，后面接出生的时间或地点。',
+    been:'语法结构：have 在前面，后面跟 been。'
+  };
+  V.courses[3].words.forEach(function(word){
+    word.uses.forEach(function(u){
+      if(u.part!=='v')return;
+      if(note[word.en])u.note=note[word.en];
+      if(skel[word.en])u.skeleton=skel[word.en];
+      if(say[word.en])u.skeletonRead=say[word.en];
+    });
+  });
+})();

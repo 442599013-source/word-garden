@@ -188,9 +188,9 @@
           highlight(node('p','','a1-vocabulary-example'),use.sentence,word.en),
           node('p',use.sentenceZh)
         );
+        if(use.skeleton)box.append(node('p','语法结构：'+use.skeleton,'a1-vocabulary-skeleton'));
         const why=explanation(word,use);
         if(why)box.append(node('p',why));
-        if(use.skeleton)box.append(node('p',use.skeleton,'a1-vocabulary-skeleton'));
         card.append(box);
       }
       return card;
@@ -409,7 +409,12 @@
     if(number===3){
       const drop=['unto','lest','damn','levy','raid'];
       const extra=WMVocabulary4.supplemental.words.filter(w=>drop.indexOf(w.en)<0);
-      if(extra.length)root.append(wordList(extra.map(word=>({word,uses:word.uses})),'extra',listSpeaker));
+      // 补充词按词性归位到后面的课（名词进第六课），第三课不再挂「补充词表」块
+      if(extra.length&&!WMVocabulary4.__extraMoved)WMVocabulary4.__extraMoved=(function(){
+        var c=WMVocabulary4.courses[6];if(!c)return false;
+        extra.forEach(function(w){if(c.words.indexOf(w)<0)c.words.push(w);});
+        return true;
+      })();
     }
     if(number===3&&WMVocabulary4.lesson3){
       const L3=WMVocabulary4.lesson3,id='4ch1-summary';
