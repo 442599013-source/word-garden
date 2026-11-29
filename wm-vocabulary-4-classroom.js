@@ -99,9 +99,10 @@
   }
   function narration(word,use){
     const parts=[en(word.en),zh((number===3&&use.part==='v'?'动词':use.label)+'。'+use.gloss),en(use.sentence),zh(use.sentenceZh)];
+    // 朗读顺序必须与卡片从上到下的行序一致：例句→译文→语法结构→解说
+    if(use.skeleton)parts.push(zh(use.skeletonRead||(use.skeleton.includes('不跟东西')?'这句里它后面不跟东西，直接说在哪、怎么。':use.skeleton)));
     const why=explanation(word,use);
     if(why)parts.push(zh(why));
-    if(use.skeleton)parts.push(zh(use.skeletonRead||(use.skeleton.includes('不跟东西')?'这句里它后面不跟东西，直接说在哪、怎么。':use.skeleton)));
     return parts;
   }
   const multi=(number===3?WMVocabulary4.targets:targets).filter(word=>new Set(word.uses.map(use=>use.part)).size>1);
