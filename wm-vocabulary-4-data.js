@@ -3432,3 +3432,26 @@
     });
   });
 })();
+
+/* ---- 第三课非名词解说统一口径（按九类一览各类模板，名词不动） ---- */
+;(function(){
+  var V=window.WMVocabulary4;if(!V)return;
+  var keep={'does:v':1,'must:v':1,'will:v':1,'been:v':1,'feel:v':1,'seem:v':1,'were:v':1,'a:d':1,'an:d':1,'the:d':1,'that:c':1,'born:v':1};
+  var tpl={
+    v:function(w,g,sz){return w+' 表示「'+g+'」，是动词。动词说明动作，动脑子也算动作；这句里 '+w+' 作谓语，说的是「'+sz+'」，所以是动词。';},
+    a:function(w,g,sz){return w+' 表示「'+g+'」，是形容词。形容词形容名词，贴在名词前面，或者跟在 be 后面；这句里说的就是「'+sz+'」，它在形容句中的名词，所以是形容词。';},
+    r:function(w,g,sz){return w+' 表示「'+g+'」，是副词。副词放在动作旁边，附加说明这个动作怎么做、到什么程度、什么时候、在哪里；这句里说的就是「'+sz+'」，所以是副词。';},
+    o:function(w,g,sz){return w+' 表示「'+g+'」，是代词。代词代替名词，可以指确定的，也可以指不确定的，能作主语、宾语、表语；这句里说的就是「'+sz+'」，所以是代词。';},
+    d:function(w,g,sz){return w+' 表示「'+g+'」，是限定词。限定词放在名词前面，把名词说明确——哪一本、谁的、多少；这句里说的就是「'+sz+'」，所以是限定词。';},
+    p:function(w,g,sz){return w+' 表示「'+g+'」，是介词。介词放在前面，先介绍一层关系，后面的名词把空补上；这句里说的就是「'+sz+'」，所以是介词。';},
+    c:function(w,g,sz){return w+' 表示「'+g+'」，是连词。连词把两部分接起来，说清是什么关系；这句里说的就是「'+sz+'」，所以是连词。';},
+    i:function(w,g,sz){return w+' 表示「'+g+'」，是感叹词。感叹词只交代说话时的应答和口气，不当句子成分；这句里说的就是「'+sz+'」，所以是感叹词。';}
+  };
+  V.courses[3].words.forEach(function(word){
+    word.uses.forEach(function(u){
+      if(u.part==='n'||keep[word.en+':'+u.part])return;
+      var f=tpl[u.part];if(!f)return;
+      u.note=f(word.en,u.gloss,String(u.sentenceZh).replace(/。$/,''));
+    });
+  });
+})();
