@@ -237,9 +237,9 @@
       const blurbParts=part==='n'&&number===5&&WMVocabulary4.nounArticleIntro
         ? WMVocabulary4.nounArticleIntro.split(/\n\n+/).filter(Boolean).map(t=>t.trim())
         : [];
-      let headParts=[entry.label+'。'+entry.intro].concat(blurbParts);
+      let headParts=[entry.label+(entry.en?'，'+entry.en:'')+'。'+entry.intro].concat(blurbParts);
       if(L3){
-        headParts=[entry.label+'。'+(L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro)];
+        headParts=[entry.label+(entry.en?'，'+entry.en:'')+'。'+(L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro)];
         if(part==='d'&&L3.numeralNote)headParts.push(L3.numeralNote);
         if(part==='r'&&L3.adverbNote)headParts=headParts.concat(['副词修饰对象对照'],L3.adverbNote);
       }
