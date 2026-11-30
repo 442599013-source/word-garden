@@ -548,3 +548,9 @@
 - both / each 同义显示统一，历史答对签名不变。第三关按本课专属数据读取配对，防止后续课复用 ID 时覆盖本课释义；兼容未完成旧局时刷新本课释义，保留原棋盘、队列、计分及已完成记录。听说读写继续同步同一份定稿数据。
 - 数据检查：104 个词、131 个用法、262 个题目 ID 和旧签名一致；131 道词义题均有四个不同选项；其余课程数据与原版一致。
 - 窄屏 Chromium：both / each / once 各两例实际点选并保存；听说读写 12 个单词、词组、短句入口核对；第三关新局和带旧进度的续局均打开，保持 32 张卡位并保留旧局进度。已核对朗读顺序，模拟语音不请求云端；未测 iPhone 实机及真实语音。
+
+## 20261201-1049 魔法配对卡面文字自适应与超限文案压缩
+- 基准 main ac43291；开工读取两份记忆本。只改 wm-match-app.js 的 fitTile、wm-a1-lesson-2-data.js 的 pop 释义、wm-a1-phonics-data.js 的 Valkyrie／oeuvre／Burke 释义、wm-vocabulary-4-data.js 的 idle／quip／rape／thus 例句，以及六个页面的 ?v= 版本参数。棋盘尺寸、配色、动画、配对判题与朗读逻辑未改。
+- 卡面自适应：改为按实际排版测量后逐级缩小字号（20px 起，最小 6.5px，步长 0.4），直到整段文字完整落入卡片；长文本允许 2–4 行换行，英文例句卡沿用「主词一行 + 小字例句」两行版式。极长内容触发最小字号时再收行距与字距，仍保证不溢出。
+- 文案压缩：中文释义压到 10 个汉字内，英文小字压到 6 个单词内，超限只改文案不缩字。本次实际超限 8 条：pop→「砰声；爆红；流行乐」；oeuvre→「全部作品」；Valkyrie→「女武神 瓦尔基里」；Burke→「伯克（地名/姓氏）」；idle→The engine should not idle long；quip→Hosts quip about the weather.；rape→Law forbids raping another person.；thus→Costs fell, project stays viable.（thus 例句译文同步改为「成本下降，工程仍可行。」）
+- 验证：Chromium 430×932 全量 11 关、5154 个词条逐卡渲染，0 张卡裁切（修复前 9 关 344 张卡、48 种文字被裁）；390×844 与 360×740 两档复测同样 0 裁切；node --check 通过。真实 iPhone 与朗读音频未实测。

@@ -62,60 +62,46 @@ function layout(){const w=board.clientWidth||stage.clientWidth*.86||335,h=board.
 let wordMeasureContext;
 function measureWord(text,font){if(wordMeasureContext===undefined){try{wordMeasureContext=document.createElement('canvas').getContext?.('2d')||null;}catch{wordMeasureContext=null;}}if(wordMeasureContext){wordMeasureContext.font='750 '+font+'px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';return wordMeasureContext.measureText(text).width;}return [...text].reduce((w,c)=>w+(/[\u3400-\u9fff]/.test(c)?1:/[il' .]/.test(c)?.32:/[mwMW]/.test(c)?.9:.65),0)*font;}
 function fitTile(node,t,cw,ch){
- const title=tileText(t),caption=tileCaption(t),width=Math.max(1,cw-8);
- const context=t.lang==='en'&&entry(t.word).context;
- if(context){
-  const label=el('small','match-tile-context');
-  const word=entry(t.word).en;
-  const found=new RegExp('\\b'+word+'(?:ed)?\\b','i').exec(context);
-  if(found){
-   label.append(context.slice(0,found.index),el('strong','',found[0]),context.slice(found.index+found[0].length));
-  }else label.textContent=context;
-  node.classList.add('match-tile-stacked');
-  node.classList.remove('match-tile-wrapped');
-  node.style.fontSize=Math.min(13,ch*.26)+'px';
-  node.replaceChildren(el('span','match-tile-main',title+' · '+caption),label);
-  return;
- }
- if(t.lang==='zh'&&entry(t.word).kind==='sound-spelling'){
-  const base=Math.min(15,ch*.32);
-  const tokens=title.split(' · ');
-  let size=base;
-  for(;size>5.5;size-=.5){
-   let w=0,lines=1;
-   for(const token of tokens){
-    const next=measureWord(token+' · ',size);
-    if(w&&w+next>width){lines++;w=0;}
-    w+=next;
-   }
-   if(lines*size*1.13<=ch-4)break;
+ const item=entry(t.word),title=tileText(t),caption=tileCaption(t),width=Math.max(1,cw-8);
+ const minSize=6.5,initial=Math.min(20,cw*.25,ch*.47);
+ const overflow=()=>node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1;
+ const build=(size)=>{
+  node.style.fontSize=size+'px';node.classList.remove('match-tile-stacked','match-tile-wrapped');
+  if(t.lang==='en'&&item.context){
+   const label=el('small','match-tile-context');
+   const word=item.en,found=new RegExp('\\b'+word+'(?:ed)?\\b','i').exec(item.context);
+   if(found)label.append(item.context.slice(0,found.index),el('strong','',found[0]),item.context.slice(found.index+found[0].length));
+   else label.textContent=item.context;
+   node.classList.add('match-tile-stacked');
+   node.replaceChildren(el('span','match-tile-main',caption?title+' · '+caption:title),label);
+   return;
   }
-  node.classList.remove('match-tile-stacked');
+  if(t.lang==='zh'&&item.kind==='sound-spelling'){node.classList.add('match-tile-wrapped');node.textContent=title;return;}
+  if(t.lang==='zh'&&item.kind==='sound-word'){
+   const label=el('span','match-sound-word');WMA1Phonics.appendSpelling(label,title,item.ranges);
+   node.classList.add('match-tile-wrapped');node.replaceChildren(label);return;
+  }
+  if(caption&&measureWord(tileLabel(t),size)>width){
+   node.classList.add('match-tile-stacked');
+   node.replaceChildren(el('span','match-tile-main',title),el('small','match-tile-caption',caption));
+   return;
+  }
   node.classList.add('match-tile-wrapped');
-  node.style.fontSize=size+'px';
-  node.textContent=title;
-  return;
+  node.textContent=tileLabel(t);
+ };
+ let size=initial;
+ build(size);
+ while(size>minSize&&overflow()){
+  size=Math.max(minSize,size-.4);
+  build(size);
  }
- if(t.lang==='zh'&&entry(t.word).kind==='sound-word'){
-  const size=Math.min(18,ch*.36,Math.max(9,16*width/Math.max(1,measureWord(title,16))));
-  const label=el('span','match-sound-word');
-  WMA1Phonics.appendSpelling(label,title,entry(t.word).ranges);
-  node.classList.remove('match-tile-stacked');
-  node.classList.toggle('match-tile-wrapped',measureWord(title,size)>width);
-  node.style.fontSize=size+'px';
-  node.replaceChildren(label);
-  return;
+ if(overflow()){
+  node.style.lineHeight='1.02';node.style.letterSpacing='-.02em';
+  node.classList.add('match-tile-wrapped');
+  const main=node.querySelector('.match-tile-main');
+  if(main)main.style.whiteSpace='normal';
  }
- const max=Math.min(20,cw*.25,ch*.47);
- const split=caption&&measureWord(tileLabel(t),max)>width;
- const main=split?title:tileLabel(t);
- const wraps=!caption&&measureWord(main,max)>width;
- node.classList.toggle('match-tile-stacked',Boolean(split));
- node.classList.toggle('match-tile-wrapped',wraps);
- const size=wraps?Math.min(max,ch*.37):Math.min(max,split?ch*.42:max,max*width/Math.max(1,measureWord(main,max)));
  node.style.fontSize=size+'px';
- if(split) node.replaceChildren(el('span','match-tile-main',title),el('small','match-tile-caption',caption));
- else node.textContent=main;
 }
 
 function layoutTargets(){const host=$('targets'),width=host.clientWidth||stage.clientWidth*.75||292;host.querySelectorAll('.target-row').forEach(row=>{const cells=[...row.children],gap=3,tick=Math.max(5.5,(stage.clientWidth||390)*.018),fixed=cells.length*(tick+3)+gap*(cells.length-1),available=Math.max(1,width-fixed-8),max=Math.min(12,Math.max(9,(stage.clientWidth||390)*.03)),sizes=cells.map(n=>measureWord(n.querySelector('.target-label').textContent,max)),sum=sizes.reduce((a,b)=>a+b,0),scale=Math.min(1,available/Math.max(1,sum)),font=max*scale*.96;row.style.gap=gap+'px';cells.forEach((cell,i)=>{cell.style.flex='0 0 '+(tick+3+(available*(sizes[i]/Math.max(1,sum))))+'px';cell.style.fontSize=font+'px';const mark=cell.querySelector('.tick');mark.style.width=tick+'px';mark.style.height=tick+'px';mark.style.fontSize=Math.max(5,tick*.85)+'px';});});}

@@ -130,7 +130,7 @@ window.WMA1Lesson2 = {
     {"id": "2yy2-word-oil", "en": "oil", "zh": "油；石油", "match": "油；石油", "kind": "word", "level": "A2", "group": "vowel"},
     {"id": "2yy2-word-per", "en": "per", "zh": "每", "match": "每", "kind": "word", "level": "A2", "group": "consonant"},
     {"id": "2yy2-word-pet", "en": "pet", "zh": "宠物；抚摸", "match": "宠物；抚摸", "kind": "word", "level": "A2", "group": "consonant"},
-    {"id": "2yy2-word-pop", "en": "pop", "zh": "砰的一声；突然出现；流行音乐", "match": "砰的一声；突然出现；流行音乐", "kind": "word", "level": "A2", "group": "consonant"},
+    {"id": "2yy2-word-pop", "en": "pop", "zh": "砰声；爆红；流行乐", "match": "砰声；爆红；流行乐", "kind": "word", "level": "A2", "group": "consonant"},
     {"id": "2yy2-word-sea", "en": "sea", "zh": "海", "match": "海", "kind": "word", "level": "A2", "group": "consonant"},
     {"id": "2yy2-word-sir", "en": "sir", "zh": "先生；长官", "match": "先生；长官", "kind": "word", "level": "A2", "group": "consonant"},
     {"id": "2yy2-word-ski", "en": "ski", "zh": "滑雪；滑雪板", "match": "滑雪；滑雪板", "kind": "word", "level": "A2", "group": "consonant"},
