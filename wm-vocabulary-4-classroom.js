@@ -85,7 +85,7 @@
   const modes=['meaning','class'];
   const questions=words.flatMap(word=>word.uses.flatMap(use=>modes.map(mode=>({
     word,use,mode,id:use.id+'-'+mode,
-    signature:JSON.stringify([use.sentence,mode==='class'?use.part:(number===3?use.quizSignatureGloss??use.zh:use.zh)])
+    signature:JSON.stringify([use.sentence,mode==='class'?use.part:(number===3?(use.quizSignatureZh??use.quizSignatureGloss??use.zh):use.zh)])
   }))));
   const focus=number===4?[
     ['___ milk','不可数','可数'],['___ lion','可数','不可数'],['___ news','不可数','可数'],
@@ -547,7 +547,8 @@
       root.append(close);
     }
 
-    let record=read(),timer;
+    let record=read(),timer,cursor=-1;
+    const nav=number===3&&window.WMLesson3Final?()=>window.WMLesson3Final.navigation(questions,record):null;
     const status=node('span','','a1-assessment-status');
     status.setAttribute('role','status');
     const actions=node('div','','a1-assessment-actions');
@@ -567,6 +568,7 @@
     }
     function open(){
       task.hidden=false;
+      if(nav)cursor=nav().first();
       draw();
       task.scrollIntoView({block:'start'});
     }
@@ -574,25 +576,30 @@
       clearTimeout(timer);stop();
       const left=pending(record);
       refresh(left.length);
-      if(!left.length){
+      if(!left.length&&(!nav||cursor<0)){
         task.replaceChildren(node('h2','✓ 已完成','a1-assessment-complete'),
-          button('重新练习',()=>{for(const q of questions)record[q.id]=null;save();draw();}));
+          button('重新练习',()=>{for(const q of questions)record[q.id]=null;save();if(nav)cursor=nav().first();draw();}));
+        if(nav)task.append(navigationRow(questions.length));
         return;
       }
-      const {id,mode,word,use,signature}=left[0];
+      if(nav&&cursor<0)cursor=nav().first();
+      const current=nav?questions[cursor]:left[0];
+      const {id,mode,word,use,signature}=current;
+      const answered=!!nav&&nav().done(current);
       const correct=mode==='class'?(number===3&&use.part==='v'?'动词':use.label):use.zh;
       const allLabels=Object.values(classes).map(entry=>entry.label);
-      const startAt=questions.length-left.length;
+      const startAt=nav?cursor:questions.length-left.length;
       const related=word.uses.filter(candidate=>candidate!==use).map(candidate=>mode==='class'?candidate.label:candidate.zh);
       const offset=(startAt*41)%words.length;
       const meaningChoices=Array.from({length:14},(_,index)=>words[(offset+index)%words.length].main);
       const other=mode==='focus'?left[0].alternatives:mode==='class'?allLabels.slice(startAt%9).concat(allLabels.slice(0,startAt%9)):meaningChoices;
-      const choices=number===3&&mode==='meaning'?lesson3Distractors(word,use):[...new Set([...related,...other])].filter(label=>label!==correct).slice(0,3);
-      choices.splice(startAt%4,0,correct);
+      const reviewed=number===3&&window.WMLesson3Final;
+      const choices=reviewed?reviewed.choices(word,use,mode,classes):number===3&&mode==='meaning'?lesson3Distractors(word,use):[...new Set([...related,...other])].filter(label=>label!==correct).slice(0,3);
+      if(!reviewed)choices.splice(startAt%4,0,correct);
       const optionBox=node('div','','a1-ability-answer');
       const feedback=node('p','','a1-ability-status');
       feedback.setAttribute('role','status');
-      let locked=false;
+      let locked=answered;
       const options=choices.map(choice=>button(choice,()=>{
         if(locked)return;
         const ok=choice===correct;
@@ -606,13 +613,45 @@
         feedback.textContent=save()?'✓ Correct!':'✓ Correct! · 未能保存进度';
         void window.WMStudySound?.ding();
         refresh(left.length-1);
-        timer=setTimeout(draw,850);
+        if(nav){
+          task.firstElementChild?.setAttribute('data-answered','true');
+          task.querySelector('[data-assessment-check]')?.removeAttribute('hidden');
+        }
+        timer=setTimeout(()=>{if(nav)cursor=nav().nextPending(cursor);draw();},850);
       }));
+      if(answered){
+        for(const option of options)option.disabled=true;
+        options[choices.indexOf(correct)].dataset.answerResult='correct';
+        feedback.dataset.state='correct';feedback.textContent='✓ Correct!';
+      }
       optionBox.append(...options);
       const title='课堂练习 · '+(startAt+1)+' / '+questions.length;
-      const prompt=mode==='focus'?(number===5?'选择适合填空的词。':number===4?'判断这个名词是可数还是不可数。':'高亮动词在这句里起什么作用？'):mode==='class'?'高亮词在这句里属于哪个词类？':'高亮词在这句里是什么意思？';
+      const prompt=number===3&&mode==='meaning'&&use.quizPrompt?use.quizPrompt:mode==='focus'?(number===5?'选择适合填空的词。':number===4?'判断这个名词是可数还是不可数。':'高亮动词在这句里起什么作用？'):mode==='class'?'高亮词在这句里属于哪个词类？':'高亮词在这句里是什么意思？';
       task.replaceChildren(heading(title,'4ch1-question-'+id,[en(use.sentence)]),
         node('p',prompt),highlight(node('p','','a1-vocabulary-example'),use.sentence,word.en),optionBox,feedback);
+      if(nav){
+        const check=node('span',' ✅');
+        check.hidden=!answered;
+        check.dataset.assessmentCheck='';
+        task.firstElementChild?.querySelector('h2')?.append(check);
+        if(answered)task.firstElementChild?.setAttribute('data-answered','true');
+        task.append(navigationRow(cursor));
+        if(!left.length)task.append(button('返回完成页',()=>{cursor=-1;draw();}));
+      }
+    }
+    function navigationRow(index){
+      const row=node('div','','a1-assessment-actions');
+      row.style.display='flex';row.style.justifyContent='space-between';row.style.gap='12px';
+      const move=delta=>{clearTimeout(timer);cursor=nav().step(index,delta);draw();};
+      const prev=button('◀',()=>move(-1),'a1-button');
+      const next=button('▶',()=>move(1),'a1-button');
+      prev.setAttribute('aria-label','上一题');next.setAttribute('aria-label','下一题');
+      prev.disabled=index<=0;next.disabled=index>=questions.length-1;
+      for(const control of [prev,next]){
+        control.style.minWidth='44px';
+        control.style.minHeight='44px';
+      }
+      row.append(prev,next);return row;
     }
     refresh();
     if(number===3)audio.prewarmPage?.();

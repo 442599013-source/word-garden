@@ -71,7 +71,7 @@
       })[word.en+':'+use.part]:null;
       const context=excerpt||use.phrase;
       const id=use.id.replace('-use-','-');
-      words[id]={...word,id,en:word.en,zh:use.zh,pairType:'meaning',context};
+      words[id]={...word,id,en:word.en,zh:course.number===3?(use.matchMeaning||use.zh):use.zh,pairType:'meaning',context};
       fourthIds.push(id);
 
       // V64.114 第四课整课都是名词，不再出「是不是名词」的词类对
