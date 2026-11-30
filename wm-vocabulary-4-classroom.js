@@ -1,6 +1,78 @@
 /* Fourth lesson: contextual word meaning and word class. */
 (() => {
   'use strict';
+  // Lesson 3 only. Keep same-context synonyms out of the wrong choices.
+  const lesson3WrongByClass={
+    n:['围巾','门铃','船票','蜡烛','水壶'],
+    v:['扫地','敲门','擦桌子','折纸','浇花'],
+    a:['粉红的','带条纹的','圆形的','容易碎的','透明的'],
+    r:['悄悄地','慢吞吞地','故意地','几乎不','反复地'],
+    o:['你的东西','我们的东西','谁','没有一个','两者都'],
+    d:['第五个','没有一个','另一个','两者都','每一个','五'],
+    p:['远离……','在……下方','绕过……','在……之间','为了……'],
+    c:['即使','除非','虽然','因为','所以'],
+    i:['嘘','哎哟','呸','唉','呜呼']
+  };
+  const lesson3ContextWrong={
+    'both':['每一个','没有一个','曾经'],
+    'each':['两者都','没有一个','曾经'],
+    'half':['所有','没有一个','曾经'],
+    'less':['更多的','两者都','曾经'],
+    'many':['没有一个','两者都','在这里'],
+    'more':['更少的','两者都','曾经'],
+    'most':['没有一个','两者都','曾经'],
+    'much':['没有一个','两者都','在这里'],
+    'some':['没有一个','每一个','曾经'],
+    'bank:河岸':['银行','蛋糕','卡片'],
+    'book:v':['一本书','签名','搬运'],
+    'like:v':['点赞','大约','搬运'],
+    'like:n':['预订','大约','拒绝'],
+    'like:a':['不同的','点赞','大约'],
+    'like:r':['准确地','点赞','向下'],
+    'like:p':['远离……','点赞','向下'],
+    'like:c':['因为','点赞','大约'],
+    'down:r':['向上','曾经','每一个'],
+    'down:p':['逆着','曾经','每一个'],
+    'once:r':['一旦','向下','很多'],
+    'once:c':['一次、曾经','向下','许多的'],
+    'well:r':['很差','曾经','每一个'],
+    'well:i':['向下','曾经','每一个'],
+    'than':['从、来自','在这里','曾经'],
+    'till':['从、来自','向下','曾经'],
+    'what':['谁','在这里','曾经'],
+    'that':['每一个','向下','曾经'],
+    'this':['每一个','向下','曾经'],
+    'hers':['他的东西','我的东西','我们的东西'],
+    'mine':['他的东西','她的东西','我们的东西'],
+    'ours':['我的东西','她的东西','你的东西'],
+    'they':['我（主格）','我们（主格）','他（主格）'],
+    'them':['我（宾格）','我们（宾格）','他（宾格）'],
+    'none':['每一个','一半的人或物','大多数'],
+    'whom':['哪儿','什么时候','为什么'],
+    'your':['我的','他的','她的'],
+    'yeah':['不是','等等','小声点'],
+    'when':['除非','即使','而且'],
+    'noun':['连词','形容词','副词'],
+    'verb':['名词','介词','代词'],
+    'adjective':['代词','连词','介词'],
+    'adverb':['形容词','限定词','名词'],
+    'pronoun':['副词','介词','连词'],
+    'determiner':['动词','名词','感叹词'],
+    'preposition':['形容词','名词','感叹词'],
+    'conjunction':['介词','名词','代词'],
+    'interjection':['介词','限定词','名词']
+  };
+  function lesson3Distractors(word,use){
+    const overrides=lesson3ContextWrong[word.en+':'+use.zh]||
+      lesson3ContextWrong[word.en+':'+use.part]||lesson3ContextWrong[word.en];
+    if(overrides)return overrides.slice();
+    const pool=lesson3WrongByClass[use.part];
+    const offset=[...use.id].reduce((sum,ch)=>sum+ch.charCodeAt(0),0)%pool.length;
+    const canonical=label=>label.replace(/（[^）]*）/g,'').trim().split(/[、，；/／]/);
+    const accepted=word.uses.flatMap(item=>canonical(item.zh));
+    return pool.slice(offset).concat(pool.slice(0,offset))
+      .filter(label=>!canonical(label).some(x=>accepted.includes(x))).slice(0,3);
+  }
   function makeClassroom(courseData){
   const {number,words,targets,classes}=courseData;
   // 20261130-0038: only the third classroom reads revised explanations.
@@ -13,7 +85,7 @@
   const modes=['meaning','class'];
   const questions=words.flatMap(word=>word.uses.flatMap(use=>modes.map(mode=>({
     word,use,mode,id:use.id+'-'+mode,
-    signature:JSON.stringify([use.sentence,mode==='class'?use.part:use.zh])
+    signature:JSON.stringify([use.sentence,mode==='class'?use.part:(number===3?use.quizSignatureGloss??use.zh:use.zh)])
   }))));
   const focus=number===4?[
     ['___ milk','不可数','可数'],['___ lion','可数','不可数'],['___ news','不可数','可数'],
@@ -515,7 +587,7 @@
       const offset=(startAt*41)%words.length;
       const meaningChoices=Array.from({length:14},(_,index)=>words[(offset+index)%words.length].main);
       const other=mode==='focus'?left[0].alternatives:mode==='class'?allLabels.slice(startAt%9).concat(allLabels.slice(0,startAt%9)):meaningChoices;
-      const choices=[...new Set([...related,...other])].filter(label=>label!==correct).slice(0,3);
+      const choices=number===3&&mode==='meaning'?lesson3Distractors(word,use):[...new Set([...related,...other])].filter(label=>label!==correct).slice(0,3);
       choices.splice(startAt%4,0,correct);
       const optionBox=node('div','','a1-ability-answer');
       const feedback=node('p','','a1-ability-status');

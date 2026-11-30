@@ -138,8 +138,12 @@ class MatchGame {
   this.s.reviewQueue.push(english.word);
  }
 
+ item(id) {
+  return this.plan.wordOverrides?.[id] || this.data.words[id];
+ }
+
  meaning(tile) {
-  const item=this.data.words[tile.word];
+  const item=this.item(tile.word);
   const value=(this.s.meanings?.[tile.word] || this.plan.meanings?.[tile.word] || item.zh).trim();
   if(item.matchKey)return item.matchKey;
   return item.pairType==='classification' ? (this.data.classificationLabel?.(value)||value) : value;

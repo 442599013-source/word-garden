@@ -1,7 +1,7 @@
-/* Goldy Magic English — 20261130-0840. Lesson 3 classroom-only revision. */
+/* Goldy Magic English — 20261130-1420. Lesson 3 classroom and activity synchronization. */
 (() => {
   'use strict';
-  const version='20261130-0840';
+  const version='20261130-1420';
   // One entry per existing use. Bank has two noun senses, matched by example.
   const notes={
     'a:d':'a 是不定冠词，表示一个。I have a book. 里，a 放在 book 前，表示我有一本书，不要求听的人知道是哪一本。book 的首音素 /b/ 是辅音音素，所以这里用 a。它限定了书的数量和范围，所以是限定词。',
@@ -18,8 +18,8 @@
     'been:v':'been 是动词 be 的过去分词。I have been here before. 说的是我以前来过这里。have 在这里帮助构成完成时，been here 表示到过这里或曾在这里，before 表示以前。have 并不固定等于「已经」，been 也不固定等于「来过」，例如 I have been busy. 表示我最近一直很忙。been 是 be 的一种形式，所以属于动词。',
     'book:v':'book 表示「预订」。Book a room. 是让人提前订好一个房间，安排好使用房间的事。book 表示预订这一行为，所以是动词。',
     'born:v':'born 表示「出生」。He was born in July. 说的是在七月这个时间，他被母亲生了下来。出生涉及母亲把孩子生下来的过程。born 是动词 bear 的一种过去分词形式，表达某人出生时通常使用 be born。这里的 was 是 be 的过去式，说明出生发生在过去；现在时可用 is born，将来时可用 will be born。所以 born 属于动词。',
-    'both:d':'both 表示「两个都」。Both cups are wet. 里，both 放在 cups 前，说明两个杯子都湿了，限定杯子的数量范围，所以是限定词。',
-    'both:o':'both 表示「两者都」。Both look good. 里，both 单独指语境中的两个对象，不必再重复对象的名称，所以按本课采用的分类属于代词。',
+    'both:d':'both 表示「两个都、两者都」。Both cups are wet. 里，both 放在 cups 前，说明两个杯子都湿了，限定杯子的数量范围，所以是限定词。',
+    'both:o':'both 表示「两个都、两者都」。Both look good. 里，both 单独指语境中的两个对象，不必再重复对象的名称，所以按本课采用的分类属于代词。',
     'busy:a':'busy 表示「忙碌的」，它在这句话中形容名词 day（一天），说明那一天安排或事情很多、很忙，所以它是形容词。',
     'cake:n':'cake 指蛋糕。Mum buys a big cake. 里，a big cake 是妈妈购买的东西，cake 是其中的名称。a 后紧接 big，首音素 /b/ 是辅音音素，不能跳过 big 去判断 cake 的首音。cake 给这种食物命名，所以是名词。',
     'card:n':'card 指卡片。I have a new card. 里，a new card 是我拥有的物品，card 是这个名词短语的核心。a 后紧接 new，首音素 /n/ 是辅音音素。card 给这种物品命名，所以是名词。',
@@ -27,8 +27,8 @@
     'does:v':'does 是动词 do 的一种形式。Does she like it? 里，does 放在 she 前面，帮助把一般现在时的陈述变成疑问句，后面的 like 保持原形，表示喜欢的状态。does 在这里承担帮助提问的作用，所以是动词中的助动词。',
     'down:r':'down 在这里表达的是方向信息，回答“朝哪个方向看”的问题。它修饰的是动词 look（看），而不是名词，因此属于副词。由于它表达的是视线的方向，所以属于地点副词（Adverb of Place）。',
     'down:p':'down 表示「沿着……向下」。We ran down the hill. 里，down 和 the hill 组成介词短语，说明我们跑下山的路线，所以是介词。',
-    'each:d':'each 表示「每个」。Each kid has a cup. 里，each 放在 kid 前，说明逐个孩子都有一个杯子，限定所说的孩子范围，所以是限定词。',
-    'each:o':'each 表示「每一个」。Each has a name. 里，each 单独指每一个相关的人或物，不必重复这些对象的名称，所以按本课采用的分类属于代词。',
+    'each:d':'each 表示「每个、每一个」。Each kid has a cup. 里，each 放在 kid 前，说明逐个孩子都有一个杯子，限定所说的孩子范围，所以是限定词。',
+    'each:o':'each 表示「每个、每一个」。Each has a name. 里，each 单独指每一个相关的人或物，不必重复这些对象的名称，所以按本课采用的分类属于代词。',
     'easy:a':'easy 表示「容易的」，它在这句话中跟在系动词 is 后，形容名词 test（测验），说明这次测验不难，所以它是形容词。',
     'exam:n':'exam 指考试。We have an exam. 里，an exam 指我们要参加的一场考试。an 后紧接 exam，首音素 /ɪ/ 是元音音素。exam 给这种活动命名，所以是名词。',
     'fast:a':'fast 表示「快的」，它在这句话中形容名词 car（汽车），说明这辆车速度很快，所以它是形容词。',
@@ -195,6 +195,10 @@
   ];
   // Classroom-only translations and contextual meanings; practice remains on the source data.
   const cardFixes={
+    'both:d':{gloss:'两个都、两者都'},
+    'both:o':{gloss:'两个都、两者都'},
+    'each:d':{gloss:'每个、每一个'},
+    'each:o':{gloss:'每个、每一个'},
     'past:p':{sentenceZh:'我们跑过了大门。'},
     'very:r':{sentenceZh:'冰非常冷。'},
     'soon:r':{sentenceZh:'他们很快就会来。'},
@@ -226,7 +230,9 @@
       if(!note){missing.push(key);return {...use};}
       hits.add(key);
       const skeleton=use.part==='v'?skeletons[word.en]:undefined;
-      return {...use,...cardFixes[key],note,silent:false,...(skeleton?{skeleton,skeletonRead:'语法结构：'+skeleton}:{})};
+      // This wording-only change must keep the old meaning question complete.
+      const quizIdentity=/^(?:both|each):[do]$/.test(key)?{quizSignatureGloss:use.gloss}:{};
+      return {...use,...cardFixes[key],...quizIdentity,note,silent:false,...(skeleton?{skeleton,skeletonRead:'语法结构：'+skeleton}:{})};
     })}));
     const byId=new Map(words.map(w=>[w.id,w]));
     const targets=course.targets.map(w=>byId.get(w.id)||w);

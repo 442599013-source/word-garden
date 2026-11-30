@@ -61,13 +61,19 @@
   }]:[];
   const vocabularyLevels=[];
   for(const course of Object.values(WMVocabulary4.courses)){
-  const fourthIds=[];
+  const fourthIds=[], meanings={}, wordOverrides=course.number===3?{}:null;
   for(const word of course.words){
     for(const [index,use] of word.uses.entries()){
-      const context=use.phrase;
+      // Brief exact excerpts from the classroom preserve phone card layout.
+      const excerpt=course.number===3?({
+        'both:d':'Both cups', 'both:o':'Both look good.',
+        'each:d':'Each kid', 'each:o':'Each has a name.'
+      })[word.en+':'+use.part]:null;
+      const context=excerpt||use.phrase;
       const id=use.id.replace('-use-','-');
       words[id]={...word,id,en:word.en,zh:use.zh,pairType:'meaning',context};
       fourthIds.push(id);
+
       // V64.114 第四课整课都是名词，不再出「是不是名词」的词类对
       if([4,5,6,9].indexOf(course.number)<0){
         words[id+'-type']={...word,id,en:word.en,zh:(course.number===3&&use.part==='v')?'动词':((course.number===6&&use.sub)||use.label),pairType:'word-class',context};
@@ -99,8 +105,14 @@
       fourthIds.push(id);
     }
   }
+  if(wordOverrides)for(const id of fourthIds){
+    // Some later lessons reuse these IDs. Keep their global rows untouched.
+    wordOverrides[id]=words[id];
+    meanings[id]=words[id].zh;
+  }
   vocabularyLevels.push({
-    level:course.number,stage:'kindergarten',group:lesson.group,lessons:[],meanings:{},classification:[],sourceWordIds:fourthIds
+    level:course.number,stage:'kindergarten',group:lesson.group,lessons:[],meanings,classification:[],sourceWordIds:fourthIds,
+    ...(wordOverrides?{wordOverrides}:{})
   });
   }
   for(const item of Object.values(words)){
