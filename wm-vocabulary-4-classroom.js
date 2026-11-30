@@ -161,7 +161,12 @@
     'when:c':'把表示时间的从句 when you arrive 和主句 Call me 连起来',
     'yeah:i':'用来回应对方，表达同意'
   };
+  const prepData=number===3?window.WMLesson3Prepositions:null;
+  const prepCard=(word,use)=>use.part==='p'?prepData?.cards[word.en]:null;
+  const cardGloss=(word,use)=>prepCard(word,use)?.meaning||use.gloss;
+  const cardTranslation=(word,use)=>prepCard(word,use)?.translation||use.sentenceZh;
   function explanation(word,use){
+    const prep=prepCard(word,use);if(prep)return prep.explanation;
     if(use.silent)return '';
     if(use.note)return use.note;
     if(word.exampleOnly)
@@ -176,10 +181,11 @@
   }
   function narration(word,use,includeWord=true){
     // 朗读必须逐字对上屏幕上的每一行，顺序也按屏幕从上到下
-    const parts=[...(includeWord?[en(word.en)]:[]),zh((number===3&&use.part==='v'?'动词':use.label)+(number===3?' · ':'，')+use.gloss),en(use.sentence),zh(use.sentenceZh)];
+    const parts=[...(includeWord?[en(word.en)]:[]),zh((number===3&&use.part==='v'?'动词':use.label)+(number===3?' · ':'，')+cardGloss(word,use)),en(use.sentence),zh(cardTranslation(word,use))];
     if(use.skeleton)parts.push(zh('语法结构：'+use.skeleton));
     const why=explanation(word,use);
     if(why)parts.push(zh(why));
+    const prep=prepCard(word,use);if(prep)parts.push(...prepData.narration(prep));
     return parts;
   }
   const cardNarration=(word,uses)=>uses.flatMap((use,i)=>narration(word,use,number!==3||i===0));
@@ -265,19 +271,38 @@
       row.append(node(tag,title),speaker('朗读'+title,id,parts,segments));
       return row;
     }
+    function prepDetails(host,word,prep){
+      const section=node('div','','a1-preposition-details');
+      section.style.cssText='display:grid;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid currentColor;';
+      for(const b of prepData.blocks(prep)){
+        if(b.kind==='grid'){
+          const grid=node('div','','a1-preposition-grid');
+          grid.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.72fr) minmax(0,1fr);gap:5px;align-items:stretch;';
+          const cell=(t,mid,header=false)=>{const e=node(header?'strong':'span',t);e.style.cssText='min-width:0;overflow-wrap:anywhere;text-align:center;padding:6px 3px;border-radius:6px;'+(mid&&!header?'background:#fff0bd;color:#725000;':'');if(!header&&!mid)e.style.border='1px solid rgba(128,128,128,.35)';return e;};
+          b.headers.forEach((t,i)=>grid.append(cell(t,i===1,true)));
+          for(const r of b.rows){r.slice(0,3).forEach((t,i)=>grid.append(cell(t,i===1)));const trans=node('p',r[3],'a1-class-translation');trans.style.cssText='grid-column:1/-1;text-align:center;margin:0 0 4px;';grid.append(trans);}
+          section.append(grid);
+        }else if(b.kind==='heading')section.append(node('strong',b.text));
+        else if(b.kind==='example')section.append(highlight(node('p','','a1-vocabulary-example'),b.text,word.en));
+        else if(b.kind==='formula')section.append(node('p',b.text,'a1-vocabulary-skeleton'));
+        else section.append(node('p',b.text,b.kind==='translation'?'a1-class-translation':''));
+      }
+      host.append(section);
+    }
     function card(word,uses,prefix){
       const card=node('article','','a1-vocabulary-word');
       card.append(heading(word.en,prefix+'-'+word.id,cardNarration(word,uses),'h3'));
       for(const use of uses){
         const box=node('div','','a1-vocabulary-use');
         box.append(
-          node('p',(number===3&&use.part==='v'?'动词':use.label)+' · '+use.gloss),
+          node('p',(number===3&&use.part==='v'?'动词':use.label)+' · '+cardGloss(word,use)),
           highlight(node('p','','a1-vocabulary-example'),use.sentence,word.en),
-          node('p',use.sentenceZh)
+          node('p',cardTranslation(word,use))
         );
         if(use.skeleton)box.append(node('p','语法结构：'+use.skeleton,'a1-vocabulary-skeleton'));
         const why=explanation(word,use);
         if(why)box.append(node('p',why));
+        const prep=prepCard(word,use);if(prep)prepDetails(box,word,prep);
         card.append(box);
       }
       return card;
@@ -328,7 +353,15 @@
         headParts=[entry.label+(entry.en?' · '+entry.en:''),(L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro)];
 
       }
-      section.append(heading(entry.label+(entry.en?' · '+entry.en:''),id,headParts),
+      const sectionTitle=entry.label+(entry.en?' · '+entry.en:'');
+      const fullPrep=part==='p'&&!!prepData;
+      if(fullPrep){
+        const segments=[[zh(sectionTitle),...prepData.intro.map(zh)],cardNarration(example.word,example.uses)];
+        for(let i=0;i<rest.length;i+=25){const group=rest.slice(i,i+25);segments.push([zh(group[0].word.en+' – '+group.at(-1).word.en+'（'+group.length+'）')],...group.map(({word,uses})=>cardNarration(word,uses)));}
+        const top=heading(sectionTitle,id,segments.flat(),'h2',segments);
+        top.querySelector('button')?.addEventListener('click',()=>{if(top.querySelector('button')?.getAttribute('aria-pressed')!=='true')section.querySelectorAll('details').forEach(d=>d.open=true);},{capture:true});
+        section.append(top,...prepData.intro.map(t=>node('p',t)));
+      }else section.append(heading(sectionTitle,id,headParts),
         node('p',L3&&L3.defs&&L3.defs[part]?L3.defs[part]:entry.intro));
       if(part==='n'&&number===5&&WMVocabulary4.nounArticleIntro){
         const blurb=node('div',null,'a1-vocabulary-note');
