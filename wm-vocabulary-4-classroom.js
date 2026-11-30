@@ -87,6 +87,16 @@
     word,use,mode,id:use.id+'-'+mode,
     signature:JSON.stringify([use.sentence,mode==='class'?use.part:(number===3?(use.quizSignatureZh??use.quizSignatureGloss??use.zh):use.zh)])
   }))));
+  // Third lesson: teach all meanings first, then word classes; preserve IDs and signatures.
+  if(number===3){
+    questions.sort((a,b)=>modes.indexOf(a.mode)-modes.indexOf(b.mode));
+    const seen=new Set();
+    for(const q of questions){
+      const key=JSON.stringify([q.mode,q.word.en.toLowerCase(),q.use.sentence.trim().toLowerCase(),q.mode==='class'?q.use.part:q.use.zh]);
+      if(seen.has(key))throw Error('Duplicate Lesson 3 question: '+key);
+      seen.add(key);
+    }
+  }
   const focus=number===4?[
     ['___ milk','不可数','可数'],['___ lion','可数','不可数'],['___ news','不可数','可数'],
     ['___ shoe','可数','不可数'],['___ rice','不可数','可数'],['___ plan','可数','不可数']

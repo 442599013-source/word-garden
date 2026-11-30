@@ -1,7 +1,7 @@
 /* Goldy Magic English: finalized Lesson 3 synchronization and reviewed quiz options. */
 (() => {
   'use strict';
-  const VERSION = '20261130-1950';
+  const VERSION = '20261201-0647';
   const table = `
 a:0|d|一个（不定冠词）|两者都|你的|没有一个|a book|一本书|I have a book.
 amid:0|p|在……之中|在……上方|从、来自|向下|amid the trees|在树林之中|She stood amid the trees.
@@ -137,6 +137,16 @@ interjection:term|n|感叹词|副词|介词|形容词|an interjection|一个感�
 `.trim().split('\n').map(line => line.split('|'));
   const rows = new Map(table.map(([key, part, answer, d1, d2, d3, phrase, phraseZh, sentence]) =>
     [key, Object.freeze({key, part, answer, distractors:Object.freeze([d1,d2,d3]), phrase, phraseZh, sentence})]));
+  const corrections = Object.freeze({
+    'idea:0': {phrase:'an idea for a game',phraseZh:'一个游戏的创意',sentence:'I have an idea for a game.',sentenceZh:'我有一个游戏的创意。',note:'idea 表示主意或创意。在这句里，an idea for a game 是 have 的对象；idea 给抽象概念命名，所以是名词。',gloss:'想法、主意'},
+    'need:0': {phrase:'need a rest',phraseZh:'需要休息',sentence:'We need a rest.',sentenceZh:'我们需要休息。',note:'need 表示需要，表达我们需要休息的状态，所以是动词。',skeleton:'need + a rest（a rest 表示一次休息）',skeletonRead:'语法结构：need 后接 a rest，表示需要休息。',gloss:'需要'},
+    'less:1': {phrase:'less was needed',phraseZh:'所需的量更少',sentence:'Less was needed.',sentenceZh:'所需要的量更少。',note:'less 在这里独立表示较少的量，充当句子的主语，不修饰后面的名词。按本课传统九类框架作代词理解。',gloss:'更少、较少'},
+    'like:summary-a': {phraseZh:'相似的思想',sentenceZh:'我们有相似的思想。',note:'like 在这里表示相似的，描述 minds（思想），所以是形容词。这个用法较少见。'},
+    'upon:0': {gloss:'（call upon）拜访',note:'upon 本身不是“拜访”。call upon 在这个语境中整体表示拜访；upon 后接 my friend，构成介词短语，所以 upon 是介词。'},
+    'does:0': {gloss:'帮助构成疑问句',note:'does 是 do 的一种形式。在 Does she like it? 中，它是帮助构成一般现在时疑问句的助动词，后面的 like 用原形。'},
+    'born:0': {gloss:'出生（be born）',note:'born 是 bear 的一种过去分词形式。He was born in July. 中，was born 整体表示出生；was 是 be 的过去式。按本课分类 born 属于动词。'}
+  });
+  const correctedRow = row => ({...row,...corrections[row.key]});
   const labels = Object.freeze({n:'名词',v:'动词',a:'形容词',r:'副词',o:'代词',d:'限定词',p:'介词',c:'连词',i:'感叹词'});
   const keyFor = (word,use) => word.en+':'+use.id.slice((word.id+'-use-').length);
   const strip = value => String(value??'').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,'');
@@ -148,9 +158,9 @@ interjection:term|n|感叹词|副词|介词|形容词|an interjection|一个感�
   const ordered = (values,seed) => [...values].sort((a,b)=>hash(seed+'|'+a)-hash(seed+'|'+b)||a.localeCompare(b));
   function requireRow(word,use) {
     const key=keyFor(word,use), row=rows.get(key);
-    if(!row || row.part!==use.part || row.sentence!==use.sentence)
+    if(!row || row.part!==use.part || (row.sentence!==use.sentence && corrections[key]?.sentence!==use.sentence))
       throw Error('Lesson 3 baseline mismatch: '+key+' / '+use.sentence);
-    return row;
+    return correctedRow(row);
   }
   // One contextual meaning and exactly three manually reviewed distractors per use.
   // Equivalent Chinese translations are never separated into correct/wrong options.
@@ -189,7 +199,7 @@ interjection:term|n|感叹词|副词|介词|形容词|an interjection|一个感�
   function fixCard(word,use,row) {
     const key=row.key;
     const note=bothEachNotes[key];
-    return {...use,
+    return {...use,...corrections[key],
       ...(note?{gloss:row.answer,note,silent:false}:{}),
       ...(key==='both:1'?{sentenceZh:'两个都不错。'}:{})
     };
@@ -231,6 +241,11 @@ interjection:term|n|感叹词|副词|介词|形容词|an interjection|一个感�
     });
     if(used.size!==131||rows.size!==131||words.length!==104)
       throw Error('Lesson 3 count mismatch: '+words.length+'/'+used.size+'/'+rows.size);
+    const allUses=words.flatMap(w=>w.uses);
+    for(const field of ['sentence','phrase']){
+      const seen=new Set();
+      for(const u of allUses){const value=strip(u[field]);if(!value||seen.has(value))throw Error('Lesson 3 duplicate '+field+': '+u[field]);seen.add(value);}
+    }
     const byId=new Map(words.map(w=>[w.id,w]));
     const sharedUses=new Map(words.flatMap(w=>w.uses.map(u=>[u.id,u])));
     // Keep the actual classroom cards (including their original teaching sentences)
@@ -240,7 +255,7 @@ interjection:term|n|感叹词|副词|介词|形容词|an interjection|一个感�
       const shared=sharedUses.get(u.id);
       if(!shared)throw Error('Unmapped classroom use '+u.id);
       const row=rows.get(keyFor(w,u));
-      return fixCard(w,u,row);
+      return fixCard(w,u,correctedRow(row));
     })}));
     const visibleById=new Map(visibleWords.map(w=>[w.id,w]));
     const classroomView={...view,words:visibleWords,targets:view.targets.map(w=>visibleById.get(w.id)||w)};

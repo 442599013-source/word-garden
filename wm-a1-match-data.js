@@ -76,7 +76,7 @@
 
       // V64.114 第四课整课都是名词，不再出「是不是名词」的词类对
       if([4,5,6,9].indexOf(course.number)<0){
-        words[id+'-type']={...word,id,en:word.en,zh:(course.number===3&&use.part==='v')?'动词':((course.number===6&&use.sub)||use.label),pairType:'word-class',context};
+        words[id+'-type']={...word,id:course.number===3?id+'-type':id,en:word.en,zh:(course.number===3&&use.part==='v')?'动词':((course.number===6&&use.sub)||use.label),pairType:'word-class',context};
         fourthIds.push(id+'-type');
       }
     }
