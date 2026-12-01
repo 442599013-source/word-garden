@@ -2,7 +2,7 @@
  * Each card has its own three explanations, four comparisons, formula and rule.
  * Shared vocabulary, Magic Match and ability data are never mutated. */
 (()=>{'use strict';
-const VERSION='20261201-2214';
+const VERSION='20261201-2256';
 const cards=Object.create(null);
 const p=(word,group,meaning,sentence,translation,focus,reasons,comparisons,formula,rule,cue,displayFocus)=>{
  if(cards[word])throw Error('Duplicate lesson 5 word: '+word);
@@ -474,12 +474,12 @@ const STYLE=`
 .wm-lesson5-articles .l5-part{border-top:1px solid rgba(110,70,164,.24);margin-top:.75rem;padding-top:.65rem;min-width:0}
 .wm-lesson5-articles .l5-part h4{font-size:1rem;line-height:1.45;margin:0 0 .4rem;font-weight:750}
 .wm-lesson5-articles .l5-reason{line-height:1.65;overflow-wrap:anywhere}
-.wm-lesson5-articles .l5-comparison,.wm-lesson5-articles .l5-formula{border-collapse:collapse;width:100%;table-layout:fixed;margin:.25rem 0 .45rem;font-size:inherit}
+.wm-lesson5-articles .l5-comparison,.wm-lesson5-articles .l5-formula{border-collapse:collapse;width:100%;table-layout:auto;margin:.25rem 0 .45rem;font-size:inherit}
 .wm-lesson5-articles .l5-comparison th,.wm-lesson5-articles .l5-comparison td,.wm-lesson5-articles .l5-formula td{border:1px solid rgba(110,70,164,.24);padding:.45rem .4rem;vertical-align:top;line-height:1.45;word-break:normal;overflow-wrap:anywhere;white-space:normal}
 .wm-lesson5-articles .l5-comparison th{text-align:left;font-weight:700;background:rgba(110,70,164,.06)}
-.wm-lesson5-articles .l5-comparison th:first-child{width:39%}
-.wm-lesson5-articles .l5-comparison td:first-child{font-weight:650}
-.wm-lesson5-articles .l5-formula td{text-align:center;vertical-align:middle;padding:.4rem .24rem}
+.wm-lesson5-articles .l5-comparison th:first-child{width:auto}
+.wm-lesson5-articles .l5-comparison td:first-child{font-weight:650;text-wrap:balance}
+.wm-lesson5-articles .l5-formula td{text-align:center;vertical-align:middle;padding:.4rem .24rem;text-wrap:balance}
 .wm-lesson5-articles .l5-formula tr:first-child td{font-weight:750;background:rgba(110,70,164,.045)}
 .wm-lesson5-articles .l5-formula tr:last-child td{font-size:.82em;opacity:.9}
 .wm-lesson5-articles .l5-rule{line-height:1.65}
@@ -644,7 +644,7 @@ function mount(root){
   h2.append(window.WMQuizNav.badge(answered));head.append(h2);
   const prompt=node('p',q.prompt),sentence=questionExample(q);
   const box=node('div','','a1-ability-answer'),feedback=node('p','','a1-ability-status');feedback.setAttribute('role','status');
-  let locked=answered,selected=new Set();const opts=[];
+  let locked=answered,correctlyAnswered=answered,selected=new Set();const opts=[];
   let submit=null;
   function markAnswers(){for(let i=0;i<opts.length;i++){const b=opts[i],choice=q.choices[i];if(answers.includes(choice))b.dataset.answerResult='correct';b.disabled=true;}}
   function judge(){
@@ -658,7 +658,7 @@ function mount(root){
     const at=questions.indexOf(q);questions.push(questions.splice(at,1)[0]);
     cursor=Math.min(at,questions.length-1);timer=setTimeout(draw,800);return;
    }
-   stop();markAnswers();let saved=true;
+   stop();correctlyAnswered=true;markAnswers();let saved=true;
    if(q.mode==='review'){reviewDone.add(q.id);window.WMQuizReview?.clear('5',q.original.id);}
    else{const k=progressKey(q);record[k]=q.signature;saved=saveRecord({[k]:q.signature});}
    feedback.dataset.state='correct';feedback.textContent=saved?'✓ Correct!':'✓ Correct! · 未能保存进度';
@@ -674,7 +674,14 @@ function mount(root){
   });if(q.multi)b.setAttribute('aria-pressed','false');opts.push(b);box.append(b);}
   if(q.multi){submit=button('确认选择',judge);submit.disabled=true;}
   if(answered){markAnswers();feedback.dataset.state='correct';feedback.textContent='✓ Correct!';head.setAttribute('data-answered','true');}
-  const quizSpeech=()=>[{id:'question-'+q.id,parts:[{text:title,locale:'zh-CN'},{text:q.prompt,locale:localeFor(q.prompt)},...(q.sentence?[{text:q.sentence,locale:localeFor(q.sentence)}]:[]),...(q.multi?[{text:'多选',locale:'zh-CN'}]:[]),...q.choices.map(text=>({text,locale:localeFor(text)}))]}];
+  const spokenSentence=()=>{
+   const raw=q.sentence||'',voice=window.WMMicrosoftVoice;
+   if(!voice)return raw;
+   const answer=answers.length===1?String(answers[0]):'';
+   const canFill=q.mode==='article'||(q.mode==='review'&&/^(?:[a-z]+(?:[ -][a-z]+)*|不加冠词|零冠词|∅|Ø)$/iu.test(answer));
+   return correctlyAnswered&&canFill?voice.filledText(raw,answer):voice.speechText(raw);
+  };
+  const quizSpeech=()=>[{id:'question-'+q.id,parts:[{text:title,locale:'zh-CN'},{text:q.prompt,locale:localeFor(q.prompt)},...(spokenSentence()?[{text:spokenSentence(),locale:localeFor(spokenSentence())}]:[]),...(q.multi?[{text:'多选',locale:'zh-CN'}]:[]),...q.choices.map(text=>({text,locale:localeFor(text)}))]}];
   head.append(speaker('朗读题目',quizSpeech));
   task.replaceChildren(head,prompt,...(q.sentence?[sentence]:[]),...(q.multi?[node('p','多选')]:[]),box,...(submit?[submit]:[]),feedback,nav(cursor));
   if(!pending())task.append(button('返回完成页',()=>{cursor=-1;draw();}));

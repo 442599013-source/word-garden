@@ -240,7 +240,8 @@ async function pumpSpeech(){
 function tileSpeech(t){
  const item=entry(t.word),title=tileText(t),caption=tileCaption(t),parts=[];
  function add(text,lang,audioId){
-  if(text&&text.trim())parts.push({text:text.replace(/\u200b/g,''),lang,kind:'tile',...(audioId?{audioId}:{})});
+  const raw=String(text??'').replace(/\u200b/g,''),clean=WMMicrosoftVoice.speechText(raw);
+  if(clean.trim())parts.push({text:clean,lang,kind:'tile',...(audioId&&raw===clean?{audioId}:{})});
  }
  const isHan=text=>/\p{Script=Han}/u.test(text);
  const isolated=t.lang==='en'&&['sound','letter','sound-word','sound-spelling'].includes(item.kind);
@@ -255,14 +256,27 @@ function enqueueTileParts(parts){
  speechQueue.push(...parts);void pumpSpeech();
 }
 function sayTile(t){enqueueTileParts(tileSpeech(t));}
-function matchedWord(result){
- if(!store.pronunciation)return;
+function matchedSpeech(result,clicked){
+ const pair=result.previous.filter(item=>result.ids.includes(item.id));
+ const en=pair.find(item=>item.lang==='en'),zh=pair.find(item=>item.lang==='zh');
  const matched=entry(result.word);
- speechQueue.push({text:matched.en,lang:'en-GB',kind:'word',audioId:matched.id});
- if(matched.kind==='sound-word'){
-  const tile=result.previous.find(item=>item.lang==='zh'&&result.ids.includes(item.id));
-  speechQueue.push({text:tileText(tile),lang:'en-GB',kind:'word'});
+ // The actual accepted article card supplies the answer; never read visual underscores.
+ if(en&&zh&&entry(en.word).pairType==='article'){
+  const text=WMMicrosoftVoice.filledText(tileText(en),tileText(zh));
+  return text?[{text,lang:'en-GB',kind:'word'}]:[];
  }
+ const parts=clicked?tileSpeech(clicked):[];
+ function add(text,lang,audioId){
+  const clean=WMMicrosoftVoice.speechText(text);
+  if(!clean.trim()||parts.some(p=>p.lang===lang&&p.text===clean))return;
+  parts.push({text:clean,lang,kind:'word',...(audioId&&clean===text?{audioId}:{})});
+ }
+ add(en?tileText(en):matched.en,'en-GB',en?entry(en.word).id:matched.id);
+ if(matched.kind==='sound-word'&&zh)add(tileText(zh),'en-GB');
+ return parts;
+}
+function matchedWord(result,clicked){
+ if(store.pronunciation)speechQueue.push(...matchedSpeech(result,clicked));
 }
 function celebrate(text,large,bonus){
  // Keep every confirmed word and its celebration together; never interrupt speech.
@@ -291,8 +305,8 @@ async function collideCards(cards){
 async function scoreFlight(result,rects){const base=stageRect(),start={x:rects.reduce((n,r)=>n+r.left+r.width/2,0)/2-base.left,y:rects.reduce((n,r)=>n+r.top+r.height/2,0)/2-base.top},end=midpoint($('game-score').getBoundingClientRect(),base);const text='+'+score(result.base)+(result.bonus?'  +'+score(result.bonus):'');const cls='flying-score'+(result.firstTarget?' target':'')+(result.bonus===5?' bonus5':result.bonus===10?' bonus10':'');const n=el('div',cls,text);n.style.left=start.x+'px';n.style.top=start.y+'px';effects.append(n);await motion(n,[{transform:'translate(-50%,-50%) scale(.7)',opacity:0},{offset:.12,transform:'translate(-50%,-65%) scale(1.08)',opacity:1},{offset:.72,transform:'translate(-50%,-95%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${end.x-start.x}px),calc(-50% + ${end.y-start.y}px)) scale(.35)`,opacity:0}],{duration:1600});n.remove();}
 function particles(x,y,n=15){const colors=['#fff4a0','#f59fd5','#a6f4ff','#f0cdff'];for(let i=0;i<n;i++){const dot=el('i','spark');dot.style.left=x+'px';dot.style.top=y+'px';dot.style.setProperty('--spark',colors[i%colors.length]);effects.append(dot);const a=i/n*Math.PI*2,d=35+(i*17%70);motion(dot,[{transform:'scale(.4)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) rotate(${i*50}deg) scale(.5)`,opacity:0}],{duration:650+i%4*90}).then(()=>dot.remove());}}
 function cheer(result){if(!result.bonus)return;window.WMCompanions?.reward(result.rewardTier||0);effects.querySelector('.combo-cheer')?.remove();const large=result.bonus===10,count=game.s.combo,spoken=({3:'Three',5:'Five',10:'Ten'})[count]||String(count),english=large?spoken+' in a row! Amazing!':result.bonus===5?spoken+' in a row! Amazing!':'Wow! '+spoken.toLowerCase()+' in a row!',zh=large?'势不可挡！':result.bonus===5?'太厉害了！':'真棒！';const n=el('div','combo-cheer',english);n.append(el('small','',zh));effects.append(n);motion(n,[{transform:'scale(.55)',opacity:0},{offset:.2,transform:'scale(1.08)',opacity:1},{offset:.7,transform:'scale(1)',opacity:1},{transform:'translateY(-20px) scale(1.02)',opacity:0}],{duration:1650}).then(()=>n.remove());particles(stage.clientWidth*.5,stage.clientHeight*.32,large?28:result.bonus===5?20:9);if(large){for(const side of ['girl','boy']){const s=el('div','kid-cheer '+side,'★ ✦ ★');effects.append(s);motion(s,[{transform:'translateY(6px) scale(.6)',opacity:0},{offset:.3,transform:'translateY(-7px) scale(1.15)',opacity:1},{offset:.7,transform:'translateY(-2px) scale(1)',opacity:1},{transform:'translateY(-15px)',opacity:0}],{duration:1100}).then(()=>s.remove());}tone('win');}else tone('combo');celebrate(english,large,result.bonus);}
-async function tap(id){const t=game.s.board.find(x=>x.id===id);if(!t||dialogOpen||game.s.finished)return;sayTile(t);if(locked)return;clearHint();helpTitle();message(t.lang==='en'?tileText(t):'',t.lang==='zh'?tileText(t):'');const old=capture(),result=game.select(id);if(result.kind==='selected'){renderBoard();return;}save();if(result.kind==='wrong'){let favoritesFailed=false;try{WMStudyTools.matchFavorites(result.reviewWords.filter(word=>game.item(word).kind==='word').map(word=>({en:game.item(word).en,zh:game.item(word).match||entry(word).zh})),game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{favoritesFailed=true}locked=true;const refill=renderBoard(null,{newIds:result.newIds});renderNumbers();tone('wrong');announce('Try again · 配对错误，连消重新计算'+(favoritesFailed?' · Favorites not saved，收藏未保存，请重试':''));await Promise.all(result.ids.map(id=>motion(tileNodes.get(id),[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280})));await refill;locked=false;return;}
-if(result.kind!=='match')return;const matched=game.item(result.word);if(matched?.kind==='word'&&matched.pairType==='meaning')window.WMLearningStats?.recordWord('match',matched.en);locked=true;const token=session;const rects=result.ids.map(id=>{const r=tileNodes.get(id).getBoundingClientRect(),t=result.previous.find(t=>t.id===id);return {left:r.left,top:r.top,width:r.width,height:r.height,lang:t.lang};});result.ids.forEach(id=>{const n=tileNodes.get(id);n.classList.remove('selected');if(result.firstTarget)n.style.opacity='.12';});tone('match');matchedWord(result);cheer(result);void pumpSpeech();void showcasePair(result.ids,rects,result.ids.map(id=>result.previous.find(x=>x.id===id)));const scoreAnimation=scoreFlight(result,rects);await wordFlight(result,rects);if(token!==session)return;save();renderTargets();await renderBoard(old,{newIds:result.newIds});await scoreAnimation;if(token!==session)return;renderNumbers();locked=false;announce('Matched · 配对成功'+' +'+score(result.base+result.bonus));if(result.finished)showFinish();else if(!game.availablePairs())await doNewBatch(true);}
+async function tap(id){const t=game.s.board.find(x=>x.id===id);if(!t||dialogOpen||game.s.finished)return;if(locked){sayTile(t);return;}clearHint();helpTitle();message(t.lang==='en'?tileText(t):'',t.lang==='zh'?tileText(t):'');const old=capture(),result=game.select(id);if(result.kind!=='match')sayTile(t);if(result.kind==='selected'){renderBoard();return;}save();if(result.kind==='wrong'){let favoritesFailed=false;try{WMStudyTools.matchFavorites(result.reviewWords.filter(word=>game.item(word).kind==='word').map(word=>({en:game.item(word).en,zh:game.item(word).match||entry(word).zh})),game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{favoritesFailed=true}locked=true;const refill=renderBoard(null,{newIds:result.newIds});renderNumbers();tone('wrong');announce('Try again · 配对错误，连消重新计算'+(favoritesFailed?' · Favorites not saved，收藏未保存，请重试':''));await Promise.all(result.ids.map(id=>motion(tileNodes.get(id),[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280})));await refill;locked=false;return;}
+if(result.kind!=='match')return;const matched=game.item(result.word);if(matched?.kind==='word'&&matched.pairType==='meaning')window.WMLearningStats?.recordWord('match',matched.en);locked=true;const token=session;const rects=result.ids.map(id=>{const r=tileNodes.get(id).getBoundingClientRect(),t=result.previous.find(t=>t.id===id);return {left:r.left,top:r.top,width:r.width,height:r.height,lang:t.lang};});result.ids.forEach(id=>{const n=tileNodes.get(id);n.classList.remove('selected');if(result.firstTarget)n.style.opacity='.12';});tone('match');matchedWord(result,t);cheer(result);void pumpSpeech();void showcasePair(result.ids,rects,result.ids.map(id=>result.previous.find(x=>x.id===id)));const scoreAnimation=scoreFlight(result,rects);await wordFlight(result,rects);if(token!==session)return;save();renderTargets();await renderBoard(old,{newIds:result.newIds});await scoreAnimation;if(token!==session)return;renderNumbers();locked=false;announce('Matched · 配对成功'+' +'+score(result.base+result.bonus));if(result.finished)showFinish();else if(!game.availablePairs())await doNewBatch(true);}
 function closeDialog(){if(game.s.finished&&$('dialog').dataset.kind==='finish')return;$('dialog').hidden=true;dialogOpen=false;lastFocus?.focus?.({preventScroll:true});}
 function openDialog(title,kind){if(kind!=='finish')stopSpeech();lastFocus=document.activeElement;dialogOpen=true;$('dialog-title').textContent=title;$('dialog-content').replaceChildren();$('dialog').dataset.kind=kind;$('dialog').hidden=false;$('close-dialog').hidden=kind==='finish';$('close-dialog').focus?.({preventScroll:true});return $('dialog-content');}
 function chooseLevel(){if(locked)return;const host=openDialog('Choose a level · 选择关卡','levels'),grid=el('div','level-grid');for(const {level:i} of DATA.levels){const b=btn((i===201?'G2 · 1':String(i))+((store.completed[i]===true||store.rounds[i]?.finished===true)?' ✓':''),()=>{load(i);});b.dataset.completed=String(store.completed[i]===true||store.rounds[i]?.finished===true);b.classList.toggle('current',i===game.level);b.setAttribute('aria-label','Level '+i+' 第'+i+'关');grid.append(b);}host.append(grid);}
