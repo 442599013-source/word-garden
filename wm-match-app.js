@@ -75,7 +75,7 @@ function tileSpeak(t){
  const item=entry(t.word);
  if(t.lang==='en'){
   const second=tileSecond(t);
-  if(second)return {text:tileText(t)+(item.pairType==='meaning'?'，释义，':'，')+second,lang:'en-GB'};
+  if(second)return {text:tileText(t)+'，'+second,lang:'en-GB'};
   return {text:tileText(t),lang:'en-GB',audioId:item.id};
  }
  const lang=(item.pairType==='classification'||item.kind==='sound-word')?'en-GB':'zh-CN';
@@ -112,7 +112,7 @@ function fitTile(node,t,cw,ch){
    if(zh)zh.forEach((s,i)=>{if(i)second.append(el('br'));second.append(s);});
    else second.textContent=item.pairType==='meaning'?zhSoft(tileSecond(t)):tileSecond(t);
    node.classList.add('match-tile-stacked');
-   const parts=[el('span','match-tile-main',item.pairType==='meaning'?title+' · 释义':title),second];
+   const parts=[el('span','match-tile-main',title),second];
    // 加法：原来卡面上的英文短语保留在第三行，不删。
    if(item.pairType==='meaning'&&item.context){
     const ctx=el('small','match-tile-context');
