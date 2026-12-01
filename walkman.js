@@ -125,7 +125,8 @@ async function readBook(entry){
  return C.validate(await response.json());
 }
 async function listBooks(prefer,{review=false,target}={}){
- const entries=[...new Map(catalog.books.map(b=>[b.id,b])).values()].filter(b=>b.type===type&&b.category===$('category').value);
+ const scopedBooks=catalog.books.filter(b=>b.type===type&&b.category===$('category').value);
+ const entries=[...new Map(scopedBooks.map(b=>[b.id,b])).values()];
  const selected=entries.find(b=>b.id===prefer)||entries[0];
  stop();
  const token=++loadGeneration;
