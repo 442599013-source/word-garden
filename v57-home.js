@@ -47,7 +47,7 @@ const summary=window.WMMatchResults?.summary(matchKeys());
 const index=matchRating(summary?.rating), missingRecord=index<0&&summary?.completed;
 const rating=index>=0?names[index]:missingRecord?'已通关 · 无评级记录':'Not Rated';
 refs[2].value.classList.toggle('v57-no-rating-record',!!missingRecord);const set=(i,s,p)=>{refs[i].value.textContent=s;refs[i].fill.style.width=Math.max(0,Math.min(100,p))+'%';};
-const current=window.WMClassGroups?.currentLevel()||lv;const total=window.WMUnifiedCourseMeta?.levelCount||600;set(0,'Level '+current,current/total*100);refs[0].fill.dataset.started=String(current>0);set(1,score.toFixed(1),score/7500*100);set(2,rating,(index+1)/7*100);refs[2].value.classList.toggle('v57-long',rating.length>11);}
+const current=window.WMClassGroups?.currentLevel()||lv;const total=window.WMUnifiedCourseMeta?.levelCount||600;set(0,'Level '+current,current/total*100);refs[0].fill.dataset.started=String(current>0);const ability=window.WMCEFR?.forLesson(current);const column=refs[0].value.parentElement;column.querySelector('.wm-cefr-steps')?.remove();if(window.WMCEFR){refs[0].value.textContent=(ability?ability.id+' · ':'')+'Level '+current;column.append(WMCEFR.renderSteps(ability?.id));}set(1,score.toFixed(1),score/7500*100);set(2,rating,(index+1)/7*100);refs[2].value.classList.toggle('v57-long',rating.length>11);}
 for(const evt of ['pageshow','storage','wm-companions-change','wm-study-updated','wm-learning-stats-updated','wm-match-rating-updated'])window.addEventListener(evt,update);document.addEventListener('visibilitychange',()=>{if(!document.hidden)update();});update();
 // V58: use the existing Microsoft Azure TTS service, never browser speechSynthesis.
 const title=stage.querySelector('.journey-title');

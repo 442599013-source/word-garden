@@ -178,7 +178,7 @@
     title.append(node('h1',heading.titleZh+' · '+lesson.topic),control('朗读整课',[introId,...compareIds,...categoryIds]));
     const practice=node('a','去第二关魔法配对','a1-button');
     practice.href='word-match.html?level=2&from=journey';
-    root.append(node('p',heading.code+' · Magic Classroom','a1-kicker'),title,status,introBlock,compare,...sections);
+    root.append(node('p','A1 · '+heading.code+' · Magic Classroom','a1-kicker'),title,status,introBlock,compare,...sections);
     WMA1Lesson2Quiz.mount(root,{control,stop:()=>{audio.stop();request++;paint(active,false);active=null}});
     root.append(practice);
   }

@@ -10,23 +10,47 @@
   };
   if(window.WMA1Phonics) lessons[201]={word:WMA1Phonics.words,phrase:[],sentence:[],passage:[]};
   for(const course of Object.values(window.WMVocabulary4?.courses||{}))lessons[course.number]=course.practice;
+  for (const number of [1,2,3,4,5]) {
+    const bank = lessons[number];
+    const taught = number === 1 ? lesson.words : number === 2 ? lesson2.words : WMVocabulary4.courses[number].words;
+    const wordsById = new Map(bank.word.map(word => [word.id, word]));
+    const cards = number === 5 ? WMLesson5Articles.cards : null;
+    lessons[number] = {
+      ...bank,
+      word:taught.map(taughtWord => {
+        const word = wordsById.get(taughtWord.id) || taughtWord;
+        if (cards && !Object.hasOwn(cards, word.en)) throw new Error('Lesson 5 training card missing: ' + word.en);
+        return WMStudyWordSenses.format(word, number, cards?.[word.en]);
+      })
+    };
+  }
   const search=new URLSearchParams(location.search);
   const selected=search.get('level');
   const scope=Object.hasOwn(lessons,selected)?selected:'all';
   const number=Number(scope)||0;
-  const labels=Object.fromEntries(WMClassroomCatalog.lessons.map(c=>[c.number,c.titleZh]));
+  const labels=Object.fromEntries(WMClassroomCatalog.lessons.map(c=>[c.number,WMCEFR.label(c.number)+' · '+c.titleZh]));
   labels.all='汇总';
   const normalize=window.WMStudyTools.normalize;
   const stagesOf=key=>WMClassGroups.forLevel(Number(key));
-  const groups=[{id:'all-stages',stage:'all',en:'All stages',zh:'全部阶段汇总'},
+  const confirmed = ['1','2','3','4','5'];
+  const remaining = Object.keys(lessons).filter(key=>!confirmed.includes(key));
+  const groups=[
+    {id:'all-stages',stage:'all',en:'All Levels',zh:'全部等级',keys:Object.keys(lessons)},
+    {id:'kindergarten-summary',stage:'kindergarten',ability:'A1',summary:true,en:'A1',zh:'入门级汇总',keys:confirmed},
+    {id:'kindergarten-1',stage:'kindergarten',ability:'A1',en:'Foundations',zh:'基础学习',keys:confirmed},
+    ...WMCEFR.levels.slice(1).map(level=>({
+      id:level.id.toLowerCase()+'-summary',stage:level.id,ability:level.id,summary:true,en:level.id,zh:level.zh,keys:[]
+    })),
+    {id:'unrated-summary',stage:'unrated',ability:'unrated',summary:true,en:'Unrated',zh:'待分级汇总',keys:remaining},
+    {id:'unrated-classroom',stage:'kindergarten',progressId:'kindergarten-1',ability:'unrated',en:'Classroom',zh:'后续课堂',keys:remaining.filter(key=>key!=='201')},
+    {id:'primary-2',stage:'primary',ability:'unrated',en:'Phonics',zh:'拼读练习',keys:['201'].filter(key=>remaining.includes(key))},
     ...WMUnifiedCourseMeta.ranges.flatMap(stage=>[
-      {id:stage.id+'-summary',stage:stage.id,en:stage.en+' · All',zh:stage.zh+'阶段汇总'},
-      ...stage.groups])];
+      {id:stage.id+'-summary',stage:stage.id,ability:'unrated',en:stage.en,zh:stage.zh,keys:[]},
+      ...stage.groups.map(group=>({...group,ability:'unrated',keys:[]}))
+    ]).filter(group=>!['kindergarten-summary','kindergarten-1','primary-2'].includes(group.id))
+  ];
   function keysFor(group){
-    return Object.keys(lessons).filter(key=>{
-      const owner=stagesOf(key);
-      return group==='all-stages'||group===owner?.stage+'-summary'||group===owner?.id;
-    });
+    return groups.find(entry=>entry.id===group)?.keys || [];
   }
   function itemsFor(group,type,selection){
     const keys=keysFor(group);
@@ -49,10 +73,14 @@
   const stages=groups.map(group=>({...group,...Object.fromEntries(types.map(type=>[type,itemsFor(group.id,type,scope)]))}));
   const byId=Object.fromEntries(stages.map(stage=>[stage.id,stage]));
   function resolve(id,level){
-    return byId[id]||byId[WMClassGroups.forLevel(level)?.id]||byId[id+'-summary'];
+    const numeric = Number(level);
+    if (numeric >= 6 && numeric <= 10 && (!id || id==='kindergarten-1' || id==='kindergarten-summary')) return byId['unrated-classroom'];
+    if (id && byId[id]) return byId[id];
+    if (numeric >= 1 && numeric <= 5) return byId['kindergarten-1'];
+    return byId[WMClassGroups.forLevel(numeric)?.id]||byId[id+'-summary'];
   }
   const books=stages.flatMap(group=>types.filter(type=>group[type].length).map(type=>({
-    id:((group.id===stagesOf(scope)?.id&&({'1':lesson.id,'2':'goldy-a1-first-sounds-2','201':'goldy-a1-phonics-3'})[scope])||group.id+'-'+scope)+'-'+type,
+    id:((group.id===stagesOf(scope)?.id&&({'1':lesson.id,'2':'goldy-a1-first-sounds-2','201':'goldy-a1-phonics-3'})[scope])||(group.progressId||group.id)+'-'+scope)+'-'+type,
     type,category:group.id,titleZh:labels[scope],titleEn:group.en,items:group[type]
   })));
   function openScope(selection,stage,type,{review=false,target}={}){
@@ -73,7 +101,7 @@
       itemLabel:lessonLabel
     };
   }
-  window.WMStageLibrary={stages,byId,types,books,resolve,passages:[],number,scope,lessonLabel,openScope,listScope};
+  window.WMStageLibrary={stages,byId,types,books,resolve,passages:[],number,scope,lessonLabel,openScope,listScope,lessons};
   window.WMKindergartenListening129={categories:stages,books};
 
   window.WMA1LessonNumber=function mount(category,host,isReview=()=>false){

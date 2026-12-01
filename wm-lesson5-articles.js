@@ -606,7 +606,7 @@ function mount(root){
   if(items.length){first=card(items[0]);section.append(first);for(let i=1;i<items.length;i+=25){const g=wordList(items.slice(i,i+25),id+'-group-'+i);groups.push(g);section.append(g.details);}}
   root.append(section);
  }
- root.append(node('p',courseInfo.code,'a1-kicker'),node('h1',courseInfo.titleZh),audioStatus);
+ root.append(node('p','A1 · '+courseInfo.code,'a1-kicker'),node('h1',courseInfo.titleZh),audioStatus);
  block(INTRO);block(OVERVIEW);BLOCKS.forEach(block);block(SUMMARY);
  window.WMVoiceInventory?.prioritize(voiceResources());
 

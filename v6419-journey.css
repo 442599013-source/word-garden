@@ -39,3 +39,5 @@
 
 /* V64.23: same complete 9:20 background canvas as the homepage. */
 .magic-journey-map{width:100%;max-width:none;aspect-ratio:9/20;min-height:0;height:auto;background-position:center top;background-size:100% 100%;background-repeat:no-repeat;transform:none;scale:1}
+
+.magic-archive-link{display:inline-block;font-size:.8rem;margin-top:.35rem;color:inherit;text-underline-offset:3px}

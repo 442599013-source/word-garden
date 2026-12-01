@@ -36,13 +36,6 @@
   addTool($('scenes-button'),'scene','Change<br>Scene','切换场景');
   addTool($('characters-button'),'baby','My Angel','我的天使');
   if($('wardrobe-button'))$('wardrobe-button').hidden=true;
-  const steps=home.querySelector('.milestones');
-  const labels=[['primary','Primary School','小学'],['kindergarten','Kindergarten','幼儿园']];
-  for(const [kind,en,zh] of labels){const a=steps?.querySelector('.'+kind);if(!a)continue;a.replaceChildren();a.innerHTML='<span class="v48-stage-en">'+en+'</span><small>'+zh+'</small>';}
-  let junior=steps?.querySelector('.junior');
-  if(!junior&&steps){junior=document.createElement('a');junior.className='junior';junior.href='word-match.html';steps.prepend(junior);}
-  if(junior)junior.innerHTML='<span class="v48-stage-en">Junior School</span><small>初中</small>';
-
   function decorateLock(node){if(!node)return;node.querySelectorAll('.pet-lock,.v47-lock,.v48-lock').forEach(n=>n.remove());let lock=document.createElement('span');lock.className='v48-lock';lock.setAttribute('aria-hidden','true');node.append(lock);}
   const cat=$('primary-cat');decorateLock(cat);
   function pet(cls,id,label,source){const b=document.createElement('button');b.className=cls;b.type='button';b.setAttribute('aria-label',label);const img=document.createElement('img');img.alt=label;img.draggable=false;b.append(img);if(source)img.src=source;else C?.setImage?.(img,id);decorateLock(b);home.append(b);return b;}
@@ -112,11 +105,11 @@
   }
   let toastTimer;
   function toast(message){const n=$('home-toast');if(!n)return;n.textContent=message;n.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.classList.remove('show'),2600)}
-  function clickPet(id,stageName){if(!S?.isPetUnlocked?.(id)){toast('Unlock at '+stageName+' / '+(stageName==='Junior School'?'升至初中后解锁':'升至小学后解锁'));return;}
+  function clickPet(id,stageName){if(!S?.isPetUnlocked?.(id)){toast('Unlock at Level '+stageName+' / 完成第 '+stageName+' 关后解锁');return;}
     const old=C?.read?.();if(!old)return;const baby=old.slots.find(k=>C.catalog.find(t=>t.id===k)?.kind==='baby')||'blond_angel';old.slots=[baby,id];C.save(old);toast('Go Together / 一起出发');}
-  cat?.addEventListener('click',e=>{e.stopImmediatePropagation();clickPet('ice_cat','Primary School')},true);
-  phoenix.onclick=()=>clickPet('phoenix','Primary School');
-  koala.onclick=()=>clickPet('koala','Junior School');
+  cat?.addEventListener('click',e=>{e.stopImmediatePropagation();clickPet('ice_cat','150')},true);
+  phoenix.onclick=()=>clickPet('phoenix','150');
+  koala.onclick=()=>clickPet('koala','450');
 
   // Keep the V43 intro and event handlers. Show a permanent bilingual CTA on the existing video.
   const intro=$('intro');if(intro){

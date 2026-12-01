@@ -5,23 +5,49 @@
   const id = 'goldy-classroom-900-v1';
   const added = 89;
   const classSize = 50;
+  const levels = [
+    {id:'A1', zh:'入门级'}, {id:'A2', zh:'初级'}, {id:'B1', zh:'中级'},
+    {id:'B2', zh:'中高级'}, {id:'C1', zh:'高级'}, {id:'C2', zh:'精通级'}
+  ];
+  const forLesson = number => Number(number) >= 1 && Number(number) <= 5 && Number.isInteger(Number(number))
+    ? levels[0] : null;
+  const label = number => forLesson(number)?.id || '待分级';
+  const levelUrl = code => 'level-road.html?cefr=' + encodeURIComponent(code);
+  function renderSteps(active) {
+    const list = document.createElement('div');
+    list.className = 'wm-cefr-steps';
+    list.setAttribute('aria-label', 'CEFR 能力等级');
+    for (const level of levels) {
+      const step = document.createElement('a');
+      step.href = levelUrl(level.id);
+      step.textContent = level.id;
+      step.title = level.id + ' · ' + level.zh;
+      step.setAttribute('aria-label', step.title);
+      if (level.id === active) step.setAttribute('aria-current', 'step');
+      list.append(step);
+    }
+    return list;
+  }
+  window.WMCEFR = {levels, forLesson, label, levelUrl, renderSteps};
+
+  // Historical storage and navigation identifiers remain stable.
   const definitions = [
-    ['kindergarten', '幼儿园', 'Kindergarten', ['小班', '中班', '大班'], ['Junior Class', 'Middle Class', 'Senior Class']],
-    ['primary', '小学', 'Primary School', ['一年级', '二年级', '三年级', '四年级', '五年级', '六年级']],
-    ['junior', '初中', 'Junior Secondary', ['初一', '初二', '初三']],
-    ['senior', '高中', 'Senior Secondary', ['高一', '高二', '高三']],
-    ['university', '大学', 'University', ['一年级', '二年级']],
-    ['postgraduate', '研究生', 'Postgraduate', ['一年级']]
+    ['kindergarten',3], ['primary',6], ['junior',3],
+    ['senior',3], ['university',2], ['postgraduate',1]
   ];
   let next = 1;
-  const ranges = definitions.map(([id, zh, en, classes, labels]) => {
+  let sequence = 0;
+  const ranges = definitions.map(([id, length], index) => {
     const start = next;
-    const groups = classes.map((name, i) => {
+    const groups = Array.from({length}, (_, i) => {
       const start = next;
       next += classSize;
-      return {id: id + '-' + (i + 1), stage: id, zh: zh + name, en: en + ' · ' + (labels?.[i] || 'Year ' + (i + 1)), className: name, classIndex: i, start, end: next - 1};
+      const number = ++sequence;
+      const name = '学习阶段 ' + number;
+      return {id:id+'-'+(i+1),stage:id,zh:name,en:'Learning Stage '+number,className:name,classIndex:i,start,end:next-1};
     });
-    return {id, zh, en, classes, groups, start, end: next - 1};
+    return {id,zh:'待分级路线 '+(index+1),en:'Unrated Route '+(index+1),
+      classes:groups.map(group=>group.className),groups,start,end:next-1};
   });
   const groups = ranges.flatMap(stage => stage.groups);
   const groupFor = level => Number.isInteger(level) && level >= 1 && level < next ? groups[Math.floor((level - 1) / classSize)] : undefined;

@@ -40,10 +40,15 @@
     back.href='level-activities.html?level='+requested;
     const picker=element('select');
     picker.setAttribute('aria-label','课次');
-    for(const entry of available){
-      const option=element('option',entry.titleZh);
-      option.value=String(entry.number);
-      picker.append(option);
+    for (const group of ['A1 · 入门级','待分级']) {
+      const options=element('optgroup');
+      options.label=group;
+      for(const entry of available.filter(item=>(item.number>=1&&item.number<=5)===group.startsWith('A1'))){
+        const option=element('option',entry.titleZh);
+        option.value=String(entry.number);
+        options.append(option);
+      }
+      picker.append(options);
     }
     picker.value=String(requested);
     picker.onchange=()=>{location.href='sentence-game.html?level='+picker.value;};
@@ -638,7 +643,7 @@
   const quizActions = element('div','','a1-assessment-actions');
   quizActions.append(quizButton,quizStatus);
   updateQuizStatus();
-  root.append(element('p','幼儿园 A1 · ' + lesson.code,'a1-kicker'),
+  root.append(element('p','A1 · ' + lesson.code,'a1-kicker'),
     element('h1',lesson.titleZh),element('p','认识 44 个英语音素'),status,sections,quizActions,quiz);
   if (location.hash === '#a1-assessment') startQuiz();
 })();

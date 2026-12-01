@@ -26,15 +26,15 @@ let lastActor='';
 function sync(){let saved={};try{saved=JSON.parse(localStorage.getItem('wm-companions-v39')||'{}')||{}}catch{}
  const scene=saved.scene||'forest-stairs',family=scene.startsWith('city')?'blossom':scene.startsWith('coast')?'coast':'forest';let file='v41-stairs-'+family+'.png';try{const home=JSON.parse(localStorage.getItem('wm-home-visible-scene-v6411')||'null');if(home?.scene===scene&&/^v41-stairs-(forest|coast|blossom)\.png$/.test(home.file))file=home.file}catch{}
  document.getElementById('magic-journey').style.backgroundImage='url("'+file+'")';
- const current=J.level(J.selected()).stage.id,index=Math.max(0,J.stages.findIndex(s=>s.id===current));
+ const current=WMCEFR.forLesson(J.selected())?.id,index=Math.max(0,WMCEFR.levels.findIndex(level=>level.id===current));
  document.querySelectorAll('.magic-stage').forEach(a=>{if(a.dataset.stage===current)a.setAttribute('aria-current','step');else a.removeAttribute('aria-current')});
  const host=document.getElementById('magic-current-angel');host.style.setProperty('--angel-left',index%2?'12%':'54%');host.style.setProperty('--angel-top',(rows[index]+1)+'%');
  const id=C.read().slots[0];if(id!==lastActor||!host.children.length){lastActor=id;host.replaceChildren();const img=el('img','magic-angel-image');img.alt=C.catalog.find(c=>c.id===id)?.name||'Current angel';C.setImage(img,id);const label=el('span','magic-current-label','Learning Here');label.append(el('small','','正在这里学习'));host.append(img,label);}
- host.setAttribute('aria-label',(C.catalog.find(c=>c.id===id)?.name||'Angel')+' · '+J.stages[index].en+' · '+J.stages[index].zh);
+ host.setAttribute('aria-label',(C.catalog.find(c=>c.id===id)?.name||'Angel')+' · '+(current ? WMCEFR.levels[index].id+' · '+WMCEFR.levels[index].zh : '待分级'));
 }
 function init(){vine();const links=document.getElementById('magic-stage-links'),map=document.getElementById('magic-journey');
- J.stages.forEach((s,i)=>{const a=el('a','magic-stage');a.href='level-road.html?stage='+s.id;a.dataset.stage=s.id;a.style.setProperty('--stage-left',i%2?'57%':'4%');a.style.setProperty('--stage-top',rows[i]+'%');a.setAttribute('aria-label',s.en+' '+s.zh+' · Choose this stage');const number=el('span','magic-stage-number',String(i+1).padStart(2,'0'));number.setAttribute('aria-hidden','true');a.append(number,el('strong','',s.en),el('small','',s.zh+'阶段'));
- a.addEventListener('click',e=>{if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;J.saveSelected(s.start);sync()});links.append(a);
+ WMCEFR.levels.forEach((s,i)=>{const a=el('a','magic-stage');a.href=WMCEFR.levelUrl(s.id);a.dataset.stage=s.id;a.style.setProperty('--stage-left',i%2?'57%':'4%');a.style.setProperty('--stage-top',rows[i]+'%');a.setAttribute('aria-label',s.id+' '+s.zh+' · Choose this level');const number=el('span','magic-stage-number',String(i+1).padStart(2,'0'));number.setAttribute('aria-hidden','true');a.append(number,el('strong','',s.id),el('small','',s.zh));
+ links.append(a);
  const platform=el('div','magic-platform');platform.style.setProperty('--platform-left',i%2?'7%':'54%');platform.style.setProperty('--stage-top',rows[i]+'%');platform.setAttribute('aria-hidden','true');map.append(platform);
  });sync();for(const e of ['storage','pageshow','wm-companions-change'])window.addEventListener(e,sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 }

@@ -3,7 +3,8 @@ let reviewScope=[];
 const filters=saved.filters||{};
 const lib=window.WMStageLibrary;
 const lessonScope=lib.scope==='all'?':all':lib.number>1?':lesson-'+lib.number:'';
-const filterKey=()=>$('category').value+lessonScope+':'+type;
+const progressCategory=()=>lib.byId[$('category').value]?.progressId||$('category').value;
+const filterKey=()=>progressCategory()+lessonScope+':'+type;
 function restoreFilter(){favoritesOnly=filters[filterKey()]===true}
 voice.isUserPaused=()=>paused;
 let transcript=null;
@@ -91,7 +92,7 @@ function setupLessons(){
  syncLessonView();
 }
 
-function progressKey(){return favoritesOnly?'favorites:'+type+':'+$('category').value+lessonScope:book.id}
+function progressKey(){return favoritesOnly?'favorites:'+type+':'+progressCategory()+lessonScope:book.id}
 function scopeItems(){const list=(catalog?.books||[]).filter(b=>b.type===type&&b.category===$('category').value).flatMap(b=>b.items||[]);return favoritesOnly&&reviewScope.length?reviewScope:list.length?list:book?.allItems||[]}
 
 const progress=saved.progress||{},stats=saved.stats||{plays:0,wordPlays:0,uniqueWords:{}};stats.uniqueWords??={};
