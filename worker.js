@@ -1,5 +1,5 @@
 // Word Match: Azure real-time TTS, globally shared Cloudflare KV cache.
-// 20261201-1730 语音存储全部走阿里云 OSS（不再使用 KV）。Secrets: AZURE_SPEECH_KEY、OSS_ACCESS_KEY_ID/SECRET、OSS_BUCKET/REGION/HOST；var AZURE_SPEECH_REGION=eastus。
+// Bind KV namespace as AUDIO_CACHE. Add secret AZURE_SPEECH_KEY and var AZURE_SPEECH_REGION=eastus.
 const ALLOWED_ORIGIN = 'https://442599013-source.github.io';
 const VOICES = { 'en-US': ['en-US-JennyNeural','en-US-AriaNeural','en-US-GuyNeural'], 'en-GB': ['en-GB-SoniaNeural','en-GB-RyanNeural'], 'zh-CN': ['zh-CN-XiaoxiaoNeural','zh-CN-XiaoyiNeural','zh-CN-YunxiNeural','zh-CN-YunjianNeural'] };
 const encoder = new TextEncoder();
@@ -37,7 +37,7 @@ export default {
   if(url.pathname==='/health')return sttJson({service:'wordmatch-voice',version:'20261130-0112',sttReady:!!env.AZURE_SPEECH_KEY},200);
   if(!['/tts','/tts-cache-v6493'].includes(url.pathname)||request.method!=='POST')return json('Not found',404);
   if(request.headers.get('Origin')!==ALLOWED_ORIGIN)return json('Origin not allowed',403);
-  if(!env.OSS_BUCKET||!env.AZURE_SPEECH_KEY)return json('Worker OSS bucket or Azure key not configured',503);
+  if(!env.AUDIO_CACHE||!env.AZURE_SPEECH_KEY)return json('Worker cache or Azure key not configured',503);
   let data;try{data=await request.json()}catch{return json('Invalid JSON')}
   const text=data?.text,locale=data?.locale;
   const requestedVoice=data?.voice;
@@ -93,19 +93,27 @@ async function oss(env,method,hash,body){
  return boundedFetch('https://'+env.OSS_HOST+'/'+path,{method,headers,body,redirect:'error'},method==='GET'?3500:10000,async response=>({ok:response.ok,status:response.status,data:response.ok&&method==='GET'?await response.arrayBuffer():null}));
 }
 function usesOSS(env,hash){
- // 20261201-1730 全部音频统一存 OSS：不再按 pilot 白名单分流，也不再读写 KV。
- return !!env.OSS_BUCKET;
+ return !!env.OSS_BUCKET&&((env.OSS_PILOT_HASHES==='all')||String(env.OSS_PILOT_HASHES||'').split(',').map(s=>s.trim()).includes(hash));
 }
 async function readShared(env,p){
- // 只查 OSS：404 视为确实没有，直接合成后写回 OSS；其它错误按读取失败处理，避免重复合成。
- const response=await oss(env,'GET',p.hash);
- if(response.ok)return response.data;
- if(response.status===404)return null;
- throw Error('OSS read failed');
+ if(usesOSS(env,p.hash)){
+  try{
+   const response=await oss(env,'GET',p.hash);
+   if(response.ok)return response.data;
+   if(response.status!==404)throw Error('OSS read failed');
+  }catch(error){
+   const legacy=await env.AUDIO_CACHE.get(p.cacheKey,'arrayBuffer');
+   if(legacy)return legacy;
+   throw error; // An uncertain read is not a confirmed cache miss. Avoid duplicate synthesis.
+  }
+ }
+ return env.AUDIO_CACHE.get(p.cacheKey,'arrayBuffer');
 }
 async function writeShared(env,p,audio){
- const response=await oss(env,'PUT',p.hash,audio);
- if(!response.ok)throw Error('OSS write failed');
+ if(usesOSS(env,p.hash)){
+  const response=await oss(env,'PUT',p.hash,audio);
+  if(!response.ok)throw Error('OSS write failed');
+ }else await env.AUDIO_CACHE.put(p.cacheKey,audio);
 }
 // Coordinate misses across regions, keep successfully generated files until shared writes recover.
 export class VoiceCoordinator{
