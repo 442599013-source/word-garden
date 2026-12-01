@@ -629,3 +629,5 @@
 - wm-match.css：新增 .match-tile-caption（第二行小字）与 .match-tile-main（可换行、max-width 100%）防止长词溢出卡面。
 - word-match.html：wm-match-app.js / wm-match.css 版本参数统一 20261201-1915。
 - 本地实测第四课：英文卡稳定两行、无裁切；可数性标签不再与单词同行。
+
+- 修正：英文短语（item.context）恢复为第三行小字，释义卡＝「单词·释义 / 中文 / 短语」三行，只增不删；tts 读整卡文字时短语也一起读。

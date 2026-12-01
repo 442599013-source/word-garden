@@ -110,7 +110,16 @@ function fitTile(node,t,cw,ch){
    const second=el('small','match-tile-caption');
    second.textContent=item.pairType==='meaning'?zhSoft(tileSecond(t)):tileSecond(t);
    node.classList.add('match-tile-stacked');
-   node.replaceChildren(el('span','match-tile-main',item.pairType==='meaning'?title+' · 释义':title),second);
+   const parts=[el('span','match-tile-main',item.pairType==='meaning'?title+' · 释义':title),second];
+   // 加法：原来卡面上的英文短语保留在第三行，不删。
+   if(item.pairType==='meaning'&&item.context){
+    const ctx=el('small','match-tile-context');
+    const word=item.en,found=new RegExp('\\b'+word+'(?:ed)?\\b','i').exec(item.context);
+    if(found)ctx.append(item.context.slice(0,found.index),el('strong','',found[0]),item.context.slice(found.index+found[0].length));
+    else ctx.textContent=item.context;
+    parts.push(ctx);
+   }
+   node.replaceChildren(...parts);
    return;
   }
   if(t.lang==='zh'&&item.kind==='sound-spelling'){node.classList.add('match-tile-wrapped');node.textContent=title;return;}
