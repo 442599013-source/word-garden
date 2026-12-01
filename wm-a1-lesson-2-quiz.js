@@ -96,23 +96,30 @@
       clearTimeout(timer);stop();panel.hidden=false;draw();
       panel.scrollIntoView({block:'start'});
     }
+    let cursor=0;
     function draw(){
       paint();
-      const left=remaining(),question=left[0];
-      const header=node('h2','课堂练习 · '+(questions.length-left.length)+' / '+questions.length);
-      if(!question){
-        panel.replaceChildren(header,node('p','✓ 已完成','a1-assessment-complete'),retry);
-        if(next)panel.append(nextLink());
+      if(cursor>=questions.length){
+        panel.replaceChildren(node('h2','课堂练习 · 已完成'),
+          node('p','✓ 已完成','a1-assessment-complete'),retry,
+          window.WMQuizNav.row(questions.length-1,questions.length,delta=>{
+            cursor=Math.max(0,Math.min(questions.length-1,cursor+delta));draw();
+          }));
         return;
       }
+      const question=questions[cursor];
+      const answered=passed(record,question);
+      const header=node('h2','课堂练习 · '+(cursor+1)+' / '+questions.length);
+      header.append(window.WMQuizNav.badge(answered));
       const feedback=node('p','','a1-ability-status');
       feedback.setAttribute('role','status');
       const choices=node('div','','a1-ability-answer');
       const speaker=control('播放本题',[question.audio]);
       const title=node('div','','a1-block-heading');
       title.append(header,speaker);
+      if(answered)title.setAttribute('data-answered','true');
       const selected=new Set(),options=new Map();
-      let locked=false;
+      let locked=answered;
       const multi=question.answers.length>1;
       function check(){
         if(locked||!selected.size)return;
@@ -131,7 +138,11 @@
         feedback.textContent='✓ Correct!'+(question.word?' · '+question.word.en:'')+(saved?'':' · 未能保存进度');
         void window.WMStudySound?.ding();
         paint();
-        timer=setTimeout(draw,850);
+        timer=setTimeout(()=>{
+          const left=remaining();
+          cursor=left.length?questions.indexOf(left[0]):questions.length;
+          draw();
+        },850);
       }
       const submit=button('确认选择',check);
       submit.hidden=!multi;
@@ -143,6 +154,7 @@
       }
       for(const value of shuffled){
         const el=button(value,()=>{
+          if(locked)return;
           if(!multi)selected.clear();
           if(selected.has(value))selected.delete(value);else selected.add(value);
           for(const [choice,b] of options){
@@ -155,6 +167,10 @@
           if(!multi)check();
         });
         el.setAttribute('aria-pressed','false');
+        if(answered){
+          el.disabled=true;
+          if(question.answers.includes(value))el.dataset.answerResult='correct';
+        }
         options.set(value,el);
         const audioId=question.id.startsWith('word:')?WMA1Lesson2.words.find(word=>word.en===value)?.id:
           question.id.startsWith('sound:')?WMA1Lesson.sounds.find(sound=>sound.en===value)?.id:null;
@@ -164,7 +180,9 @@
           choices.append(option);
         }else choices.append(el);
       }
-      panel.replaceChildren(title,node('p',question.prompt),node('p',multi?'多选':'单选'),choices,submit,feedback);
+      if(answered){submit.hidden=true;feedback.dataset.state='correct';feedback.textContent='✓ Correct!';}
+      panel.replaceChildren(title,node('p',question.prompt),node('p',multi?'多选':'单选'),choices,submit,feedback,
+        window.WMQuizNav.row(cursor,questions.length,delta=>{cursor=Math.max(0,Math.min(questions.length-1,cursor+delta));draw();}));
     }
     paint();
     if(location.hash==='#a1-assessment')open();

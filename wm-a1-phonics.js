@@ -161,25 +161,27 @@
       task.hidden=false;draw();
       task.scrollIntoView({block:'start'});
     }
+    let cursor=0;
     function draw(){
       clearTimeout(timer);play(null,[]);
       refresh();
-      const list=remaining();
-      const q=list[0];
-      const number=questions.length-list.length;
-      if(!q){
+      if(cursor>=questions.length){
         task.replaceChildren(node('h2','✓ 已完成','a1-assessment-complete'),retry);
         return;
       }
+      const q=questions[cursor];
+      const answered=saved[q.row.id]===key(q);
       const heading=node('div','','a1-block-heading');
       const wordId=register('test-'+q.row.id,[wordPart(q.item)]);
-      heading.append(node('h2','课堂练习 · '+(number+1)+' / '+questions.length),
-        speaker('听整词',[wordId]));
+      const title=node('h2','课堂练习 · '+(cursor+1)+' / '+questions.length);
+      title.append(window.WMQuizNav.badge(answered));
+      heading.append(title,speaker('听整词',[wordId]));
+      if(answered)heading.setAttribute('data-answered','true');
       const prompt=node('p','这个单词里，彩色字母对应哪个音素？');
       const answers=node('div','','a1-ability-answer');
       const feedback=node('p','','a1-ability-status');
       feedback.setAttribute('role','status');
-      let locked=false;
+      let locked=answered;
       for(const option of q.choices){
         const row=node('div','','a1-audible-option');
         const answer=button(option.ipa,()=>{
@@ -196,12 +198,22 @@
           feedback.dataset.state='correct';feedback.textContent='✓ Correct!';
           void window.WMStudySound?.ding();
           saved[q.row.id]=key(q);persist();refresh();
-          timer=setTimeout(draw,850);
+          timer=setTimeout(()=>{
+            const list=remaining();
+            cursor=list.length?questions.indexOf(list[0]):questions.length;
+            draw();
+          },850);
         });
+        if(answered){
+          answer.disabled=true;
+          if(option.id===q.row.id)answer.dataset.answerResult='correct';
+        }
         row.append(answer,speaker('听 '+option.ipa,[option.id]));
         answers.append(row);
       }
-      task.replaceChildren(heading,prompt,wordButton(q.item,wordId),answers,feedback);
+      if(answered){feedback.dataset.state='correct';feedback.textContent='✓ Correct!';}
+      task.replaceChildren(heading,prompt,wordButton(q.item,wordId),answers,feedback,
+        window.WMQuizNav.row(cursor,questions.length,delta=>{cursor=Math.max(0,Math.min(questions.length-1,cursor+delta));draw();}));
     }
     refresh();
     if(location.hash==='#a1-assessment')open();

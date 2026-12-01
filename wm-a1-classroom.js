@@ -518,7 +518,11 @@
     function advance() {
       if (index < questions.length - 1) showQuiz(index + 1);
       else quiz.replaceChildren(element('h2','第 1 课练习完成'),
-        button('重新练习',()=>{saved={};answers=new Map(questions.map(({id})=>[id,new Set()]));save();showQuiz(0);}));
+        button('重新练习',()=>{saved={};answers=new Map(questions.map(({id})=>[id,new Set()]));save();showQuiz(0);}),
+        window.WMQuizNav?.row(questions.length-1,questions.length,delta=>{
+          const target=Math.max(0,Math.min(questions.length-1,index+delta));
+          showQuiz(target);
+        }));
     }
     function choose(group) {
       if (completed) return;
@@ -571,13 +575,23 @@
       card.setAttribute('aria-pressed','false');
       pool.append(card);
     }
-    quiz.replaceChildren(element('h2','课堂练习 ' + (index + 1) + ' / 3'),
+    const questionDone = classified.size === question.items.length;
+    const quizTitle = element('h2','课堂练习 ' + (index + 1) + ' / ' + questions.length);
+    if (window.WMQuizNav) quizTitle.append(window.WMQuizNav.badge(questionDone));
+    quiz.replaceChildren(quizTitle,
       element('p',question.title),element('p',index===0 ?
         '先听名字，认出字母，再选它的类别。Y 在字母分类里放入辅音字母框，它在不同单词里可以表示不同的音。' :
         index===1 ? '先听单音，再选元音音素或辅音音素。' : '先听整个单词，再判断首音素是元音音素还是辅音音素。'),
       groups, pool, feedback);
     feedback.className='a1-ability-status';
-    if (classified.size === question.items.length) advance();
+    if (questionDone) {
+      feedback.dataset.state='correct';
+      feedback.textContent='✓ Correct! · '+classified.size+' / '+question.items.length;
+    }
+    if (window.WMQuizNav) quiz.append(window.WMQuizNav.row(index,questions.length,delta=>{
+      const target=Math.max(0,Math.min(questions.length-1,index+delta));
+      if (target!==index) showQuiz(target);
+    }));
   }
   function startQuiz() {
     const next = remainingQuestion();

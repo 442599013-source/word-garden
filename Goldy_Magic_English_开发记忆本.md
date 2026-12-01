@@ -592,3 +592,9 @@
   - wm-a1-phonics.js：拼读课完成后的「进入第四课 · 词汇」按钮。
   - wm-vocabulary-4-classroom.js：第四课末的「去第五课」按钮。
 - 「去第二关／第三关魔法配对」这类魔法配对入口不属接课，保留。课程衔接的说明文字（如「这一课是下一课的地基」）保留不动。
+
+## 20261201-1450 课堂练习统一翻题条与答对标记
+- 新增 wm-quiz-nav.js：WMQuizNav.row(index,total,onStep) 生成 ◀/▶（44px、左右分布、边界禁用），WMQuizNav.badge(answered) 生成标题后的 ✅。
+- 接入三处：wm-a1-classroom.js（第一课，原 showQuiz(index) 改为可前后翻，取消"进入即前进"的误跳）、wm-a1-lesson-2-quiz.js（第二课，改 cursor 逐题展示，答过即锁定选项并显示对勾）、wm-a1-phonics.js（拼读课，同上）。
+- 第四课/第三课所在的 wm-vocabulary-4-classroom.js 原本已有 navigationRow，样式作为基准，未改。
+- 顺带修掉 wm-a1-lesson-2-quiz.js 完成页残留的 nextLink() 接课按钮（上一版本只清了 actions 里的入口）。
