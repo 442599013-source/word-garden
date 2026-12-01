@@ -3606,3 +3606,22 @@
     });
   });
 })();
+
+
+/* V20261201 词性标签统一：未细分到系/助/情态的动词条目一律标「实义动词」 */
+;(function(){
+  var W=window.WMVocabulary4;if(!W)return;
+  var courses=W.courses||{};
+  Object.keys(courses).forEach(function(k){
+    (courses[k].words||[]).forEach(function(w){
+      (w.uses||[]).forEach(function(u){
+        if(u.part==='v'&&u.label==='动词')u.label='实义动词';
+      });
+      if(w.pos==='v'&&w.zh&&w.zh.indexOf('动词：')===0)w.zh='实义动词：'+w.zh.slice(3);
+    });
+  });
+  (W.words||[]).forEach(function(w){
+    (w.uses||[]).forEach(function(u){ if(u.part==='v'&&u.label==='动词')u.label='实义动词'; });
+    if(w.pos==='v'&&w.zh&&w.zh.indexOf('动词：')===0)w.zh='实义动词：'+w.zh.slice(3);
+  });
+})();
