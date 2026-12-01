@@ -64,9 +64,12 @@ function measureWord(text,font){if(wordMeasureContext===undefined){try{wordMeasu
 function zhLines(text){
  if(!text||text.indexOf('；')<0)return null;
  const parts=text.split(/[；;]/).map(s=>s.trim()).filter(Boolean);
- if(parts.length<2||parts.length>3)return null;
- if(parts.some(s=>s.length>14))return null;
+ if(parts.length!==2)return null;
+ if(parts.some(s=>s.length>4))return null;
  return parts;
+}
+function zhSoft(text){
+ return text?text.replace(/；/g,'；\u200b').replace(/、/g,'、\u200b'):text;
 }
 function fitTile(node,t,cw,ch){
  const item=entry(t.word),title=tileText(t),caption=tileCaption(t),width=Math.max(1,cw-8);
@@ -95,7 +98,7 @@ function fitTile(node,t,cw,ch){
   }
   node.classList.add('match-tile-wrapped');
   const parts=zhLines(tileLabel(t));
-  node.textContent=parts?parts.join('\n'):tileLabel(t);
+  node.textContent=parts?parts.join('\n'):zhSoft(tileLabel(t));
   node.style.whiteSpace=parts?'pre-line':'';
  };
  let size=initial;
