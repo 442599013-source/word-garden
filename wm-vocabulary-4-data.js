@@ -3662,3 +3662,41 @@
     });
   });
 })();
+
+/* 20261202 第四课单位词登记进正式词表
+ * 第四课「不可数名词」板块逐词给出了 9 个单位词的中文（glass 杯、bowl 碗、piece 块/片 …），
+ * 这 9 个词此前只写在课堂讲解里，没有登记成词条，听、说、读、写就漏掉了。
+ * 本块把它们补成第四课正式词条（名词、可数），课堂渲染与课堂练习照旧，只补进正式词表。 */
+(() => {
+  'use strict';
+  const V = window.WMVocabulary4;
+  if (!V || V.courses[4].unitWords) return;
+  const rows = [
+    ['glass','杯','a glass of milk','一杯牛奶','I want a glass of milk.','我要一杯牛奶。',
+     'glass 表示「杯」，是数不可数名词时借来当单位的名词。在「a glass of milk」里，它跟在 a 后面，是这一段的中心词，自己能被数（two glasses of milk）；a 后面紧跟的 glass 开头读 /ɡ/ 是辅音音素，所以用 a。所以它是可数名词。'],
+    ['bowl','碗','a bowl of rice','一碗米饭','I eat a bowl of rice.','我吃一碗米饭。',
+     'bowl 表示「碗」，是数不可数名词时借来当单位的名词。在「a bowl of rice」里，它跟在 a 后面，是这一段的中心词，能说 three bowls；a 后面紧跟的 bowl 开头读 /b/ 是辅音音素，所以用 a。所以它是可数名词。'],
+    ['piece','块、片','a piece of meat','一块肉','I eat a piece of meat.','我吃一块肉。',
+     'piece 表示「块、片」，是切下来或分出的一块。在「a piece of meat」里，它跟在 a 后面，是这一段的中心词，能说 two pieces；a 后面紧跟的 piece 开头读 /p/ 是辅音音素，所以用 a。所以它是可数名词。'],
+    ['bar','条','a bar of soap','一条肥皂','Buy a bar of soap.','买一条肥皂。',
+     'bar 表示「条」，是长条形的一块。在「a bar of soap」里，它跟在 a 后面，是这一段的中心词，能说 two bars；a 后面紧跟的 bar 开头读 /b/ 是辅音音素，所以用 a。所以它是可数名词。'],
+    ['bag','袋','a bag of rice','一袋米','Buy a bag of rice.','买一袋米。',
+     'bag 表示「袋」，是装东西的一袋。在「a bag of rice」里，它跟在 a 后面，是这一段的中心词，能说 two bags；a 后面紧跟的 bag 开头读 /b/ 是辅音音素，所以用 a。所以它是可数名词。'],
+    ['bit','一点','a bit of salt','一点盐','Put a bit of salt in it.','放一点盐进去。',
+     'bit 表示「一点」，是很小的一份。在「a bit of salt」里，它跟在 a 后面，是这一段的中心词，能说 two bits；a 后面紧跟的 bit 开头读 /b/ 是辅音音素，所以用 a。所以它是可数名词。'],
+    ['drop','滴','a drop of rain','一滴雨','A drop of rain is here.','这里有一滴雨。',
+     'drop 表示「滴」，是落下来的一小滴。在「a drop of rain」里，它跟在 a 后面，是这一段的中心词，能说 two drops；a 后面紧跟的 drop 开头读 /d/ 是辅音音素，所以用 a。所以它是可数名词。'],
+    ['flake','片','a flake of snow','一片雪','A flake of snow is here.','这里有一片雪。',
+     'flake 表示「片」，是薄薄的一片。在「a flake of snow」里，它跟在 a 后面，是这一段的中心词，能说 two flakes；a 后面紧跟的 flake 开头读 /f/ 是辅音音素，所以用 a。所以它是可数名词。'],
+    ['period','段','a period of time','一段时间','It is a short period.','这是一段短时间。',
+     'period 表示「段」，指一段时间。在「a period of time」里，它跟在 a 后面，是这一段的中心词，能说 two periods；a 后面紧跟的 period 开头读 /p/ 是辅音音素，所以用 a。所以它是可数名词。']
+  ];
+  const words = rows.map(([en,gloss,phrase,phraseZh,sentence,sentenceZh,note]) => {
+    const id = '4ch4-unit-' + en;
+    const use = {id:id+'-use-0', part:'n', label:'名词', gloss, zh:gloss, phrase, phraseZh,
+      sentence, sentenceZh, note, countKind:'count', countCat:'单位词', silent:false};
+    return {id, kind:'word', en, level:'A1', exampleOnly:false, uses:[use], zh:gloss, main:gloss, pos:'n'};
+  });
+  V.unitWords = words;
+  V.courses[4].unitWords = words;
+})();

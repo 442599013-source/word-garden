@@ -677,3 +677,13 @@
 ### 20261202-0953 真实浏览器显示修正
 
 - GitHub Pages 的 0945 版已在真实桌面 Chrome 打开，验证阅读第 5 课 64 项、第 3 课 104 项及 A2 筛选，四技能入口、首页／我的与成长地图的六级选项显示。配对页发现历史样式隐藏了副标题，将 CEFR 标签改到可见主按钮。待分级课的成长位置提示改为待分级。手机真机尚未测试。
+
+## 20261202-1025 前五课词库补齐 + 正式词表机制（接 20261202-0945 四技能共用词表）
+- 0945 已经把听、说、读、写按课堂词表核对过一遍，但仍有漏项：第四课 9 个单位词只写在 uncountIntro 讲解里，第一课 14 个音素例词只作为课堂例词卡渲染，两个集合都没进练词库（四课 50、一课 79）。
+- 新增 wm-wordbank.js：每课登记一份正式词表（第一课 79 + 14 例词；第二课 221；第三课 104；第四课 50 + 9 单位词；第五课 64），统一生成 practice 的 word/phrase/sentence/passage 并挂到 lesson.practice / course.practice；audit()/check() 逐课核对，不一致 console.warn。
+- wm-a1-practice-data.js：0945 的 taught 数组改为「本课正式词表」——第一课接 lesson.extraWords，第四课接 courses[4].unitWords；第一、二课改走 practiceOf() 取 wordbank 生成的 lesson.practice，其余逻辑与 0945 完全一致。
+- wm-a1-lesson-data.js：追加 WMA1Lesson.extraWords（14 条，含释义、词组、短句），只登记词条，课堂渲染与配对不动。
+- wm-vocabulary-4-data.js：追加 WMVocabulary4.unitWords（9 条，id 用 4ch4-unit-<en>，避开 4ch1-word-<en> 旧 id），写进课程正式词表，不塞进 course.words，避免课堂练习多出 18 题。
+- 四个练习页在 wm-a1-practice-data.js 之前插入 wm-wordbank.js；数据脚本版本参数统一 20261202-1025。
+- 实测（Chromium + 真实脚本顺序）：93/221/104/59/64，四个模块同数、遗漏 0、多余 0；选择器不混课；历史记录 am/in/ache/yes 保留，新词未误标已学会。
+- 未动：课堂练习、魔法配对、语音服务、积分与学习机制、CEFR 分级入口。

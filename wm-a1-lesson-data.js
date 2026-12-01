@@ -332,3 +332,29 @@ It is the first sound in “ox”.|它是 ox 的首音。`;
   const match = Object.fromEntries(vocabulary.map(item=>[item.id,{...item,zh:item.match||category(item)}]));
   window.WMA1Lesson = {...catalog[0], group:'kindergarten-1', letters,sounds,words,themeWords,phrases,sentences,sections,all,match,category,labels};
 })();
+
+/* 20261202 第一课正式词表补充（音素例词）
+ * 依据规则记忆本第四十条：魔法课堂作为独立单词卡教过中文的单词，必须登记进本课正式词表，
+ * 听、说、读、写四个模块的完整词库统一从这份正式词表同步。本块只登记词条，课堂渲染不变。 */
+(() => {
+  'use strict';
+  const rows = [
+    ['egg','鸡蛋','an egg','一个鸡蛋','I eat an egg.','我吃一个鸡蛋。'],
+    ['car','汽车','a red car','一辆红色汽车','The car is fast.','这辆车很快。'],
+    ['bird','鸟','a small bird','一只小鸟','A bird can sing.','小鸟会唱歌。'],
+    ['ear','耳朵','my ear','我的耳朵','My ear is red.','我的耳朵红了。'],
+    ['air','空气','fresh air','新鲜空气','The air is good.','空气很好。'],
+    ['cure','治愈','cure a cold','治好感冒','This can cure a cold.','这能治好感冒。'],
+    ['key','钥匙','my key','我的钥匙','This is my key.','这是我的钥匙。'],
+    ['thin','薄的','a thin book','一本薄书','The ice is thin.','冰很薄。'],
+    ['vision','视觉','good vision','好视力','You have good vision.','你视力好。'],
+    ['chin','下巴','my chin','我的下巴','My chin is red.','我的下巴红了。'],
+    ['jam','果酱','a jam jar','一罐果酱','Jam is good.','果酱好吃。'],
+    ['sing','唱歌','sing a song','唱一首歌','We sing a song.','我们唱一首歌。'],
+    ['leg','腿','my leg','我的腿','My leg is OK.','我的腿没事。'],
+    ['red','红色的','a red bike','一辆红色自行车','The bike is red.','自行车是红色的。']
+  ];
+  window.WMA1Lesson.extraWords = rows.map(([en,zh,phrase,phraseZh,sentence,sentenceZh]) => ({
+    id: 'a1-extra-' + en, kind: 'word', en, zh, phrase, phraseZh, sentence, sentenceZh
+  }));
+})();

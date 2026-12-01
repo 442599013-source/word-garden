@@ -2,17 +2,20 @@
   'use strict';
   const lesson = WMA1Lesson, lesson2 = window.WMA1Lesson2;
   const types = ['word','phrase','sentence','passage'];
-  const lessons = {
-    1:{word:lesson.words,phrase:lesson.phrases,sentence:lesson.sentences,passage:window.WMA1Passages||[]}
-  };
-  if(lesson2) lessons[2]={
-    word:lesson2.words,phrase:lesson2.phrases,sentence:lesson2.sentences,passage:lesson2.passages
-  };
+  // 20261202 起，第一、二课的完整词库来自课程正式词表（wm-wordbank.js 生成 lesson.practice）。
+  const practiceOf = entry => entry && entry.practice && entry.practice.word
+    ? entry.practice
+    : {word:entry.words,phrase:entry.phrases,sentence:entry.sentences,passage:entry.passages||window.WMA1Passages||[]};
+  const lessons = {1:practiceOf(lesson)};
+  if(lesson2) lessons[2]=practiceOf(lesson2);
   if(window.WMA1Phonics) lessons[201]={word:WMA1Phonics.words,phrase:[],sentence:[],passage:[]};
   for(const course of Object.values(window.WMVocabulary4?.courses||{}))lessons[course.number]=course.practice;
   for (const number of [1,2,3,4,5]) {
     const bank = lessons[number];
-    const taught = number === 1 ? lesson.words : number === 2 ? lesson2.words : WMVocabulary4.courses[number].words;
+    // 正式词表：第一课含 14 个音素例词，第四课含 9 个单位词（见 wm-wordbank.js）。
+    const taught = number === 1 ? [...lesson.words, ...(lesson.extraWords||[])]
+      : number === 2 ? lesson2.words
+      : [...WMVocabulary4.courses[number].words, ...(number === 4 ? (WMVocabulary4.courses[number].unitWords||[]) : [])];
     const wordsById = new Map(bank.word.map(word => [word.id, word]));
     const cards = number === 5 ? WMLesson5Articles.cards : null;
     lessons[number] = {
