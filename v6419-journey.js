@@ -30,6 +30,11 @@ function sync(){let saved={};try{saved=JSON.parse(localStorage.getItem('wm-compa
  document.querySelectorAll('.magic-stage').forEach(a=>{if(a.dataset.stage===current)a.setAttribute('aria-current','step');else a.removeAttribute('aria-current')});
  const host=document.getElementById('magic-current-angel');host.style.setProperty('--angel-left',index%2?'12%':'54%');host.style.setProperty('--angel-top',(rows[index]+1)+'%');
  const id=C.read().slots[0];if(id!==lastActor||!host.children.length){lastActor=id;host.replaceChildren();const img=el('img','magic-angel-image');img.alt=C.catalog.find(c=>c.id===id)?.name||'Current angel';C.setImage(img,id);const label=el('span','magic-current-label','Learning Here');label.append(el('small','','正在这里学习'));host.append(img,label);}
+ const caption=host.querySelector('.magic-current-label');
+ if(caption){
+  caption.firstChild.textContent=current?'Learning Here':'Unrated';
+  caption.querySelector('small').textContent=current?'正在这里学习':'当前课次待分级';
+ }
  host.setAttribute('aria-label',(C.catalog.find(c=>c.id===id)?.name||'Angel')+' · '+(current ? WMCEFR.levels[index].id+' · '+WMCEFR.levels[index].zh : '待分级'));
 }
 function init(){vine();const links=document.getElementById('magic-stage-links'),map=document.getElementById('magic-journey');
