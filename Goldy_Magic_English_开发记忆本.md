@@ -609,3 +609,9 @@
 - 病根：playLine 里 `if(item.audioId){await WMA1Audio.play(id);return;}` —— 录音缺失或 id 未登记时 play 返回 false，但函数照样 return，卡片静默。
 - 修法：只有 `play(...)===true` 才 return，否则落到微软朗读读卡片文字。老卡有录音时行为完全不变。
 - 同时补 wm-a1-audio.js 的 task() 映射：4ch 词条支持 `4chN-word-<en>-use-<i>`、`-noun/-adj` 后缀、`4chN-word-<en>-<i>`、`4chN-count-<en>` 四类；此前只认 `4ch1-word-x-0`，第四课起大量卡对不上就静默。
+
+## 20261201-1830 错题改为并入下一课题目列表（撤回独立小节）
+- 撤回 1530 的「上一课错题回顾」独立小节与 create() 渲染：用户明确不要另设环节/按钮。
+- wm-quiz-review.js 只保留 record/take/clear 与 question(q,{index,total,onRight,onWrong}) 渲染器。
+- 第一课(无上一课)、第二课、拼读课：take() 的题 unshift 进本课 order，题号与总数一起算，答对移除、答错排到队尾。
+- 第四课起：reviewQueue 先出现在 task 内，题号从 1 开始，清空后再进本课题目。

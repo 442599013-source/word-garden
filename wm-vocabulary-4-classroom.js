@@ -599,7 +599,7 @@
     const match=node('a','魔法配对','a1-button');match.href='word-match.html?level='+number+'&from=journey';
     actions.append(start,status);
     root.append(actions,task,match);
-    window.WMQuizReview?.create({lesson:String(number),root,before:actions});
+    let reviewQueue=[...(window.WMQuizReview?.take(String(number))||[])];
 
     function save(){
       try { localStorage.setItem(key,JSON.stringify({...read(),...record}));return true; }
@@ -618,7 +618,16 @@
     function draw(){
       clearTimeout(timer);stop();
       const left=pending(record);
-      refresh(left.length);
+      refresh(left.length+reviewQueue.length);
+      if(reviewQueue.length){
+        const item=reviewQueue[0];
+        const block=window.WMQuizReview.question(item,{index:0,total:left.length+reviewQueue.length,
+          onRight:q=>{window.WMQuizReview.clear(String(number),q.id);reviewQueue.shift();refresh(pending(record).length+reviewQueue.length);timer=setTimeout(draw,850);},
+          onWrong:q=>{reviewQueue.push(reviewQueue.shift());timer=setTimeout(draw,900);}
+        });
+        task.replaceChildren(...block.children);
+        return;
+      }
       if(!left.length&&(!nav||cursor<0)){
         task.replaceChildren(node('h2','✓ 已完成','a1-assessment-complete'),
           button('重新练习',()=>{for(const q of questions)record[q.id]=null;save();if(nav)cursor=nav().first();draw();}));

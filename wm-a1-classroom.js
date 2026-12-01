@@ -636,6 +636,5 @@
   updateQuizStatus();
   root.append(element('p','幼儿园 A1 · ' + lesson.code,'a1-kicker'),
     element('h1',lesson.titleZh),element('p','认识 44 个英语音素'),status,sections,quizActions,quiz);
-  window.WMQuizReview?.create({lesson:'1',root,before:quizActions});
   if (location.hash === '#a1-assessment') startQuiz();
 })();

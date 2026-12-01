@@ -141,14 +141,13 @@
     task.id='a1-assessment';task.hidden=true;
     const status=node('span','','a1-assessment-status');
     status.setAttribute('role','status');
-    const remaining=()=>questions.filter(q=>saved[q.row.id]!==key(q));
+    const remaining=()=>order.filter(q=>q.__review||saved[q.row.id]!==key(q));
     const practice=button('课堂练习',open);
     const retry=button('重新练习',()=>{
       saved={};persist();open();
     });
     controls.append(practice,status);
     root.append(controls,task);
-    window.WMQuizReview?.create({lesson:'201',root,before:controls});
     function persist(){
       try{localStorage.setItem(quizKey,JSON.stringify(saved))}
       catch{}
@@ -163,16 +162,25 @@
       task.scrollIntoView({block:'start'});
     }
     let cursor=0;
-    const order=questions.slice();
+    const order=[...(window.WMQuizReview?.take('201')||[]),...questions.slice()];
     function draw(){
       clearTimeout(timer);play(null,[]);
       refresh();
-      if(order.every(item=>saved[item.row.id]===key(item))){
+      if(!order.some(item=>item.__review) && order.every(item=>saved[item.row.id]===key(item))){
         task.replaceChildren(node('h2','✓ 已完成','a1-assessment-complete'),retry);
         return;
       }
       if(cursor>=order.length)cursor=0;
       const q=order[cursor];
+      if(q.__review){
+        const block=window.WMQuizReview.question(q,{index:cursor,total:order.length,
+          onRight:item=>{window.WMQuizReview.clear('201',item.id);order.splice(order.indexOf(item),1);if(cursor>=order.length)cursor=0;timer=setTimeout(draw,850);},
+          onWrong:item=>{const swap=cursor;timer=setTimeout(()=>{order.push(order.splice(swap,1)[0]);if(cursor>=order.length)cursor=0;draw();},900);}
+        });
+        task.replaceChildren(...block.children,
+          window.WMQuizNav.row(cursor,order.length,delta=>{cursor=Math.max(0,Math.min(order.length-1,cursor+delta));draw();}));
+        return;
+      }
       const answered=saved[q.row.id]===key(q);
       const heading=node('div','','a1-block-heading');
       const wordId=register('test-'+q.row.id,[wordPart(q.item)]);
