@@ -61,6 +61,13 @@ function capture(){return new Map([...tileNodes].map(([id,n])=>[id,{x:parseFloat
 function layout(){const w=board.clientWidth||stage.clientWidth*.86||335,h=board.clientHeight||stage.clientHeight*.387||335,gap=Math.max(4,w*.015);return {w,h,gap,cw:(w-gap*3)/4,ch:(h-gap*7)/8};}
 let wordMeasureContext;
 function measureWord(text,font){if(wordMeasureContext===undefined){try{wordMeasureContext=document.createElement('canvas').getContext?.('2d')||null;}catch{wordMeasureContext=null;}}if(wordMeasureContext){wordMeasureContext.font='750 '+font+'px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';return wordMeasureContext.measureText(text).width;}return [...text].reduce((w,c)=>w+(/[\u3400-\u9fff]/.test(c)?1:/[il' .]/.test(c)?.32:/[mwMW]/.test(c)?.9:.65),0)*font;}
+function zhLines(text){
+ if(!text||text.indexOf('；')<0)return null;
+ const parts=text.split(/[；;]/).map(s=>s.trim()).filter(Boolean);
+ if(parts.length<2||parts.length>3)return null;
+ if(parts.some(s=>s.length>14))return null;
+ return parts;
+}
 function fitTile(node,t,cw,ch){
  const item=entry(t.word),title=tileText(t),caption=tileCaption(t),width=Math.max(1,cw-8);
  const minSize=6.5,initial=Math.min(20,cw*.25,ch*.47);
@@ -87,7 +94,9 @@ function fitTile(node,t,cw,ch){
    return;
   }
   node.classList.add('match-tile-wrapped');
-  node.textContent=tileLabel(t);
+  const parts=zhLines(tileLabel(t));
+  node.textContent=parts?parts.join('\n'):tileLabel(t);
+  node.style.whiteSpace=parts?'pre-line':'';
  };
  let size=initial;
  build(size);
@@ -100,6 +109,7 @@ function fitTile(node,t,cw,ch){
   node.classList.add('match-tile-wrapped');
   const main=node.querySelector('.match-tile-main');
   if(main)main.style.whiteSpace='normal';
+  if(node.textContent.indexOf('\n')>=0)node.style.whiteSpace='pre-line';
  }
  node.style.fontSize=size+'px';
 }
