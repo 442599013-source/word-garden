@@ -71,10 +71,13 @@
 /* V64.95: matched pair showcase — no white panel behind it, lands on the scene. */
 #match-game .match-stage #match-sentences{display:none!important}
 #match-game .match-stage #match-sentences .sentence-header span{color:#47637a;text-shadow:0 1px 3px #fff,0 0 7px #fff}
-.pair-showcase{position:absolute;left:29%;top:71.5%;width:67%;height:22.6%;z-index:33;display:flex;align-items:center;justify-content:center;gap:6%;pointer-events:none}
+.pair-showcase{position:absolute;left:33%;top:71.5%;width:63%;height:22.6%;z-index:33;display:flex;align-items:center;justify-content:center;gap:6%;pointer-events:none}
 .pair-showcase-card{flex:0 0 44%;height:16.5cqw;max-height:84px;min-height:52px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:5px 7px;border:1px solid #ffffffb0;border-bottom:3px solid var(--shade);border-radius:3.2cqw;color:var(--ink);background:linear-gradient(145deg,#ffffffad,transparent 60%),var(--tile);box-shadow:inset 0 1px 2px #fff,0 3px 6px #25064655;font-weight:800;text-shadow:0 1px 1px var(--text-shadow);font-size:3.3cqw;line-height:1.08;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .pair-burst{position:absolute;width:0;height:0;pointer-events:none;z-index:38}
 .pair-burst b{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,#fffbe6e0,#ffd85a7a 42%,transparent 72%);animation:pair-flash 460ms cubic-bezier(.2,.8,.3,1) both}
 .pair-burst i{position:absolute;left:0;top:0;width:4px;height:9px;border-radius:2px;background:linear-gradient(#fffbe0,#ffcf3d);box-shadow:0 0 5px #ffd54a,0 0 11px #fff2a8;animation:pair-spark 620ms cubic-bezier(.15,.7,.35,1) both;animation-delay:var(--d)}
 @keyframes pair-flash{0%{opacity:0;transform:scale(.25)}14%{opacity:1;transform:scale(.95)}38%{opacity:.85;transform:scale(1.35)}100%{opacity:0;transform:scale(1.8)}}
 @keyframes pair-spark{0%{opacity:0;transform:rotate(var(--a)) translateY(-2px) scale(.4)}8%{opacity:1;transform:rotate(var(--a)) translateY(calc(var(--d) * .28)) scale(1.15)}42%{opacity:1;transform:rotate(var(--a)) translateY(calc(var(--d) * .7)) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(var(--d)) scale(.6)}}
+
+/* V64.96: the lifted tiles keep their own styling once they settle in the showcase. */
+.pair-showcase .match-tile{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;flex:0 0 auto;margin:0!important;z-index:33;transform-origin:center center}

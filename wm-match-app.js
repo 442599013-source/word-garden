@@ -119,9 +119,8 @@ function showRules(page){rulePage=Math.max(0,Math.min(rules.length-1,page));help
 function hintCostEffect(){const r=$('game-score').getBoundingClientRect(),base=stageRect(),n=el('div','hint-cost','−1');n.style.left=(r.left+r.width/2-base.left)+'px';n.style.top=(r.top+r.height-base.top)+'px';effects.append(n);setTimeout(()=>n.remove(),2350);}
 function styleCard(n,t){const colors=palette(t);['--tile','--shade','--ink','--text-shadow'].forEach((key,j)=>n.style.setProperty(key,colors[j]));n.textContent=tileLabel(t);}
 
-/* V64.95: the matched pair drops into the blank space beside the angel, knocks together like two heads, sprays gold dust, then stays. */
+/* V64.95: the matched pair itself drops into the blank space beside the angel, knocks together like two heads, sprays gold dust, then stays. The original tiles are lifted, never rebuilt. */
 const pairShowcase=el('div','pair-showcase');pairShowcase.setAttribute('aria-hidden','true');stage.append(pairShowcase);
-function pairShowcaseCard(t){const n=el('div','pair-showcase-card');const colors=palette(t);['--tile','--shade','--ink','--text-shadow'].forEach((key,j)=>n.style.setProperty(key,colors[j]));n.textContent=tileLabel(t);return n;}
 function pairShowcaseGold(cards){
  const base=stageRect(),a=cards[0].getBoundingClientRect(),b=cards[1].getBoundingClientRect();
  const burst=el('div','pair-burst');
@@ -140,22 +139,43 @@ function pairShowcaseGold(cards){
  stage.append(burst);
  setTimeout(()=>burst.remove(),1100);
 }
-async function showcasePair(items){
- if(!items||items.length<2||!items[0]||!items[1])return;
+async function showcasePair(ids,rects,tiles){
+ if(!ids||ids.length<2||!tiles)return;
+ const nodes=ids.map(id=>tileNodes.get(id));
+ if(nodes.some(n=>!n))return;
+ const base=stageRect(),box=pairShowcase.getBoundingClientRect();
  pairShowcase.replaceChildren();
- const cards=items.map(({tile})=>{const n=pairShowcaseCard(tile);pairShowcase.append(n);return n;});
- const base=stageRect(),targets=cards.map(n=>n.getBoundingClientRect());
- await Promise.all(cards.map((n,i)=>{
-  const src=items[i].rect;
-  const dx=(src.left-base.left)-(targets[i].left-base.left);
-  const dy=(src.top-base.top)-(targets[i].top-base.top);
-  const sc=Math.max(.25,Math.min(1,src.width/Math.max(1,targets[i].width)));
-  return motion(n,[{transform:'translate('+dx+'px,'+dy+'px) scale('+sc+') rotate('+(i?-7:7)+'deg)',opacity:.92},{offset:.72,transform:'translate(0,10px) scale(1) rotate(0)',opacity:1},{transform:'translate(0,0) scale(1)'}],{duration:560,easing:'cubic-bezier(.42,0,.72,1)'});
- }));
+ const gapW=box.width*.06,cardW=(box.width-gapW)/2,cardH=Math.min(84,Math.max(52,stage.clientWidth*.165));
+ const left0=box.left-base.left+(box.width-(cardW*2+gapW))/2,top0=box.top-base.top+(box.height-cardH)/2;
+ const slots=[{x:left0,y:top0},{x:left0+cardW+gapW,y:top0}];
+ const cards=[];
+ for(let i=0;i<2;i++){
+  const n=nodes[i],src={x:rects[i].left-base.left,y:rects[i].top-base.top,w:rects[i].width,h:rects[i].height};
+  tileNodes.delete(ids[i]);
+  n.classList.remove('selected','hinted');
+  n.style.position='absolute';n.style.left=src.x+'px';n.style.top=src.y+'px';n.style.width=src.w+'px';n.style.height=src.h+'px';n.style.opacity='1';n.style.margin='0';n.style.zIndex='34';n.style.transform='none';
+  stage.append(n);
+  cards.push(n);
+ }
+ if(reduced){
+  cards.forEach((n,i)=>{pairShowcase.append(n);n.style.position='';n.style.left='';n.style.top='';n.style.width=cardW+'px';n.style.height=cardH+'px';n.style.zIndex='';fitTile(n,tiles[i],cardW,cardH);});
+ }else{
+  await Promise.all(cards.map((n,i)=>{
+   const s=slots[i],tx=s.x-src0(rects[i],base).x,ty=s.y-src0(rects[i],base).y;
+   return motion(n,[{transform:'translate(0,0) scale(1) rotate('+(i?-6:6)+'deg)'},{offset:.72,transform:'translate('+tx+'px,'+(ty+9)+'px) scale('+(cardW/rects[i].width)+','+(cardH/rects[i].height)+') rotate(0)'},{transform:'translate('+tx+'px,'+ty+'px) scale('+(cardW/rects[i].width)+','+(cardH/rects[i].height)+')'}],{duration:560,easing:'cubic-bezier(.42,0,.72,1)'});
+  }));
+  cards.forEach((n,i)=>{
+   pairShowcase.append(n);
+   n.style.position='';n.style.left='';n.style.top='';n.style.transform='none';
+   n.style.width=cardW+'px';n.style.height=cardH+'px';n.style.zIndex='';
+   fitTile(n,tiles[i],cardW,cardH);
+  });
+ }
  const bump=Promise.all(cards.map((n,i)=>motion(n,[{transform:'translateX(0) scale(1)'},{offset:.3,transform:'translateX('+(i?-15:15)+'px) scaleX(.93) scaleY(.97)'},{offset:.52,transform:'translateX('+(i?-4:4)+'px) scale(1.015)'},{transform:'translateX(0) scale(1)'}],{duration:400,easing:'cubic-bezier(.4,0,.2,1)'})));
  if(!reduced)setTimeout(()=>pairShowcaseGold(cards),110);
  await bump;
 }
+function src0(r,base){return {x:r.left-base.left,y:r.top-base.top};}
 
 function clearHint(){board.querySelectorAll('.hinted').forEach(n=>n.classList.remove('hinted'));}
 let audioContext=null;function tone(kind){if(!store.effects)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext??=new C();audioContext.resume?.().catch?.(()=>{});const notes=kind==='win'?[523,659,784,1047]:kind==='wrong'?[190,155]:kind==='combo'?[659,784,1047]:[660,880];notes.forEach((hz,i)=>{const o=audioContext.createOscillator(),gain=audioContext.createGain(),at=audioContext.currentTime+i*.075;o.type='sine';o.frequency.value=hz;gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.035,at+.01);gain.gain.exponentialRampToValueAtTime(.0001,at+.14);o.connect(gain);gain.connect(audioContext.destination);o.start(at);o.stop(at+.16);});}catch{}}
@@ -227,7 +247,7 @@ async function scoreFlight(result,rects){const base=stageRect(),start={x:rects.r
 function particles(x,y,n=15){const colors=['#fff4a0','#f59fd5','#a6f4ff','#f0cdff'];for(let i=0;i<n;i++){const dot=el('i','spark');dot.style.left=x+'px';dot.style.top=y+'px';dot.style.setProperty('--spark',colors[i%colors.length]);effects.append(dot);const a=i/n*Math.PI*2,d=35+(i*17%70);motion(dot,[{transform:'scale(.4)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) rotate(${i*50}deg) scale(.5)`,opacity:0}],{duration:650+i%4*90}).then(()=>dot.remove());}}
 function cheer(result){if(!result.bonus)return;window.WMCompanions?.reward(result.rewardTier||0);effects.querySelector('.combo-cheer')?.remove();const large=result.bonus===10,count=game.s.combo,spoken=({3:'Three',5:'Five',10:'Ten'})[count]||String(count),english=large?spoken+' in a row! Amazing!':result.bonus===5?spoken+' in a row! Amazing!':'Wow! '+spoken.toLowerCase()+' in a row!',zh=large?'势不可挡！':result.bonus===5?'太厉害了！':'真棒！';const n=el('div','combo-cheer',english);n.append(el('small','',zh));effects.append(n);motion(n,[{transform:'scale(.55)',opacity:0},{offset:.2,transform:'scale(1.08)',opacity:1},{offset:.7,transform:'scale(1)',opacity:1},{transform:'translateY(-20px) scale(1.02)',opacity:0}],{duration:1650}).then(()=>n.remove());particles(stage.clientWidth*.5,stage.clientHeight*.32,large?28:result.bonus===5?20:9);if(large){for(const side of ['girl','boy']){const s=el('div','kid-cheer '+side,'★ ✦ ★');effects.append(s);motion(s,[{transform:'translateY(6px) scale(.6)',opacity:0},{offset:.3,transform:'translateY(-7px) scale(1.15)',opacity:1},{offset:.7,transform:'translateY(-2px) scale(1)',opacity:1},{transform:'translateY(-15px)',opacity:0}],{duration:1100}).then(()=>s.remove());}tone('win');}else tone('combo');celebrate(english,large,result.bonus);}
 async function tap(id){if(locked||dialogOpen||game.s.finished)return;const t=game.s.board.find(x=>x.id===id);if(!t)return;clearLesson3TileSpeech();clearHint();helpTitle();message(t.lang==='en'?tileText(t):'',t.lang==='zh'?tileText(t):'');const old=capture(),result=game.select(id);if(result.kind==='selected'){const item=entry(t.word);if(t.lang==='en'||item.kind!=='sound-spelling')say(tileText(t),t.lang==='en'||item.pairType==='classification'||item.kind==='sound-word'?'en-GB':'zh-CN',t.lang==='en'?item.id:undefined);renderBoard();return;}save();if(result.kind==='wrong'){let favoritesFailed=false;try{WMStudyTools.matchFavorites(result.reviewWords.filter(word=>game.item(word).kind==='word').map(word=>({en:game.item(word).en,zh:game.item(word).match||entry(word).zh})),game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{favoritesFailed=true}locked=true;const refill=renderBoard(null,{newIds:result.newIds});renderNumbers();tone('wrong');announce('Try again · 配对错误，连消重新计算'+(favoritesFailed?' · Favorites not saved，收藏未保存，请重试':''));await Promise.all(result.ids.map(id=>motion(tileNodes.get(id),[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280})));await refill;locked=false;return;}
-if(result.kind!=='match')return;const matched=game.item(result.word);if(matched?.kind==='word'&&matched.pairType==='meaning')window.WMLearningStats?.recordWord('match',matched.en);locked=true;const token=session;const rects=result.ids.map(id=>{const r=tileNodes.get(id).getBoundingClientRect(),t=result.previous.find(t=>t.id===id);return {left:r.left,top:r.top,width:r.width,height:r.height,lang:t.lang};});result.ids.forEach(id=>{const n=tileNodes.get(id);n.classList.remove('selected');if(result.firstTarget)n.style.opacity='.12';});tone('match');matchedWord(result);cheer(result);void pumpSpeech();void showcasePair(result.ids.map((id,index)=>({tile:result.previous.find(x=>x.id===id),rect:rects[index]})));const scoreAnimation=scoreFlight(result,rects);await wordFlight(result,rects);if(token!==session)return;save();renderTargets();await renderBoard(old,{newIds:result.newIds});await scoreAnimation;if(token!==session)return;renderNumbers();locked=false;announce('Matched · 配对成功'+' +'+score(result.base+result.bonus));if(result.finished)showFinish();else if(!game.availablePairs())await doNewBatch(true);}
+if(result.kind!=='match')return;const matched=game.item(result.word);if(matched?.kind==='word'&&matched.pairType==='meaning')window.WMLearningStats?.recordWord('match',matched.en);locked=true;const token=session;const rects=result.ids.map(id=>{const r=tileNodes.get(id).getBoundingClientRect(),t=result.previous.find(t=>t.id===id);return {left:r.left,top:r.top,width:r.width,height:r.height,lang:t.lang};});result.ids.forEach(id=>{const n=tileNodes.get(id);n.classList.remove('selected');if(result.firstTarget)n.style.opacity='.12';});tone('match');matchedWord(result);cheer(result);void pumpSpeech();void showcasePair(result.ids,rects,result.ids.map(id=>result.previous.find(x=>x.id===id)));const scoreAnimation=scoreFlight(result,rects);await wordFlight(result,rects);if(token!==session)return;save();renderTargets();await renderBoard(old,{newIds:result.newIds});await scoreAnimation;if(token!==session)return;renderNumbers();locked=false;announce('Matched · 配对成功'+' +'+score(result.base+result.bonus));if(result.finished)showFinish();else if(!game.availablePairs())await doNewBatch(true);}
 function closeDialog(){if(game.s.finished&&$('dialog').dataset.kind==='finish')return;$('dialog').hidden=true;dialogOpen=false;lastFocus?.focus?.({preventScroll:true});}
 function openDialog(title,kind){if(kind!=='finish')stopSpeech();lastFocus=document.activeElement;dialogOpen=true;$('dialog-title').textContent=title;$('dialog-content').replaceChildren();$('dialog').dataset.kind=kind;$('dialog').hidden=false;$('close-dialog').hidden=kind==='finish';$('close-dialog').focus?.({preventScroll:true});return $('dialog-content');}
 function chooseLevel(){if(locked)return;const host=openDialog('Choose a level · 选择关卡','levels'),grid=el('div','level-grid');for(const {level:i} of DATA.levels){const b=btn((i===201?'G2 · 1':String(i))+((store.completed[i]===true||store.rounds[i]?.finished===true)?' ✓':''),()=>{load(i);});b.dataset.completed=String(store.completed[i]===true||store.rounds[i]?.finished===true);b.classList.toggle('current',i===game.level);b.setAttribute('aria-label','Level '+i+' 第'+i+'关');grid.append(b);}host.append(grid);}
