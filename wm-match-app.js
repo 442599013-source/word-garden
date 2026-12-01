@@ -49,7 +49,12 @@ function entry(id){
 function tileText(t){return entry(t.word)[t.lang];}
 function tileCaption(t){
  const item=entry(t.word);
- if(t.lang==='en'&&item.kind==='word'&&item.pairType)return item.pairType==='meaning'?'释义':item.pairType==='word-class'?'词类':'First sound';
+ if(t.lang!=='en')return '';
+ // This is the question type, not the correct answer. Do not reveal countability.
+ if(item.pairType==='countability')return '可数性';
+ if(item.pairType==='article')return '';
+ if(item.pairType==='meaning')return '释义';
+ if(item.kind==='word'&&item.pairType)return item.pairType==='word-class'?'词类':'First sound';
  return '';
 }
 function tileLabel(t){
@@ -62,6 +67,9 @@ function layout(){const w=board.clientWidth||stage.clientWidth*.86||335,h=board.
 let wordMeasureContext;
 function measureWord(text,font){if(wordMeasureContext===undefined){try{wordMeasureContext=document.createElement('canvas').getContext?.('2d')||null;}catch{wordMeasureContext=null;}}if(wordMeasureContext){wordMeasureContext.font='750 '+font+'px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';return wordMeasureContext.measureText(text).width;}return [...text].reduce((w,c)=>w+(/[\u3400-\u9fff]/.test(c)?1:/[il' .]/.test(c)?.32:/[mwMW]/.test(c)?.9:.65),0)*font;}
 function zhLines(text){
+ if(/^\p{Script=Han}{4}$/u.test(text)){
+  const chars=[...text];return [chars.slice(0,2).join(''),chars.slice(2).join('')];
+ }
  if(!text||text.indexOf('；')<0)return null;
  const parts=text.split(/[；;]/).map(s=>s.trim()).filter(Boolean);
  if(parts.length!==2)return null;
@@ -76,7 +84,7 @@ function fitTile(node,t,cw,ch){
  const minSize=6.5,initial=Math.min(20,cw*.25,ch*.47);
  const overflow=()=>node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1;
  const build=(size)=>{
-  node.style.fontSize=size+'px';node.classList.remove('match-tile-stacked','match-tile-wrapped');
+  node.style.fontSize=size+'px';node.style.whiteSpace='';node.style.lineHeight='';node.style.letterSpacing='';node.classList.remove('match-tile-stacked','match-tile-wrapped','match-tile-fixed-zh');
   if(t.lang==='en'&&item.context){
    const label=el('small','match-tile-context');
    const word=item.en,found=new RegExp('\\b'+word+'(?:ed)?\\b','i').exec(item.context);
@@ -91,13 +99,19 @@ function fitTile(node,t,cw,ch){
    const label=el('span','match-sound-word');WMA1Phonics.appendSpelling(label,title,item.ranges);
    node.classList.add('match-tile-wrapped');node.replaceChildren(label);return;
   }
-  if(caption&&measureWord(tileLabel(t),size)>width){
+  if(caption&&(item.pairType==='countability'||item.pairType==='meaning'||measureWord(tileLabel(t),size)>width)){
    node.classList.add('match-tile-stacked');
    node.replaceChildren(el('span','match-tile-main',title),el('small','match-tile-caption',caption));
    return;
   }
   node.classList.add('match-tile-wrapped');
-  const parts=zhLines(tileLabel(t));
+  const parts=t.lang==='zh'?zhLines(title):null;
+  if(t.lang==='zh'&&/^\p{Script=Han}{1,4}$/u.test(title)){
+   node.classList.remove('match-tile-wrapped');
+   node.classList.add('match-tile-stacked','match-tile-fixed-zh');
+   node.replaceChildren(...(parts||[title]).map(line=>el('span','match-zh-fixed',line)));
+   return;
+  }
   node.textContent=parts?parts.join('\n'):zhSoft(tileLabel(t));
   node.style.whiteSpace=parts?'pre-line':'';
  };
@@ -133,7 +147,7 @@ function hintCostEffect(){const r=$('game-score').getBoundingClientRect(),base=s
 function styleCard(n,t){const colors=palette(t);['--tile','--shade','--ink','--text-shadow'].forEach((key,j)=>n.style.setProperty(key,colors[j]));n.textContent=tileLabel(t);}
 
 /* V64.95: the matched pair itself drops into the blank space beside the angel, knocks together like two heads, sprays gold dust, then stays. The original tiles are lifted, never rebuilt. */
-const pairShowcase=el('div','pair-showcase');pairShowcase.setAttribute('aria-hidden','true');stage.append(pairShowcase);
+const pairShowcase=el('div','pair-showcase');pairShowcase.setAttribute('aria-label','Matched cards · 已配对卡片');stage.append(pairShowcase);
 function pairShowcaseGold(cards){
  const base=stageRect(),a=cards[0].getBoundingClientRect(),b=cards[1].getBoundingClientRect();
  const burst=el('div','pair-burst');
@@ -166,6 +180,7 @@ async function showcasePair(ids,rects,tiles){
   const n=nodes[i],src={x:rects[i].left-base.left,y:rects[i].top-base.top,w:rects[i].width,h:rects[i].height};
   tileNodes.delete(ids[i]);
   n.classList.remove('selected','hinted');
+  const spoken=tileSpeech(tiles[i]);n.onclick=()=>enqueueTileParts(spoken);
   n.style.position='absolute';n.style.left=src.x+'px';n.style.top=src.y+'px';n.style.width=src.w+'px';n.style.height=src.h+'px';n.style.opacity='1';n.style.margin='0';n.style.zIndex='34';n.style.transform='none';
   stage.append(n);
   cards.push(n);
@@ -206,29 +221,41 @@ async function playEffect(name,epoch){
 async function playLine(item,epoch){
  if(!store.pronunciation)return;let timer;
  // Lesson 3 tile, matched word and hint audio must use the exact visible text.
- if(item.audioId && !(game.level===3 && ['tile','word'].includes(item.kind))){
+ if(item.audioId && (item.kind==='tile'||!(game.level===3 && item.kind==='word'))){
   // 老逻辑：有录音就播录音。新增词条可能没有登记录音，播不出来时回落到朗读，保证每张卡都能读。
   let played=false;
   try{played=await window.WMA1Audio?.play(item.audioId)===true;}catch{played=false;}
-  if(played)return;
+  if(played||epoch!==speechEpoch)return;
 }
- try{if(!onlineVoice)throw Error('Microsoft voice unavailable');await Promise.race([onlineVoice.play(item.text,item.lang,item.kind==='cheer'?1:.88),new Promise((_,reject)=>{timer=setTimeout(()=>{try{onlineVoice.stop();}catch{}reject(Error('Speech timeout'));},item.kind==='cheer'?5000:item.kind==='sentence'?Math.max(15000,item.text.split(/\s+/).length*1000+5000):10000);})]);}
- catch(e){if(epoch===speechEpoch&&item.kind==='word'&&e?.name!=='AbortError')announce('Microsoft voice unavailable; tap the word to retry · 微软配音暂不可用，请再点单词重试');}finally{clearTimeout(timer);}
+ try{if(!onlineVoice)throw Error('Microsoft voice unavailable');await Promise.race([onlineVoice.play(item.text,item.lang,item.kind==='cheer'?1:.88),new Promise((_,reject)=>{timer=setTimeout(()=>{try{onlineVoice.stop();}catch{}reject(Error('Speech timeout'));},item.kind==='cheer'?5000:item.kind==='tile'?Math.max(45000,item.text.length*500+5000):item.kind==='sentence'?Math.max(15000,item.text.split(/\s+/).length*1000+5000):10000);})]);}
+ catch(e){if(epoch===speechEpoch&&['word','tile'].includes(item.kind)&&e?.name!=='AbortError')announce('Microsoft voice unavailable; tap the word to retry · 微软配音暂不可用，请再点单词重试');}finally{clearTimeout(timer);}
 }
 async function pumpSpeech(){
  if(speaking)return;speaking=true;const epoch=speechEpoch;
  try{while(speechQueue.length&&epoch===speechEpoch){const item=speechQueue.shift();activeSpeechKind=item.kind;if(item.kind==='recording'||item.kind==='applause')await playEffect(item.name,epoch);else await playLine(item,epoch);}}
  finally{activeSpeechKind=null;speaking=false;if(speechQueue.length)void pumpSpeech();}
 }
-function clearLesson3TileSpeech(){
- if(game.level!==3)return;
- speechQueue=speechQueue.filter(x=>x.kind!=='tile');
- if(activeSpeechKind==='tile'){try{onlineVoice?.stop();}catch{}}
+// All card speech is built from the visible title, label and context.
+// New clicks enqueue complete cards; do not discard the previous card's remaining lines.
+function tileSpeech(t){
+ const item=entry(t.word),title=tileText(t),caption=tileCaption(t),parts=[];
+ function add(text,lang,audioId){
+  if(text&&text.trim())parts.push({text:text.replace(/\u200b/g,''),lang,kind:'tile',...(audioId?{audioId}:{})});
+ }
+ const isHan=text=>/\p{Script=Han}/u.test(text);
+ const isolated=t.lang==='en'&&['sound','letter','sound-word','sound-spelling'].includes(item.kind);
+ // Retain registered recordings for isolated letters and phonemes; use exact visible text elsewhere.
+ add(title,t.lang==='en'||!isHan(title)?'en-GB':'zh-CN',isolated?item.id:undefined);
+ if(caption)add(caption,isHan(caption)?'zh-CN':'en-GB');
+ if(t.lang==='en'&&item.context)add(item.context,isHan(item.context)?'zh-CN':'en-GB');
+ return parts;
 }
-function say(text,lang,audioId){if(!store.pronunciation)return;speechQueue=speechQueue.filter(x=>x.kind!=='tile');speechQueue.push({text,lang,kind:'tile',audioId});void pumpSpeech();}
+function enqueueTileParts(parts){
+ if(!store.pronunciation)return;
+ speechQueue.push(...parts);void pumpSpeech();
+}
+function sayTile(t){enqueueTileParts(tileSpeech(t));}
 function matchedWord(result){
- clearLesson3TileSpeech();
- speechQueue=speechQueue.filter(x=>x.kind!=='tile');
  if(!store.pronunciation)return;
  const matched=entry(result.word);
  speechQueue.push({text:matched.en,lang:'en-GB',kind:'word',audioId:matched.id});
@@ -264,7 +291,7 @@ async function collideCards(cards){
 async function scoreFlight(result,rects){const base=stageRect(),start={x:rects.reduce((n,r)=>n+r.left+r.width/2,0)/2-base.left,y:rects.reduce((n,r)=>n+r.top+r.height/2,0)/2-base.top},end=midpoint($('game-score').getBoundingClientRect(),base);const text='+'+score(result.base)+(result.bonus?'  +'+score(result.bonus):'');const cls='flying-score'+(result.firstTarget?' target':'')+(result.bonus===5?' bonus5':result.bonus===10?' bonus10':'');const n=el('div',cls,text);n.style.left=start.x+'px';n.style.top=start.y+'px';effects.append(n);await motion(n,[{transform:'translate(-50%,-50%) scale(.7)',opacity:0},{offset:.12,transform:'translate(-50%,-65%) scale(1.08)',opacity:1},{offset:.72,transform:'translate(-50%,-95%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${end.x-start.x}px),calc(-50% + ${end.y-start.y}px)) scale(.35)`,opacity:0}],{duration:1600});n.remove();}
 function particles(x,y,n=15){const colors=['#fff4a0','#f59fd5','#a6f4ff','#f0cdff'];for(let i=0;i<n;i++){const dot=el('i','spark');dot.style.left=x+'px';dot.style.top=y+'px';dot.style.setProperty('--spark',colors[i%colors.length]);effects.append(dot);const a=i/n*Math.PI*2,d=35+(i*17%70);motion(dot,[{transform:'scale(.4)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) rotate(${i*50}deg) scale(.5)`,opacity:0}],{duration:650+i%4*90}).then(()=>dot.remove());}}
 function cheer(result){if(!result.bonus)return;window.WMCompanions?.reward(result.rewardTier||0);effects.querySelector('.combo-cheer')?.remove();const large=result.bonus===10,count=game.s.combo,spoken=({3:'Three',5:'Five',10:'Ten'})[count]||String(count),english=large?spoken+' in a row! Amazing!':result.bonus===5?spoken+' in a row! Amazing!':'Wow! '+spoken.toLowerCase()+' in a row!',zh=large?'势不可挡！':result.bonus===5?'太厉害了！':'真棒！';const n=el('div','combo-cheer',english);n.append(el('small','',zh));effects.append(n);motion(n,[{transform:'scale(.55)',opacity:0},{offset:.2,transform:'scale(1.08)',opacity:1},{offset:.7,transform:'scale(1)',opacity:1},{transform:'translateY(-20px) scale(1.02)',opacity:0}],{duration:1650}).then(()=>n.remove());particles(stage.clientWidth*.5,stage.clientHeight*.32,large?28:result.bonus===5?20:9);if(large){for(const side of ['girl','boy']){const s=el('div','kid-cheer '+side,'★ ✦ ★');effects.append(s);motion(s,[{transform:'translateY(6px) scale(.6)',opacity:0},{offset:.3,transform:'translateY(-7px) scale(1.15)',opacity:1},{offset:.7,transform:'translateY(-2px) scale(1)',opacity:1},{transform:'translateY(-15px)',opacity:0}],{duration:1100}).then(()=>s.remove());}tone('win');}else tone('combo');celebrate(english,large,result.bonus);}
-async function tap(id){if(locked||dialogOpen||game.s.finished)return;const t=game.s.board.find(x=>x.id===id);if(!t)return;clearLesson3TileSpeech();clearHint();helpTitle();message(t.lang==='en'?tileText(t):'',t.lang==='zh'?tileText(t):'');const old=capture(),result=game.select(id);if(result.kind==='selected'){const item=entry(t.word);if(t.lang==='en'||item.kind!=='sound-spelling')say(tileText(t),t.lang==='en'||item.pairType==='classification'||item.kind==='sound-word'?'en-GB':'zh-CN',t.lang==='en'?item.id:undefined);renderBoard();return;}save();if(result.kind==='wrong'){let favoritesFailed=false;try{WMStudyTools.matchFavorites(result.reviewWords.filter(word=>game.item(word).kind==='word').map(word=>({en:game.item(word).en,zh:game.item(word).match||entry(word).zh})),game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{favoritesFailed=true}locked=true;const refill=renderBoard(null,{newIds:result.newIds});renderNumbers();tone('wrong');announce('Try again · 配对错误，连消重新计算'+(favoritesFailed?' · Favorites not saved，收藏未保存，请重试':''));await Promise.all(result.ids.map(id=>motion(tileNodes.get(id),[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280})));await refill;locked=false;return;}
+async function tap(id){const t=game.s.board.find(x=>x.id===id);if(!t||dialogOpen||game.s.finished)return;sayTile(t);if(locked)return;clearHint();helpTitle();message(t.lang==='en'?tileText(t):'',t.lang==='zh'?tileText(t):'');const old=capture(),result=game.select(id);if(result.kind==='selected'){renderBoard();return;}save();if(result.kind==='wrong'){let favoritesFailed=false;try{WMStudyTools.matchFavorites(result.reviewWords.filter(word=>game.item(word).kind==='word').map(word=>({en:game.item(word).en,zh:game.item(word).match||entry(word).zh})),game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{favoritesFailed=true}locked=true;const refill=renderBoard(null,{newIds:result.newIds});renderNumbers();tone('wrong');announce('Try again · 配对错误，连消重新计算'+(favoritesFailed?' · Favorites not saved，收藏未保存，请重试':''));await Promise.all(result.ids.map(id=>motion(tileNodes.get(id),[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280})));await refill;locked=false;return;}
 if(result.kind!=='match')return;const matched=game.item(result.word);if(matched?.kind==='word'&&matched.pairType==='meaning')window.WMLearningStats?.recordWord('match',matched.en);locked=true;const token=session;const rects=result.ids.map(id=>{const r=tileNodes.get(id).getBoundingClientRect(),t=result.previous.find(t=>t.id===id);return {left:r.left,top:r.top,width:r.width,height:r.height,lang:t.lang};});result.ids.forEach(id=>{const n=tileNodes.get(id);n.classList.remove('selected');if(result.firstTarget)n.style.opacity='.12';});tone('match');matchedWord(result);cheer(result);void pumpSpeech();void showcasePair(result.ids,rects,result.ids.map(id=>result.previous.find(x=>x.id===id)));const scoreAnimation=scoreFlight(result,rects);await wordFlight(result,rects);if(token!==session)return;save();renderTargets();await renderBoard(old,{newIds:result.newIds});await scoreAnimation;if(token!==session)return;renderNumbers();locked=false;announce('Matched · 配对成功'+' +'+score(result.base+result.bonus));if(result.finished)showFinish();else if(!game.availablePairs())await doNewBatch(true);}
 function closeDialog(){if(game.s.finished&&$('dialog').dataset.kind==='finish')return;$('dialog').hidden=true;dialogOpen=false;lastFocus?.focus?.({preventScroll:true});}
 function openDialog(title,kind){if(kind!=='finish')stopSpeech();lastFocus=document.activeElement;dialogOpen=true;$('dialog-title').textContent=title;$('dialog-content').replaceChildren();$('dialog').dataset.kind=kind;$('dialog').hidden=false;$('close-dialog').hidden=kind==='finish';$('close-dialog').focus?.({preventScroll:true});return $('dialog-content');}
@@ -317,7 +344,7 @@ function load(level,restart=false){
 $('hint').onclick=async()=>{if(locked||dialogOpen||game.s.finished)return;clearHint();const pair=game.useHint();if(!pair.length){await doNewBatch(true);return;}save();renderNumbers();hintCostEffect();for(const id of pair)tileNodes.get(id)?.classList.add('hinted');
  const selected=pair.map(id=>game.s.board.find(t=>t.id===id)).filter(Boolean);
  const english=selected.find(t=>t.lang==='en'),chinese=selected.find(t=>t.lang==='zh');
- if(english&&chinese&&store.pronunciation){clearLesson3TileSpeech();speechQueue=speechQueue.filter(x=>x.kind!=='tile');speechQueue.push({text:tileText(english),lang:'en-GB',kind:'tile',audioId:entry(english.word).id},{text:tileText(chinese),lang:entry(chinese.word).kind==='sound-word'?'en-GB':'zh-CN',kind:'tile'});void pumpSpeech();}
+ if(english&&chinese&&store.pronunciation){sayTile(english);sayTile(chinese);}
  announce('The highlighted blocks form a pair · 发光的两个词块可以配对');};async function doNewBatch(automatic=false){
  if(locked||dialogOpen||game.s.finished)return;
  if(!automatic&&!game.s.queue.length){
@@ -326,7 +353,6 @@ $('hint').onclick=async()=>{if(locked||dialogOpen||game.s.finished)return;clearH
  }
  const round=session;
  locked=true;
- clearLesson3TileSpeech();
  clearHint();
  game.newBatch();
  save();
