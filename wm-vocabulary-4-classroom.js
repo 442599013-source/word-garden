@@ -599,6 +599,7 @@
     const match=node('a','魔法配对','a1-button');match.href='word-match.html?level='+number+'&from=journey';
     actions.append(start,status);
     root.append(actions,task,match);
+    window.WMQuizReview?.create({lesson:String(number),root,before:actions});
 
     function save(){
       try { localStorage.setItem(key,JSON.stringify({...read(),...record}));return true; }
@@ -648,7 +649,21 @@
         for(const option of options)delete option.dataset.answerResult;
         options[choices.indexOf(choice)].dataset.answerResult=ok?'correct':'wrong';
         feedback.dataset.state=ok?'correct':'wrong';
-        if(!ok){feedback.textContent='再看看高亮词和句子里的其他词。';return;}
+        if(!ok){
+          feedback.textContent='再看看高亮词和句子里的其他词。';
+          window.WMQuizReview?.record(String(number),{
+            id:'4ch:'+number+':'+id+':'+mode,
+            prompt:'「'+word.en+'」在句子里是什么用法？',
+            extra:use.sentence,
+            choices:[...choices],
+            answers:[correct],
+            multi:false
+          });
+          const at=questions.indexOf(current);
+          if(at>=0)questions.push(questions.splice(at,1)[0]);
+          if(nav){cursor=Math.min(cursor,questions.length-1);timer=setTimeout(draw,800);}
+          return;
+        }
         locked=true;stop();
         for(const option of options)option.disabled=true;
         record[id]=signature;

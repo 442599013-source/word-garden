@@ -445,6 +445,7 @@
       "a1-theme-you": ["word","you","juː","consonant"]
     } },
   };
+  const order = questions.slice();
   const quizStatus = element('span','','a1-assessment-status');
   quizStatus.setAttribute('role','status');
   const quizButton = button('课堂练习',startQuiz);
@@ -468,7 +469,7 @@
   let answers = verifiedAnswers();
   const answersFor = id => answers.get(id);
   function remainingQuestion() {
-    return questions.findIndex(({id,items})=>answersFor(id).size !== items.length);
+    return order.findIndex(({id,items})=>answersFor(id).size !== items.length);
   }
   function updateQuizStatus() {
     const remaining = questions.reduce((count,{id,items})=>count+items.length-answersFor(id).size,0);
@@ -499,7 +500,7 @@
     clearTimeout(quizTimer);
     stop();
     quiz.hidden = false;
-    const question = questions[index];
+    const question = order[index];
     const isWordQuiz = question.id === 'words';
     quiz.classList.toggle('a1-word-assessment', isWordQuiz);
     const pool = element('div', '', isWordQuiz ? 'a1-pool a1-word-pool' : 'a1-pool');
@@ -516,11 +517,11 @@
     let selection, selectedButton;
     let completed = false;
     function advance() {
-      if (index < questions.length - 1) showQuiz(index + 1);
+      if (index < order.length - 1) showQuiz(index + 1);
       else quiz.replaceChildren(element('h2','第 1 课练习完成'),
         button('重新练习',()=>{saved={};answers=new Map(questions.map(({id})=>[id,new Set()]));save();showQuiz(0);}),
-        window.WMQuizNav?.row(questions.length-1,questions.length,delta=>{
-          const target=Math.max(0,Math.min(questions.length-1,index+delta));
+        window.WMQuizNav?.row(order.length-1,order.length,delta=>{
+          const target=Math.max(0,Math.min(order.length-1,index+delta));
           showQuiz(target);
         }));
     }
@@ -531,7 +532,24 @@
         delete answer.dataset.answerResult;
         if (name === group) answer.dataset.answerResult = selection.group === group ? 'correct' : 'wrong';
       }
-      if (selection.group !== group) { feedback.dataset.state='wrong'; feedback.textContent = '再听一遍，试试另一个分类。'; return; }
+      if (selection.group !== group) {
+        feedback.dataset.state='wrong';
+        feedback.textContent = '再听一遍，试试另一个分类。';
+        const labels = lesson.labels[selection.kind] || {};
+        window.WMQuizReview?.record('1',{
+          id:'l1:'+selection.id,
+          prompt:'“'+selection.en+'”属于哪一类？',
+          choices:Object.values(labels),
+          answers:[labels[selection.group]||selection.group],
+          multi:false
+        });
+        const swap=index;
+        setTimeout(()=>{
+          order.push(order.splice(swap,1)[0]);
+          showQuiz(Math.min(swap,Math.max(order.length-1,0)));
+        },900);
+        return;
+      }
       const label = selection.kind === 'word' ? showWord(selection) : selection.en;
       buckets.get(group).append(tile(label,selection.id));
       classified.add(selection.id);
@@ -576,7 +594,7 @@
       pool.append(card);
     }
     const questionDone = classified.size === question.items.length;
-    const quizTitle = element('h2','课堂练习 ' + (index + 1) + ' / ' + questions.length);
+    const quizTitle = element('h2','课堂练习 ' + (index + 1) + ' / ' + order.length);
     if (window.WMQuizNav) quizTitle.append(window.WMQuizNav.badge(questionDone));
     quiz.replaceChildren(quizTitle,
       element('p',question.title),element('p',index===0 ?
@@ -588,8 +606,8 @@
       feedback.dataset.state='correct';
       feedback.textContent='✓ Correct! · '+classified.size+' / '+question.items.length;
     }
-    if (window.WMQuizNav) quiz.append(window.WMQuizNav.row(index,questions.length,delta=>{
-      const target=Math.max(0,Math.min(questions.length-1,index+delta));
+    if (window.WMQuizNav) quiz.append(window.WMQuizNav.row(index,order.length,delta=>{
+      const target=Math.max(0,Math.min(order.length-1,index+delta));
       if (target!==index) showQuiz(target);
     }));
   }
@@ -618,5 +636,6 @@
   updateQuizStatus();
   root.append(element('p','幼儿园 A1 · ' + lesson.code,'a1-kicker'),
     element('h1',lesson.titleZh),element('p','认识 44 个英语音素'),status,sections,quizActions,quiz);
+  window.WMQuizReview?.create({lesson:'1',root,before:quizActions});
   if (location.hash === '#a1-assessment') startQuiz();
 })();

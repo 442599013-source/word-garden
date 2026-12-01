@@ -148,6 +148,7 @@
     });
     controls.append(practice,status);
     root.append(controls,task);
+    window.WMQuizReview?.create({lesson:'201',root,before:controls});
     function persist(){
       try{localStorage.setItem(quizKey,JSON.stringify(saved))}
       catch{}
@@ -162,18 +163,20 @@
       task.scrollIntoView({block:'start'});
     }
     let cursor=0;
+    const order=questions.slice();
     function draw(){
       clearTimeout(timer);play(null,[]);
       refresh();
-      if(cursor>=questions.length){
+      if(order.every(item=>saved[item.row.id]===key(item))){
         task.replaceChildren(node('h2','✓ 已完成','a1-assessment-complete'),retry);
         return;
       }
-      const q=questions[cursor];
+      if(cursor>=order.length)cursor=0;
+      const q=order[cursor];
       const answered=saved[q.row.id]===key(q);
       const heading=node('div','','a1-block-heading');
       const wordId=register('test-'+q.row.id,[wordPart(q.item)]);
-      const title=node('h2','课堂练习 · '+(cursor+1)+' / '+questions.length);
+      const title=node('h2','课堂练习 · '+(cursor+1)+' / '+order.length);
       title.append(window.WMQuizNav.badge(answered));
       heading.append(title,speaker('听整词',[wordId]));
       if(answered)heading.setAttribute('data-answered','true');
@@ -191,6 +194,20 @@
           if(option.id!==q.row.id){
             feedback.dataset.state='wrong';
             feedback.textContent='再听整词和选项，比较高亮部分的音。';
+            window.WMQuizReview?.record('201',{
+              id:'phon:'+q.row.id,
+              prompt:'“'+q.item.en+'”里彩色字母对应哪个音素？',
+              choices:q.choices.map(item=>item.ipa),
+              answers:[q.choices.find(item=>item.id===q.row.id).ipa],
+              multi:false
+            });
+            locked=true;
+            const swap=cursor;
+            timer=setTimeout(()=>{
+              order.push(order.splice(swap,1)[0]);
+              if(cursor>=order.length)cursor=0;
+              draw();
+            },700);
             return;
           }
           locked=true;play(null,[]);
@@ -200,7 +217,7 @@
           saved[q.row.id]=key(q);persist();refresh();
           timer=setTimeout(()=>{
             const list=remaining();
-            cursor=list.length?questions.indexOf(list[0]):questions.length;
+            cursor=list.length?order.indexOf(list[0]):cursor;
             draw();
           },850);
         });
@@ -213,7 +230,7 @@
       }
       if(answered){feedback.dataset.state='correct';feedback.textContent='✓ Correct!';}
       task.replaceChildren(heading,prompt,wordButton(q.item,wordId),answers,feedback,
-        window.WMQuizNav.row(cursor,questions.length,delta=>{cursor=Math.max(0,Math.min(questions.length-1,cursor+delta));draw();}));
+        window.WMQuizNav.row(cursor,order.length,delta=>{cursor=Math.max(0,Math.min(order.length-1,cursor+delta));draw();}));
     }
     refresh();
     if(location.hash==='#a1-assessment')open();

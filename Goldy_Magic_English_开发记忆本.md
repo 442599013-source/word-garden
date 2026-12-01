@@ -598,3 +598,9 @@
 - 接入三处：wm-a1-classroom.js（第一课，原 showQuiz(index) 改为可前后翻，取消"进入即前进"的误跳）、wm-a1-lesson-2-quiz.js（第二课，改 cursor 逐题展示，答过即锁定选项并显示对勾）、wm-a1-phonics.js（拼读课，同上）。
 - 第四课/第三课所在的 wm-vocabulary-4-classroom.js 原本已有 navigationRow，样式作为基准，未改。
 - 顺带修掉 wm-a1-lesson-2-quiz.js 完成页残留的 nextLink() 接课按钮（上一版本只清了 actions 里的入口）。
+
+## 20261201-1530 课堂练习答错排队 + 下一课错题回顾
+- 新增 wm-quiz-review.js：localStorage `goldy-quiz-review` 按课号存错题；NEXT 映射 1→2→201→3→4→5；create({lesson,root,before}) 渲染「上一课错题回顾」，答对清除、答错排回队尾并保留提示。
+- 三处语音练习（wm-a1-classroom 第一课、wm-a1-lesson-2-quiz 第二课、wm-a1-phonics 拼读课）改为 order 队列：答错把当前题 splice 到队尾并重绘，答对按原逻辑记完成。
+- wm-vocabulary-4-classroom.js：答错登记到下一课（3→4→5），当前题同时移到队尾；第三课的 lesson3 nav 沿用原 navigationRow。
+- 回顾小节插在课堂练习按钮上方，样式沿用 a1-block / a1-ability-answer。

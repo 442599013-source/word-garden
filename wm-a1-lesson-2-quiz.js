@@ -85,6 +85,7 @@
     actions.append(start,status);
     if(nextShortcut)actions.append(nextShortcut);
     root.append(actions,panel);
+    window.WMQuizReview?.create({lesson:'2',root,before:actions});
     function remaining(){return questions.filter(q=>!passed(record,q))}
     function paint(){
       const left=remaining().length,done=!left;
@@ -97,19 +98,21 @@
       panel.scrollIntoView({block:'start'});
     }
     let cursor=0;
+    const order=questions.slice();
     function draw(){
       paint();
-      if(cursor>=questions.length){
+      if(order.every(item=>passed(record,item))){
         panel.replaceChildren(node('h2','课堂练习 · 已完成'),
           node('p','✓ 已完成','a1-assessment-complete'),retry,
-          window.WMQuizNav.row(questions.length-1,questions.length,delta=>{
-            cursor=Math.max(0,Math.min(questions.length-1,cursor+delta));draw();
+          window.WMQuizNav.row(order.length-1,order.length,delta=>{
+            cursor=Math.max(0,Math.min(order.length-1,cursor+delta));draw();
           }));
         return;
       }
-      const question=questions[cursor];
+      if(cursor>=order.length)cursor=0;
+      const question=order[cursor];
       const answered=passed(record,question);
-      const header=node('h2','课堂练习 · '+(cursor+1)+' / '+questions.length);
+      const header=node('h2','课堂练习 · '+(cursor+1)+' / '+order.length);
       header.append(window.WMQuizNav.badge(answered));
       const feedback=node('p','','a1-ability-status');
       feedback.setAttribute('role','status');
@@ -126,6 +129,21 @@
         for (const value of selected) options.get(value).dataset.answerResult = question.answers.includes(value) ? 'correct' : 'wrong';
         if(selected.size!==question.answers.length||question.answers.some(answer=>!selected.has(answer))){
           feedback.dataset.state='wrong';feedback.textContent='再听一遍，试试看。';
+          window.WMQuizReview?.record('2',{
+            id:'l2:'+question.id,
+            prompt:question.prompt,
+            choices:question.choices,
+            answers:question.answers,
+            multi:multi
+          });
+          for(const el of options.values()){el.disabled=true;}
+          submit.disabled=true;
+          const swap=cursor;
+          timer=setTimeout(()=>{
+            order.push(order.splice(swap,1)[0]);
+            if(cursor>=order.length)cursor=0;
+            draw();
+          },900);
           return;
         }
         locked=true;stop();
@@ -140,7 +158,7 @@
         paint();
         timer=setTimeout(()=>{
           const left=remaining();
-          cursor=left.length?questions.indexOf(left[0]):questions.length;
+          cursor=left.length?order.indexOf(left[0]):cursor;
           draw();
         },850);
       }
@@ -182,7 +200,7 @@
       }
       if(answered){submit.hidden=true;feedback.dataset.state='correct';feedback.textContent='✓ Correct!';}
       panel.replaceChildren(title,node('p',question.prompt),node('p',multi?'多选':'单选'),choices,submit,feedback,
-        window.WMQuizNav.row(cursor,questions.length,delta=>{cursor=Math.max(0,Math.min(questions.length-1,cursor+delta));draw();}));
+        window.WMQuizNav.row(cursor,order.length,delta=>{cursor=Math.max(0,Math.min(order.length-1,cursor+delta));draw();}));
     }
     paint();
     if(location.hash==='#a1-assessment')open();
