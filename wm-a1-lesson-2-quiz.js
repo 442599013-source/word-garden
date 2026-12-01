@@ -69,7 +69,7 @@
       link.href='sentence-game.html?level='+next.number;
       return link;
     }
-    const nextShortcut=next?nextLink():null;
+    const nextShortcut=null;
     const actions=node('div','','a1-assessment-actions');
     const status=node('span','','a1-assessment-status');
     status.setAttribute('role','status');

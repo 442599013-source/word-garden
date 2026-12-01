@@ -438,8 +438,7 @@
 
         root.append(prose('一眼判：可数还是不可数','4ch3-rule',CC.rule));
         const bridge=prose('接到第五课：冠词怎么选','4ch3-bridge',CC.bridge.concat([CC.guardNote]));
-        const go=node('a','去第五课','a1-button');go.href='sentence-game.html?level=5';
-        bridge.append(go);root.append(bridge);
+        root.append(bridge);
       }
     }
     if(number===5){

@@ -168,9 +168,7 @@
       const q=list[0];
       const number=questions.length-list.length;
       if(!q){
-        const next = node('a','进入第四课 · 词汇','a1-button');
-        next.href='sentence-game.html?level=4';
-        task.replaceChildren(node('h2','✓ 已完成','a1-assessment-complete'),retry,next);
+        task.replaceChildren(node('h2','✓ 已完成','a1-assessment-complete'),retry);
         return;
       }
       const heading=node('div','','a1-block-heading');

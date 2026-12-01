@@ -585,3 +585,10 @@
 - 做法：wm-vocabulary-4-data.js 末尾追加一个 IIFE，对 countCourse.uncountIntro 追加三段（单位词中英对照、数词+单位词+of 公式、a lot of 不是单位），对 16 个不可数词条的 note 末尾追加一句「要说具体量，用 a glass of milk：of 前面的 glass 是「杯」，它自己可数，能变复数（two glasses of milk），milk 不变」。原句一字未删。
 - rain / snow / time / work 四条原文是 a lot of，保留，只补一句「a lot of 只表示多，那是数量，不是单位」，并另给 drop、flake、period、piece 作真正的单位。
 - 幂等处理：同一 use 可能被 courses 与 words 同时引用，用 Set 去重，避免重复追加。
+
+## 20261201-1425 删除课末「进入下一课」入口
+- 用户要求课末不要接下一课，该处应是课后练习、魔法配对与课堂巩固。按此删除三处：
+  - wm-a1-lesson-2-quiz.js：课末「进入第三课 · 词类入门」链接（nextShortcut 置 null）。
+  - wm-a1-phonics.js：拼读课完成后的「进入第四课 · 词汇」按钮。
+  - wm-vocabulary-4-classroom.js：第四课末的「去第五课」按钮。
+- 「去第二关／第三关魔法配对」这类魔法配对入口不属接课，保留。课程衔接的说明文字（如「这一课是下一课的地基」）保留不动。
