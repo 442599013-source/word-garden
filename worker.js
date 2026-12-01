@@ -34,7 +34,7 @@ export default {
   const url=new URL(request.url);
   if(request.method==='OPTIONS')return new Response(null,{headers:cors()});
   if(url.pathname==='/stt'&&request.method==='POST')return shortSpeech(request,env);
-  if(url.pathname==='/health')return sttJson({service:'wordmatch-voice',version:'20261130-0112',sttReady:!!env.AZURE_SPEECH_KEY},200);
+  if(url.pathname==='/health')return sttJson({service:'wordmatch-voice',version:'20261202-0025',sttReady:!!env.AZURE_SPEECH_KEY,ossAll:env.OSS_PILOT_HASHES==='all'&&!!env.OSS_BUCKET,coordinatorReady:!!env.VOICE_COORDINATOR},200);
   if(!['/tts','/tts-cache-v6493'].includes(url.pathname)||request.method!=='POST')return json('Not found',404);
   if(request.headers.get('Origin')!==ALLOWED_ORIGIN)return json('Origin not allowed',403);
   if(!env.AUDIO_CACHE||!env.AZURE_SPEECH_KEY)return json('Worker cache or Azure key not configured',503);
@@ -98,9 +98,13 @@ function usesOSS(env,hash){
 async function readShared(env,p){
  if(usesOSS(env,p.hash)){
   try{
-   const response=await oss(env,'GET',p.hash);
-   if(response.ok)return response.data;
-   if(response.status!==404)throw Error('OSS read failed');
+   let response;
+   for(let attempt=0;attempt<2;attempt++){
+     try{response=await oss(env,'GET',p.hash);if(response.ok||response.status===404)break;if(![500,502,503,504].includes(response.status))break;}
+     catch(error){if(attempt)throw error;}
+   }
+   if(response?.ok)return response.data;
+   if(response?.status!==404)throw Error('OSS read failed');
   }catch(error){
    const legacy=await env.AUDIO_CACHE.get(p.cacheKey,'arrayBuffer');
    if(legacy)return legacy;
@@ -179,8 +183,12 @@ export class VoiceCoordinator{
    const prefix='pending:'+p.hash+':',chunks={};
    for(let i=0;i<audio.byteLength;i+=65536)chunks[prefix+i/65536]=audio.slice(i,i+65536);
    chunks[prefix+'count']=Math.ceil(audio.byteLength/65536);
-   // Durable journal before returning, but never wait for remote OSS/KV writes.
-   await this.db.put(chunks);await this.queueWrite(p,audio);return audio;
+   // Persist audio and retry metadata atomically; never await remote OSS/KV upload.
+   // A durable journal prevents repeated Azure synthesis across restarts.
+   const retry={hash:p.hash,cacheKey:p.cacheKey,next:Date.now()+1000};
+   chunks['retry:'+p.hash]=retry;
+   await this.db.put(chunks);await this.scheduleAlarm(retry.next);
+   this.state.waitUntil(this.flush(p,audio));return audio;
  }
  async clearPending(hash){
   const rows=await this.db.list({prefix:'pending:'+hash+':'});

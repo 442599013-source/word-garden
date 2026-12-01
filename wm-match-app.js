@@ -208,18 +208,19 @@ function src0(r,base){return {x:r.left-base.left,y:r.top-base.top};}
 function clearHint(){board.querySelectorAll('.hinted').forEach(n=>n.classList.remove('hinted'));}
 let audioContext=null;function tone(kind){if(!store.effects)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext??=new C();audioContext.resume?.().catch?.(()=>{});const notes=kind==='win'?[523,659,784,1047]:kind==='wrong'?[190,155]:kind==='combo'?[659,784,1047]:[660,880];notes.forEach((hz,i)=>{const o=audioContext.createOscillator(),gain=audioContext.createGain(),at=audioContext.currentTime+i*.075;o.type='sine';o.frequency.value=hz;gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.035,at+.01);gain.gain.exponentialRampToValueAtTime(.0001,at+.14);o.connect(gain);gain.connect(audioContext.destination);o.start(at);o.stop(at+.16);});}catch{}}
 // V37: confirmed English word -> uploaded clip -> original cheer -> applause.
+const speechDeadline=(promise,ms)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Audio effect timeout')),ms)})]).finally(()=>clearTimeout(timer));};
 let speechQueue=[],speaking=false,speechEpoch=0,activeSpeechKind=null,onlineVoice=null,effectSource=null;
 try{if(window.WMMicrosoftVoice)onlineVoice=new WMMicrosoftVoice($('match-audio'));}catch{}
 const cueFiles={excellent:'wm-cheer-excellent.mp3',amazing:'wm-cheer-amazing.mp3',unbelievable:'wm-cheer-unbelievable.mp3',applause:'wm-match-kids-applause.mp3'},cueBuffers=new Map(),cueBytes=new Map();
 for(const [name,file]of Object.entries(cueFiles))cueBytes.set(name,typeof fetch==='function'?fetch(file+'?v=36').then(r=>{if(!r.ok)throw Error('sound');return r.arrayBuffer();}).catch(()=>null):Promise.resolve(null));
 async function playEffect(name,epoch){
  if(!store.effects||epoch!==speechEpoch)return;
- try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext??=new C();await audioContext.resume();const bytes=await cueBytes.get(name);if(!bytes||epoch!==speechEpoch||!store.effects)return;let buffer=cueBuffers.get(name);if(!buffer){buffer=await audioContext.decodeAudioData(bytes.slice(0));cueBuffers.set(name,buffer);}if(epoch!==speechEpoch||!store.effects)return;
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext??=new C();await speechDeadline(audioContext.resume(),1500);const bytes=await speechDeadline(cueBytes.get(name),1800);if(!bytes||epoch!==speechEpoch||!store.effects)return;let buffer=cueBuffers.get(name);if(!buffer){buffer=await speechDeadline(audioContext.decodeAudioData(bytes.slice(0)),1500);cueBuffers.set(name,buffer);}if(epoch!==speechEpoch||!store.effects)return;
  await new Promise(resolve=>{const source=audioContext.createBufferSource(),gain=audioContext.createGain();let finished=false,timer;const done=()=>{if(finished)return;finished=true;clearTimeout(timer);if(effectSource===source)effectSource=null;resolve();};source.buffer=buffer;gain.gain.value=name==='applause'?.7:.9;source.connect(gain);gain.connect(audioContext.destination);effectSource=source;source.onended=done;timer=setTimeout(()=>{try{source.stop();}catch{}done();},Math.ceil(buffer.duration*1000)+1500);source.start();});
  }catch{}
 }
 async function playLine(item,epoch){
- if(!store.pronunciation)return;let timer;
+ if(!store.pronunciation||epoch!==speechEpoch)return;
  // Lesson 3 tile, matched word and hint audio must use the exact visible text.
  if(item.audioId && (item.kind==='tile'||!(game.level===3 && item.kind==='word'))){
   // 老逻辑：有录音就播录音。新增词条可能没有登记录音，播不出来时回落到朗读，保证每张卡都能读。
@@ -227,8 +228,8 @@ async function playLine(item,epoch){
   try{played=await window.WMA1Audio?.play(item.audioId)===true;}catch{played=false;}
   if(played||epoch!==speechEpoch)return;
 }
- try{if(!onlineVoice)throw Error('Microsoft voice unavailable');await Promise.race([onlineVoice.play(item.text,item.lang,item.kind==='cheer'?1:.88),new Promise((_,reject)=>{timer=setTimeout(()=>{try{onlineVoice.stop();}catch{}reject(Error('Speech timeout'));},item.kind==='cheer'?5000:item.kind==='tile'?Math.max(45000,item.text.length*500+5000):item.kind==='sentence'?Math.max(15000,item.text.split(/\s+/).length*1000+5000):10000);})]);}
- catch(e){if(epoch===speechEpoch&&['word','tile'].includes(item.kind)&&e?.name!=='AbortError')announce('Microsoft voice unavailable; tap the word to retry · 微软配音暂不可用，请再点单词重试');}finally{clearTimeout(timer);}
+ try{if(!onlineVoice)throw Error('Microsoft voice unavailable');await onlineVoice.play(item.text,item.lang,item.kind==='cheer'?1:.88);}
+ catch(e){if(epoch===speechEpoch&&['word','tile'].includes(item.kind)&&e?.name!=='AbortError')announce('Microsoft voice unavailable; tap the word to retry · 微软配音暂不可用，请再点单词重试');}
 }
 async function pumpSpeech(){
  if(speaking)return;speaking=true;const epoch=speechEpoch;
