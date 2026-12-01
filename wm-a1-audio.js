@@ -37,11 +37,24 @@
     if (item?.kind === 'sound') return local(id);
     if (item?.kind === 'letter') return en(({A:'ay',H:'aitch',Z:'zed'})[item.en] || item.en);
     if (item) return en(item.en);
-    const fourth = /^4ch1-word-([a-z]+)-(\d+)$/.exec(id);
+    const fourth = /^4ch\d+-word-(.*?)-use-(\d+)(?:-(?:noun|adj))?$/.exec(id);
     if (fourth) {
       const word=window.WMVocabulary4?.words.find(item=>item.en===fourth[1]);
       const use=word?.uses[Number(fourth[2])];
       return use ? en(word.uses.length>1 ? use.phrase : word.en) : null;
+    }
+    if (/^4ch\d+-/.test(id)) {
+      const plain = /^4ch\d+-(?:word|count)-(.+)$/.exec(id);
+      if (plain) {
+        const key = plain[1]
+          .replace(/-use-\d+$/,'')
+          .replace(/-(?:noun|adj)$/,'')
+          .replace(/-\d+$/,'');
+        const word=window.WMVocabulary4?.words.find(item=>item.en===key);
+        if (word) return en(word.en);
+        const countEntry=window.WMVocabulary4?.countCourse?.words?.find?.(item=>item.en===key);
+        if (countEntry) return en(countEntry.en);
+      }
     }
     if (id.startsWith('3yy3-word-')) {
       const word=window.WMA1Phonics?.words.find(item=>item.id===id);

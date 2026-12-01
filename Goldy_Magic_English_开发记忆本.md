@@ -604,3 +604,8 @@
 - 三处语音练习（wm-a1-classroom 第一课、wm-a1-lesson-2-quiz 第二课、wm-a1-phonics 拼读课）改为 order 队列：答错把当前题 splice 到队尾并重绘，答对按原逻辑记完成。
 - wm-vocabulary-4-classroom.js：答错登记到下一课（3→4→5），当前题同时移到队尾；第三课的 lesson3 nav 沿用原 navigationRow。
 - 回顾小节插在课堂练习按钮上方，样式沿用 a1-block / a1-ability-answer。
+
+## 20261201-1610 魔法配对卡片朗读修复
+- 病根：playLine 里 `if(item.audioId){await WMA1Audio.play(id);return;}` —— 录音缺失或 id 未登记时 play 返回 false，但函数照样 return，卡片静默。
+- 修法：只有 `play(...)===true` 才 return，否则落到微软朗读读卡片文字。老卡有录音时行为完全不变。
+- 同时补 wm-a1-audio.js 的 task() 映射：4ch 词条支持 `4chN-word-<en>-use-<i>`、`-noun/-adj` 后缀、`4chN-word-<en>-<i>`、`4chN-count-<en>` 四类；此前只认 `4ch1-word-x-0`，第四课起大量卡对不上就静默。

@@ -206,7 +206,12 @@ async function playEffect(name,epoch){
 async function playLine(item,epoch){
  if(!store.pronunciation)return;let timer;
  // Lesson 3 tile, matched word and hint audio must use the exact visible text.
- if(item.audioId && !(game.level===3 && ['tile','word'].includes(item.kind))){await window.WMA1Audio?.play(item.audioId);return;}
+ if(item.audioId && !(game.level===3 && ['tile','word'].includes(item.kind))){
+  // 老逻辑：有录音就播录音。新增词条可能没有登记录音，播不出来时回落到朗读，保证每张卡都能读。
+  let played=false;
+  try{played=await window.WMA1Audio?.play(item.audioId)===true;}catch{played=false;}
+  if(played)return;
+}
  try{if(!onlineVoice)throw Error('Microsoft voice unavailable');await Promise.race([onlineVoice.play(item.text,item.lang,item.kind==='cheer'?1:.88),new Promise((_,reject)=>{timer=setTimeout(()=>{try{onlineVoice.stop();}catch{}reject(Error('Speech timeout'));},item.kind==='cheer'?5000:item.kind==='sentence'?Math.max(15000,item.text.split(/\s+/).length*1000+5000):10000);})]);}
  catch(e){if(epoch===speechEpoch&&item.kind==='word'&&e?.name!=='AbortError')announce('Microsoft voice unavailable; tap the word to retry · 微软配音暂不可用，请再点单词重试');}finally{clearTimeout(timer);}
 }
