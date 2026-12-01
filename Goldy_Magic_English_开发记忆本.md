@@ -615,3 +615,7 @@
 - wm-quiz-review.js 只保留 record/take/clear 与 question(q,{index,total,onRight,onWrong}) 渲染器。
 - 第一课(无上一课)、第二课、拼读课：take() 的题 unshift 进本课 order，题号与总数一起算，答对移除、答错排到队尾。
 - 第四课起：reviewQueue 先出现在 task 内，题号从 1 开始，清空后再进本课题目。
+
+## 20261201-1930 配对每批强制含释义对
+- wm-match-engine.js：发牌前若同一关混有 meaning 与其它 pairType，则把词池按 10 个一批对半混排（5 释义 + 5 其它），保证每批 5 对里 2–3 对是纯中文释义对。
+- 实测第四课：每批 20 张卡里 10 张释义卡（5 对），棋盘稳定 17 释义 / 15 可数；第一、二、三、五关同时保持可配对数 14，无报错。

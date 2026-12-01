@@ -74,7 +74,19 @@ class MatchGame {
    completedAt: null
   };
 
-  const remaining = this.shuffled(words.filter(word => !done.includes(word)));
+  let remaining = this.shuffled(words.filter(word => !done.includes(word)));
+  // 20261201-1930 第四课这类同关混搭词性对与释义对时，保证每一批发牌都含中文释义对。
+  const typeOf = word => this.data.words[word]?.pairType || 'meaning';
+  if (remaining.some(word => typeOf(word) !== 'meaning') && remaining.some(word => typeOf(word) === 'meaning')) {
+   const meaningPool = remaining.filter(word => typeOf(word) === 'meaning');
+   const otherPool = remaining.filter(word => typeOf(word) !== 'meaning');
+   const mixed = [];
+   while (meaningPool.length || otherPool.length) {
+    for (let i = 0; i < batchSize / 2 && meaningPool.length; i++) mixed.push(meaningPool.shift());
+    for (let i = 0; i < batchSize / 2 && otherPool.length; i++) mixed.push(otherPool.shift());
+   }
+   remaining = mixed;
+  }
   const migratedReviews = this.s.reviewOut.filter(word => done.includes(word));
   this.s.reviewPending = this.s.reviewOut.filter(word => !done.includes(word));
   this.s.reviewQueue = migratedReviews;
