@@ -3625,3 +3625,40 @@
     if(w.pos==='v'&&w.zh&&w.zh.indexOf('动词：')===0)w.zh='实义动词：'+w.zh.slice(3);
   });
 })();
+
+
+/* 20261201 不可数名词补充：点名 of 前面的单位词（只补不删） */
+;(function(){
+  var W=window.WMVocabulary4;if(!W)return;
+  var CC=W.countCourse;if(!CC||!CC.uncountIntro)return;
+  var extra=[
+    '补一句：of 前面那个词就是「单位词」，它自己有中文意思——glass 是「杯」、bowl 是「碗」、piece 是「块、片」、bar 是「条」、bag 是「袋」、bit 是「一点」、drop 是「滴」、flake 是「片」、period 是「段」。',
+    '公式是「数词 + 单位词 + of + 不可数名词」。单位词自己是可数名词，所以能加 a、也能变复数：a glass of milk、two glasses of milk；a bowl of rice、three bowls of rice。后面那个不可数名词永远不变，不加 -s。',
+    '没有现成单位的时候，光说多少用 much / a lot of，那是数量，不是单位：a lot of rain 只说雨多，说「一滴雨」才用 a drop of rain。'
+  ];
+  for(var i=0;i<extra.length;i++) if(CC.uncountIntro.indexOf(extra[i])<0) CC.uncountIntro.push(extra[i]);
+  var UNIT={meat:['piece','块、片'],milk:['glass','杯'],rice:['bowl','碗'],salt:['bag','袋'],soup:['bowl','碗'],
+    corn:['bag','袋'],soap:['bar','条'],wood:['piece','块'],dust:['bit','一点'],coke:['bag','袋'],
+    rain:['drop','滴'],snow:['flake','片'],time:['period','段'],work:['piece','件、项'],
+    news:['piece','条'],hair:['bit','一点、一撮']};
+  var LEGACY={rain:1,snow:1,time:1,work:1};
+  function plural(n){return /(s|x|ch|sh)$/.test(n)?n+'es':n+'s';}
+  var seen=[];
+  var pool=[];
+  Object.keys(W.courses||{}).forEach(function(k){pool=pool.concat(W.courses[k].words||[]);});
+  pool=pool.concat(W.words||[]);
+  var tagged=new Set();
+  pool.forEach(function(w){
+    var unit=UNIT[w.en];
+    (w.uses||[]).forEach(function(u){
+      if(u.countKind!=='uncount'||!unit||tagged.has(u))return;
+      tagged.add(u);
+      if((u.note||'').indexOf('「单位词」')>=0||(u.note||'').indexOf(' 要说具体量')>=0)return;
+      var demo='a '+unit[0]+' of '+w.en;
+      var tail=' 要说具体量，用 '+demo+'：of 前面的 '+unit[0]+' 是「'+unit[1]+'」，它自己是可数名词，能加 a、也能变复数（two '+plural(unit[0])+' of '+w.en+'），'+w.en+' 本身不变、不加 -s。';
+      if(LEGACY[w.en])tail+=' 例句里的 a lot of 只表示多，那是数量，不是单位。';
+      u.note=(u.note||'')+tail;
+      u.countUnit=unit[0];u.countUnitZh=unit[1];
+    });
+  });
+})();
