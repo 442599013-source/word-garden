@@ -49,37 +49,12 @@ function entry(id){
 function tileText(t){return entry(t.word)[t.lang];}
 function tileCaption(t){
  const item=entry(t.word);
- if(t.lang!=='en'||!item.pairType)return '';
- if(item.pairType==='meaning')return '释义';
- if(item.pairType==='countability')return item.zh==='不可数'?'不可数性':'可数性';
- if(item.pairType==='article')return '冠词';
- if(item.pairType==='word-class')return '词类';
- return 'First sound';
-}
-// 英文卡第二行：释义卡放中文释义，可数性/冠词卡放自己的标签，一行只放一件事。
-function tileSecond(t){
- const item=entry(t.word);
- if(t.lang!=='en'||!item.pairType)return '';
- if(item.pairType==='meaning')return item.zh||'';
- if(item.pairType==='countability')return item.zh==='不可数'?'不可数性':'可数性';
- if(item.pairType==='article')return '冠词';
- if(item.pairType==='word-class')return '词类';
+ if(t.lang==='en'&&item.kind==='word'&&item.pairType)return item.pairType==='meaning'?'释义':item.pairType==='word-class'?'词类':'First sound';
  return '';
 }
 function tileLabel(t){
  const caption=tileCaption(t);
  return caption?tileText(t)+' · '+caption:tileText(t);
-}
-// 点卡朗读读整张卡：主词、标签、第二行的释义或词性，一次读完。
-function tileSpeak(t){
- const item=entry(t.word);
- if(t.lang==='en'){
-  const second=tileSecond(t);
-  if(second)return {text:tileText(t)+'，'+second,lang:'en-GB'};
-  return {text:tileText(t),lang:'en-GB',audioId:item.id};
- }
- const lang=(item.pairType==='classification'||item.kind==='sound-word')?'en-GB':'zh-CN';
- return {text:tileText(t),lang};
 }
 function motion(n,frames,options={}){if(!n)return Promise.resolve();if(reduced||!n.animate)return Promise.resolve();try{return n.animate(frames,{duration:450,easing:'cubic-bezier(.2,.7,.3,1)',...options}).finished.catch(()=>{});}catch{return Promise.resolve();}}
 function capture(){return new Map([...tileNodes].map(([id,n])=>[id,{x:parseFloat(n.style.left)||0,y:parseFloat(n.style.top)||0}]));}
@@ -87,41 +62,28 @@ function layout(){const w=board.clientWidth||stage.clientWidth*.86||335,h=board.
 let wordMeasureContext;
 function measureWord(text,font){if(wordMeasureContext===undefined){try{wordMeasureContext=document.createElement('canvas').getContext?.('2d')||null;}catch{wordMeasureContext=null;}}if(wordMeasureContext){wordMeasureContext.font='750 '+font+'px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';return wordMeasureContext.measureText(text).width;}return [...text].reduce((w,c)=>w+(/[\u3400-\u9fff]/.test(c)?1:/[il' .]/.test(c)?.32:/[mwMW]/.test(c)?.9:.65),0)*font;}
 function zhLines(text){
- if(!text)return null;
- // 中文释义超过三字：优先按顿号/逗号/分号断开，断不出就在字数中点均分，绝不交给浏览器断成 3+1。
- if(/^[\u4e00-\u9fa5、，,；;…]+$/.test(text)&&text.length>3){
-  const parts=text.split(/[、，,；;]/).map(s=>s.trim()).filter(Boolean);
-  if(parts.length>=2&&parts.length<=3)return parts;
-  if(/^[\u4e00-\u9fa5]+$/.test(text)&&text.length>3){const n=Math.ceil(text.length/2);return [text.slice(0,n),text.slice(n)];}
- }
- return null;
+ if(!text||text.indexOf('；')<0)return null;
+ const parts=text.split(/[；;]/).map(s=>s.trim()).filter(Boolean);
+ if(parts.length!==2)return null;
+ if(parts.some(s=>s.length>4))return null;
+ return parts;
 }
 function zhSoft(text){
  return text?text.replace(/；/g,'；\u200b').replace(/、/g,'、\u200b'):text;
 }
 function fitTile(node,t,cw,ch){
  const item=entry(t.word),title=tileText(t),caption=tileCaption(t),width=Math.max(1,cw-8);
- const minSize=5.2,initial=Math.min(20,cw*.25,ch*.47);
+ const minSize=6.5,initial=Math.min(20,cw*.25,ch*.47);
  const overflow=()=>node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1;
  const build=(size)=>{
   node.style.fontSize=size+'px';node.classList.remove('match-tile-stacked','match-tile-wrapped');
-  if(t.lang==='en'&&tileSecond(t)){
-   // 统一两行：第一行主词（释义卡带 · 释义），第二行只放中文释义或可数性/冠词标签。
-   const second=el('small','match-tile-caption');
-   const zh=item.pairType==='meaning'?zhLines(tileSecond(t)):null;
-   if(zh)zh.forEach((s,i)=>{if(i)second.append(el('br'));second.append(s);});
-   else second.textContent=item.pairType==='meaning'?zhSoft(tileSecond(t)):tileSecond(t);
+  if(t.lang==='en'&&item.context){
+   const label=el('small','match-tile-context');
+   const word=item.en,found=new RegExp('\\b'+word+'(?:ed)?\\b','i').exec(item.context);
+   if(found)label.append(item.context.slice(0,found.index),el('strong','',found[0]),item.context.slice(found.index+found[0].length));
+   else label.textContent=item.context;
    node.classList.add('match-tile-stacked');
-   const parts=[el('span','match-tile-main',title),second];
-   // 加法：原来卡面上的英文短语保留在第三行，不删。
-   if(item.pairType==='meaning'&&item.context){
-    const ctx=el('small','match-tile-context');
-    const word=item.en,found=new RegExp('\\b'+word+'(?:ed)?\\b','i').exec(item.context);
-    if(found)ctx.append(item.context.slice(0,found.index),el('strong','',found[0]),item.context.slice(found.index+found[0].length));
-    else ctx.textContent=item.context;
-    parts.push(ctx);
-   }
-   node.replaceChildren(...parts);
+   node.replaceChildren(el('span','match-tile-main',caption?title+' · '+caption:title),label);
    return;
   }
   if(t.lang==='zh'&&item.kind==='sound-spelling'){node.classList.add('match-tile-wrapped');node.textContent=title;return;}
@@ -302,7 +264,7 @@ async function collideCards(cards){
 async function scoreFlight(result,rects){const base=stageRect(),start={x:rects.reduce((n,r)=>n+r.left+r.width/2,0)/2-base.left,y:rects.reduce((n,r)=>n+r.top+r.height/2,0)/2-base.top},end=midpoint($('game-score').getBoundingClientRect(),base);const text='+'+score(result.base)+(result.bonus?'  +'+score(result.bonus):'');const cls='flying-score'+(result.firstTarget?' target':'')+(result.bonus===5?' bonus5':result.bonus===10?' bonus10':'');const n=el('div',cls,text);n.style.left=start.x+'px';n.style.top=start.y+'px';effects.append(n);await motion(n,[{transform:'translate(-50%,-50%) scale(.7)',opacity:0},{offset:.12,transform:'translate(-50%,-65%) scale(1.08)',opacity:1},{offset:.72,transform:'translate(-50%,-95%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${end.x-start.x}px),calc(-50% + ${end.y-start.y}px)) scale(.35)`,opacity:0}],{duration:1600});n.remove();}
 function particles(x,y,n=15){const colors=['#fff4a0','#f59fd5','#a6f4ff','#f0cdff'];for(let i=0;i<n;i++){const dot=el('i','spark');dot.style.left=x+'px';dot.style.top=y+'px';dot.style.setProperty('--spark',colors[i%colors.length]);effects.append(dot);const a=i/n*Math.PI*2,d=35+(i*17%70);motion(dot,[{transform:'scale(.4)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) rotate(${i*50}deg) scale(.5)`,opacity:0}],{duration:650+i%4*90}).then(()=>dot.remove());}}
 function cheer(result){if(!result.bonus)return;window.WMCompanions?.reward(result.rewardTier||0);effects.querySelector('.combo-cheer')?.remove();const large=result.bonus===10,count=game.s.combo,spoken=({3:'Three',5:'Five',10:'Ten'})[count]||String(count),english=large?spoken+' in a row! Amazing!':result.bonus===5?spoken+' in a row! Amazing!':'Wow! '+spoken.toLowerCase()+' in a row!',zh=large?'势不可挡！':result.bonus===5?'太厉害了！':'真棒！';const n=el('div','combo-cheer',english);n.append(el('small','',zh));effects.append(n);motion(n,[{transform:'scale(.55)',opacity:0},{offset:.2,transform:'scale(1.08)',opacity:1},{offset:.7,transform:'scale(1)',opacity:1},{transform:'translateY(-20px) scale(1.02)',opacity:0}],{duration:1650}).then(()=>n.remove());particles(stage.clientWidth*.5,stage.clientHeight*.32,large?28:result.bonus===5?20:9);if(large){for(const side of ['girl','boy']){const s=el('div','kid-cheer '+side,'★ ✦ ★');effects.append(s);motion(s,[{transform:'translateY(6px) scale(.6)',opacity:0},{offset:.3,transform:'translateY(-7px) scale(1.15)',opacity:1},{offset:.7,transform:'translateY(-2px) scale(1)',opacity:1},{transform:'translateY(-15px)',opacity:0}],{duration:1100}).then(()=>s.remove());}tone('win');}else tone('combo');celebrate(english,large,result.bonus);}
-async function tap(id){if(locked||dialogOpen||game.s.finished)return;const t=game.s.board.find(x=>x.id===id);if(!t)return;clearLesson3TileSpeech();clearHint();helpTitle();message(t.lang==='en'?tileText(t):'',t.lang==='zh'?tileText(t):'');const old=capture(),result=game.select(id);if(result.kind==='selected'){const item=entry(t.word);if(t.lang==='en'||item.kind!=='sound-spelling'){const sp=tileSpeak(t);say(sp.text,sp.lang,sp.audioId);}renderBoard();return;}save();if(result.kind==='wrong'){let favoritesFailed=false;try{WMStudyTools.matchFavorites(result.reviewWords.filter(word=>game.item(word).kind==='word').map(word=>({en:game.item(word).en,zh:game.item(word).match||entry(word).zh})),game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{favoritesFailed=true}locked=true;const refill=renderBoard(null,{newIds:result.newIds});renderNumbers();tone('wrong');announce('Try again · 配对错误，连消重新计算'+(favoritesFailed?' · Favorites not saved，收藏未保存，请重试':''));await Promise.all(result.ids.map(id=>motion(tileNodes.get(id),[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280})));await refill;locked=false;return;}
+async function tap(id){if(locked||dialogOpen||game.s.finished)return;const t=game.s.board.find(x=>x.id===id);if(!t)return;clearLesson3TileSpeech();clearHint();helpTitle();message(t.lang==='en'?tileText(t):'',t.lang==='zh'?tileText(t):'');const old=capture(),result=game.select(id);if(result.kind==='selected'){const item=entry(t.word);if(t.lang==='en'||item.kind!=='sound-spelling')say(tileText(t),t.lang==='en'||item.pairType==='classification'||item.kind==='sound-word'?'en-GB':'zh-CN',t.lang==='en'?item.id:undefined);renderBoard();return;}save();if(result.kind==='wrong'){let favoritesFailed=false;try{WMStudyTools.matchFavorites(result.reviewWords.filter(word=>game.item(word).kind==='word').map(word=>({en:game.item(word).en,zh:game.item(word).match||entry(word).zh})),game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{favoritesFailed=true}locked=true;const refill=renderBoard(null,{newIds:result.newIds});renderNumbers();tone('wrong');announce('Try again · 配对错误，连消重新计算'+(favoritesFailed?' · Favorites not saved，收藏未保存，请重试':''));await Promise.all(result.ids.map(id=>motion(tileNodes.get(id),[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280})));await refill;locked=false;return;}
 if(result.kind!=='match')return;const matched=game.item(result.word);if(matched?.kind==='word'&&matched.pairType==='meaning')window.WMLearningStats?.recordWord('match',matched.en);locked=true;const token=session;const rects=result.ids.map(id=>{const r=tileNodes.get(id).getBoundingClientRect(),t=result.previous.find(t=>t.id===id);return {left:r.left,top:r.top,width:r.width,height:r.height,lang:t.lang};});result.ids.forEach(id=>{const n=tileNodes.get(id);n.classList.remove('selected');if(result.firstTarget)n.style.opacity='.12';});tone('match');matchedWord(result);cheer(result);void pumpSpeech();void showcasePair(result.ids,rects,result.ids.map(id=>result.previous.find(x=>x.id===id)));const scoreAnimation=scoreFlight(result,rects);await wordFlight(result,rects);if(token!==session)return;save();renderTargets();await renderBoard(old,{newIds:result.newIds});await scoreAnimation;if(token!==session)return;renderNumbers();locked=false;announce('Matched · 配对成功'+' +'+score(result.base+result.bonus));if(result.finished)showFinish();else if(!game.availablePairs())await doNewBatch(true);}
 function closeDialog(){if(game.s.finished&&$('dialog').dataset.kind==='finish')return;$('dialog').hidden=true;dialogOpen=false;lastFocus?.focus?.({preventScroll:true});}
 function openDialog(title,kind){if(kind!=='finish')stopSpeech();lastFocus=document.activeElement;dialogOpen=true;$('dialog-title').textContent=title;$('dialog-content').replaceChildren();$('dialog').dataset.kind=kind;$('dialog').hidden=false;$('close-dialog').hidden=kind==='finish';$('close-dialog').focus?.({preventScroll:true});return $('dialog-content');}
