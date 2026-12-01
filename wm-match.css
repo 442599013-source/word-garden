@@ -68,12 +68,12 @@
 }
 .match-tile-caption{
   display:block;width:100%;
-  font-size:.72em;line-height:1.1;font-weight:800;
+  font-size:.72em;line-height:1;font-weight:800;margin:0;
   text-align:center;white-space:normal;overflow-wrap:anywhere;
 }
 .match-tile-main{
   display:block;max-width:100%;min-width:0;
-  line-height:1.06;white-space:normal;overflow-wrap:anywhere;word-break:normal;
+  line-height:1;white-space:normal;overflow-wrap:anywhere;word-break:normal;
 }
 .match-tile-context strong { text-decoration: underline; }
 
@@ -90,3 +90,5 @@
 
 /* V64.96: the lifted tiles keep their own styling once they settle in the showcase. */
 .pair-showcase .match-tile{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;flex:0 0 auto;margin:0!important;z-index:33;transform-origin:center center}
+
+.match-tile-stacked{padding:1px 2px;line-height:1!important}

@@ -60,7 +60,7 @@ function tileCaption(t){
 function tileSecond(t){
  const item=entry(t.word);
  if(t.lang!=='en'||!item.pairType)return '';
- if(item.pairType==='meaning')return game.level===4?(item.zh||''):'';
+ if(item.pairType==='meaning')return item.zh||'';
  if(item.pairType==='countability')return item.zh==='不可数'?'不可数性':'可数性';
  if(item.pairType==='article')return '冠词';
  if(item.pairType==='word-class')return '词类';
@@ -88,27 +88,29 @@ let wordMeasureContext;
 function measureWord(text,font){if(wordMeasureContext===undefined){try{wordMeasureContext=document.createElement('canvas').getContext?.('2d')||null;}catch{wordMeasureContext=null;}}if(wordMeasureContext){wordMeasureContext.font='750 '+font+'px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';return wordMeasureContext.measureText(text).width;}return [...text].reduce((w,c)=>w+(/[\u3400-\u9fff]/.test(c)?1:/[il' .]/.test(c)?.32:/[mwMW]/.test(c)?.9:.65),0)*font;}
 function zhLines(text){
  if(!text)return null;
- // 纯中文四字一律固定 2+2 两行，不再交给浏览器自动断成 3+1。
- if(/^[\u4e00-\u9fa5]{4}$/.test(text))return [text.slice(0,2),text.slice(2)];
- if(text.indexOf('；')<0)return null;
- const parts=text.split(/[；;]/).map(s=>s.trim()).filter(Boolean);
- if(parts.length!==2)return null;
- if(parts.some(s=>s.length>4))return null;
- return parts;
+ // 中文释义超过三字：优先按顿号/逗号/分号断开，断不出就在字数中点均分，绝不交给浏览器断成 3+1。
+ if(/^[\u4e00-\u9fa5、，,；;…]+$/.test(text)&&text.length>3){
+  const parts=text.split(/[、，,；;]/).map(s=>s.trim()).filter(Boolean);
+  if(parts.length>=2&&parts.length<=3)return parts;
+  if(/^[\u4e00-\u9fa5]+$/.test(text)&&text.length>3){const n=Math.ceil(text.length/2);return [text.slice(0,n),text.slice(n)];}
+ }
+ return null;
 }
 function zhSoft(text){
  return text?text.replace(/；/g,'；\u200b').replace(/、/g,'、\u200b'):text;
 }
 function fitTile(node,t,cw,ch){
  const item=entry(t.word),title=tileText(t),caption=tileCaption(t),width=Math.max(1,cw-8);
- const minSize=6.5,initial=Math.min(20,cw*.25,ch*.47);
+ const minSize=5.2,initial=Math.min(20,cw*.25,ch*.47);
  const overflow=()=>node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1;
  const build=(size)=>{
   node.style.fontSize=size+'px';node.classList.remove('match-tile-stacked','match-tile-wrapped');
   if(t.lang==='en'&&tileSecond(t)){
    // 统一两行：第一行主词（释义卡带 · 释义），第二行只放中文释义或可数性/冠词标签。
    const second=el('small','match-tile-caption');
-   second.textContent=item.pairType==='meaning'?zhSoft(tileSecond(t)):tileSecond(t);
+   const zh=item.pairType==='meaning'?zhLines(tileSecond(t)):null;
+   if(zh)zh.forEach((s,i)=>{if(i)second.append(el('br'));second.append(s);});
+   else second.textContent=item.pairType==='meaning'?zhSoft(tileSecond(t)):tileSecond(t);
    node.classList.add('match-tile-stacked');
    const parts=[el('span','match-tile-main',item.pairType==='meaning'?title+' · 释义':title),second];
    // 加法：原来卡面上的英文短语保留在第三行，不删。
