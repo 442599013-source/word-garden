@@ -66,6 +66,15 @@
   text-align: center;
   white-space: normal;
 }
+.match-tile-caption{
+  display:block;width:100%;
+  font-size:.72em;line-height:1.1;font-weight:800;
+  text-align:center;white-space:normal;overflow-wrap:anywhere;
+}
+.match-tile-main{
+  display:block;max-width:100%;min-width:0;
+  line-height:1.06;white-space:normal;overflow-wrap:anywhere;word-break:normal;
+}
 .match-tile-context strong { text-decoration: underline; }
 
 /* V64.95: matched pair showcase — no white panel behind it, lands on the scene. */
