@@ -1,8 +1,9 @@
-/* V20261201 课堂练习错题：答错排到队尾 + 带到下一课，直接混进同一份题目列表 */
+/* 课堂练习：保留当前题，当堂与跨课复习独立持久化。 */
 window.WMQuizReview=(function(){
   'use strict';
   const KEY='goldy-quiz-review';
-  const NEXT={'1':'2','2':'201','201':'3','3':'4','4':'5','5':'6'};
+  const NEXT={'1':'2','2':'201','201':'3','3':'4','4':'5','5':'6','6':'7','7':'8','8':'9','9':'10'};
+  const LOCAL='goldy-quiz-review-local-v1',HISTORY='goldy-quiz-review-history-v1';let serial=0;
   function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');return v&&typeof v==='object'?v:{}}catch{return {}}}
   function write(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}
   function nextKey(lesson){return NEXT[String(lesson)]||null}
@@ -15,7 +16,29 @@ window.WMQuizReview=(function(){
     if(!bucket.some(x=>x.id===item.id))bucket.push(item);
     write(v);
   }
-  function take(lesson){return (read()[String(lesson)]||[]).map(x=>({...x,__review:true}))}
+  function localRead(){try{return JSON.parse(localStorage.getItem(LOCAL)||'{}')||{}}catch{return {}}}
+  function localWrite(v){try{localStorage.setItem(LOCAL,JSON.stringify(v))}catch{}}
+  function base(item){return item.baseId||item.id}
+  function append(lesson,item,order,current=null){
+    const clean={...item,id:base(item),baseId:base(item)};delete clean.__review;delete clean.__local;delete clean.__done;
+    record(lesson,clean);
+    try{const history=JSON.parse(localStorage.getItem(HISTORY)||'{}');const h=history[String(lesson)]??={};const previous=h[clean.baseId];h[clean.baseId]={id:clean.baseId,attempts:(previous?.attempts||0)+1,lastWrongAt:new Date().toISOString(),firstWrongAt:previous?.firstWrongAt||new Date().toISOString()};localStorage.setItem(HISTORY,JSON.stringify(history));}catch{}
+    const v=localRead(),key=String(lesson),bucket=v[key]||(v[key]=[]);
+    let pending=bucket.find(q=>q.baseId===clean.baseId&&q.id!==current?.id);
+    if(!pending){pending={...clean,id:'local:'+clean.baseId+':'+Date.now().toString(36)+':'+(++serial),__review:true,__local:true};bucket.push(pending);localWrite(v);}
+    if(order&&!order.some(q=>q.id===pending.id))order.push({...pending});
+    return pending;
+  }
+  function take(lesson){return [...(read()[String(lesson)]||[]).map(x=>({...x,__review:true})),...(localRead()[String(lesson)]||[]).map(x=>({...x,__review:true,__local:true}))]}
+  function resolve(lesson,item){
+    if(item.__local){const v=localRead(),key=String(lesson);v[key]=(v[key]||[]).filter(q=>q.id!==item.id);localWrite(v);}
+    else clear(lesson,item.id);
+    item.__done=true;
+  }
+  function outstanding(lesson){return take(lesson).length}
+  function attach(lesson,order,item){
+    append(lesson,item,order,item.__review?item:null);
+  }
   function clear(lesson,id){
     const v=read();const k=String(lesson);if(!v[k])return;
     v[k]=v[k].filter(x=>x.id!==id);
@@ -32,12 +55,18 @@ window.WMQuizReview=(function(){
     const index=opts.index||0,total=opts.total||1;
     const head=el('div','','a1-block-heading');
     head.append(el('h2','课堂练习 · '+(index+1)+' / '+total));
+    if(q.audioId||q.audioText){
+      const speaker=btn('',()=>{
+        if(q.audioText){const id='review-audio-'+base(q);window.WMA1Audio.registerNarration(id,[{text:q.audioText,locale:'en-GB'}]);void window.WMA1Audio.play('section-'+id);}
+        else void window.WMA1Audio.play(q.audioId);
+      },'a1-speaker');window.WMStudyIcons?.set(speaker,'speaker','朗读题目');head.append(speaker);
+    }
     const feedback=el('p','','a1-ability-status');
     feedback.setAttribute('role','status');
     const box=el('div','','a1-ability-answer');
     const selected=new Set();
     const answers=new Set(q.answers||[]);
-    let submit=null,locked=false;
+    let submit=null,locked=!!q.__done;
     const judge=()=>{
       if(locked)return;
       locked=true;
@@ -45,17 +74,23 @@ window.WMQuizReview=(function(){
       if(picked.length===answers.size&&picked.every(v=>answers.has(v))){
         feedback.dataset.state='correct';
         feedback.textContent='✓ Correct!';
+        head.querySelector('h2').append(window.WMQuizNav.badge(true));
+        for(const b of box.querySelectorAll('button')){b.disabled=true;if(answers.has(b.textContent))b.dataset.answerResult='correct';}
+        if(submit)submit.disabled=true;
         void window.WMStudySound?.ding();
         opts.onRight?.(q);
         return;
       }
       feedback.dataset.state='wrong';
-      feedback.textContent='这道题在上一课答错过，再想一遍。';
+      feedback.textContent='再想一遍，试试其他答案。';
+      for(const b of box.querySelectorAll('button'))if(selected.has(b.textContent))b.dataset.answerResult=answers.has(b.textContent)?'correct':'wrong';
       opts.onWrong?.(q);
+      locked=false;selected.clear();for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed','false');if(submit)submit.disabled=true;
     };
     for(const choice of q.choices||[]){
       const b=btn(String(choice),()=>{
         if(locked)return;
+        for(const b of box.querySelectorAll('button'))delete b.dataset.answerResult;
         if(q.multi){
           if(selected.has(choice))selected.delete(choice);else selected.add(choice);
           b.setAttribute('aria-pressed',String(selected.has(choice)));
@@ -74,9 +109,11 @@ window.WMQuizReview=(function(){
       submit.disabled=true;
     }
     const parts=[head,el('p',q.prompt||''),...(q.extra?[el('p',String(q.extra))]:[])];
+    if(q.spelling&&window.WMA1Phonics){const spelling=el('p','','a1-word-touch');WMA1Phonics.appendSpelling(spelling,q.spelling.en,q.spelling.ranges);parts.push(spelling);}
     if(q.multi)parts.push(el('p','多选'));
+    if(q.__done){head.querySelector('h2').append(window.WMQuizNav.badge(true));feedback.textContent='✓ Correct!';feedback.dataset.state='correct';for(const b of box.querySelectorAll('button')){b.disabled=true;if(answers.has(b.textContent))b.dataset.answerResult='correct';}}
     parts.push(box,...(submit?[submit]:[]),feedback);
     return {children:parts,item:q};
   }
-  return {record,take,clear,count,nextKey,question};
+  return {record,take,clear,count,nextKey,question,append,resolve,attach,outstanding};
 })();

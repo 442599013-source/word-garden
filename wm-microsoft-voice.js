@@ -66,8 +66,8 @@ window.WMMicrosoftVoice=class{
  remember(key,blob){this.repeatAudio.delete(key);this.repeatAudio.set(key,blob);while(this.repeatAudio.size>16)this.repeatAudio.delete(this.repeatAudio.keys().next().value);}
  async fetchAudio(text,locale,signal){
   text=WMMicrosoftVoice.speechText(text);if(!text.trim())throw Error('No speakable text');
-  const {voice,key}=this.audioKey(text,locale),cached=this.repeatAudio.get(key);
-  if(cached)return cached;
+  const started=performance.now(),{voice,key}=this.audioKey(text,locale),cached=this.repeatAudio.get(key);
+  if(cached){window.WMVoiceTiming={local:'memory',localMs:performance.now()-started};return cached;}
   const boostedKey=key.replace('__microsoft_audio_v6432__','__microsoft_audio_louder_v6481__');
   const check=()=>{if(signal.aborted)throw new DOMException('Stopped','AbortError')};
   let cache,blob,boosted=false;
@@ -79,6 +79,7 @@ window.WMMicrosoftVoice=class{
    if(hit)blob=await deadline(hit.blob(),600,'Cache read timeout');
   }catch{}
   check();
+  window.WMVoiceTiming={local:blob?'browser-cache':'miss',localMs:performance.now()-started};
   if(!blob){
    // Retry one transient error; identical server key joins the existing synthesis job.
    for(let attempt=0;attempt<2;attempt++){
@@ -89,6 +90,7 @@ window.WMMicrosoftVoice=class{
      const result=await fetch('https://wordmatch-voice.442599013.workers.dev/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,locale,voice,lookupOnly:false}),signal:child.signal});
      if(!result.ok){const e=Error('云端读音暂不可用 HTTP '+result.status);e.status=result.status;throw e;}
      window.WMMicrosoftVoice.verifyVoice(result,voice);
+     window.WMVoiceTiming={...window.WMVoiceTiming,server:result.headers.get('Server-Timing'),shared:result.headers.get('X-Audio-Cache'),requestMs:performance.now()-started};
      blob=await result.blob();if(!blob.size||!blob.type.startsWith('audio/'))throw Error('音频数据无效');
      break;
     }catch(e){check();if(attempt||!(e.status===502||e.status===503||e.status===504||e.name==='TypeError'||e.name==='AbortError'))throw e;await new Promise(r=>setTimeout(r,350));}
@@ -103,7 +105,7 @@ window.WMMicrosoftVoice=class{
  async getAudio(text,locale,signal){
   text=WMMicrosoftVoice.speechText(text);if(!text.trim())throw Error('No speakable text');
   const {key}=this.audioKey(text,locale);if(signal.aborted)throw new DOMException('Stopped','AbortError');
-  const ready=this.repeatAudio.get(key);if(ready)return ready;
+  const ready=this.repeatAudio.get(key);if(ready){window.WMVoiceTiming={local:'memory',localMs:0};return ready;}
   let job=this.audioJobs.get(key);
   if(!job){
    const controller=new AbortController();
@@ -117,6 +119,7 @@ window.WMMicrosoftVoice=class{
  }
  cancelPageWarm(){this.pageWarm?.abort();this.pageWarm=null;for(const job of this.audioJobs.values())job.controller.abort();}
  warmPage(items){
+  if(window.WMVoiceInventory){window.WMVoiceInventory.prioritize(items);return;}
   if(this.pageWarm)return;
   const controller=new AbortController();this.pageWarm=controller;
   const seen=new Set(),queue=[];
@@ -153,6 +156,7 @@ window.WMMicrosoftVoice=class{
   try{return await promise}finally{if(token===this.token){WMMicrosoftVoice.foreground.delete(this);if(this.pendingPlayback?.promise===promise)this.pendingPlayback=null;}}
  }
  async startPlayback(text,locale,rate,onStart,token,signal,key){
+  const playbackRequestedAt=performance.now();
   const check=()=>{if(token!==this.token||signal.aborted)throw new DOMException('Stopped','AbortError')};
   const preparePlayback=window.WMSpeechInput?.preparePlayback;
   // Fetch the audio while the microphone is being released, rather than serially.
@@ -162,7 +166,7 @@ window.WMMicrosoftVoice=class{
   let blob;
   try{[blob]=await Promise.all([load,prepare]);}finally{if(next&&this.nextAudio===next){next.controller.abort();this.nextAudio=null;}}
   check();this.url=URL.createObjectURL(blob);
-  return this.playRecovering(this.url,rate,()=>{if(token===this.token)this.pendingPlayback=null;onStart();},token,Math.max(90000,text.length*1200/rate));
+  return this.playRecovering(this.url,rate,()=>{if(token===this.token)this.pendingPlayback=null;window.WMVoiceTiming={...window.WMVoiceTiming,playStartMs:performance.now()-playbackRequestedAt};onStart();},token,Math.max(90000,text.length*1200/rate));
  }
  async playFile(src,rate=1,onStart=()=>{}){
   this.stop();

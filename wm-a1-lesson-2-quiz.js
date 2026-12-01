@@ -51,7 +51,7 @@
   const passed=(record,q)=>record[q.id]===signature(q);
   function complete(){
     const record=read();
-    return questions.length>0&&questions.every(q=>passed(record,q));
+    return questions.length>0&&questions.every(q=>passed(record,q))&&!window.WMQuizReview?.outstanding('2');
   }
   function mount(root,{control,stop}){
     const node=(tag,text,cls)=>{
@@ -85,7 +85,7 @@
     actions.append(start,status);
     if(nextShortcut)actions.append(nextShortcut);
     root.append(actions,panel);
-    function remaining(){return order.filter(q=>q.__review||!passed(record,q))}
+    function remaining(){return order.filter(q=>(q.__review?!q.__done:!passed(record,q)))}
     function paint(){
       const left=remaining().length,done=!left;
       status.textContent=done?'✓ 已完成':left+' 题待答';
@@ -93,14 +93,14 @@
       if(nextShortcut)nextShortcut.hidden=!done||!panel.hidden;
     }
     function open(){
-      clearTimeout(timer);stop();panel.hidden=false;draw();
+      clearTimeout(timer);stop();panel.hidden=false;cursor=Math.max(0,order.findIndex(q=>q.__review?!q.__done:!passed(record,q)));draw();
       panel.scrollIntoView({block:'start'});
     }
     let cursor=0;
-    const order=[...(window.WMQuizReview?.take('2')||[]),...questions.slice()];
+    const order=[...questions.slice(),...(window.WMQuizReview?.take('2')||[])];
     function draw(){
-      paint();
-      if(!order.some(item=>item.__review) && order.every(item=>passed(record,item))){
+      clearTimeout(timer);paint();
+      if(!remaining().length&&cursor<0){
         panel.replaceChildren(node('h2','课堂练习 · 已完成'),
           node('p','✓ 已完成','a1-assessment-complete'),retry,
           window.WMQuizNav.row(order.length-1,order.length,delta=>{
@@ -108,12 +108,12 @@
           }));
         return;
       }
-      if(cursor>=order.length)cursor=0;
+      if(cursor<0||cursor>=order.length)cursor=0;
       const question=order[cursor];
       if(question.__review){
         const block=window.WMQuizReview.question(question,{index:cursor,total:order.length,
-          onRight:item=>{window.WMQuizReview.clear('2',item.id);order.splice(order.indexOf(item),1);if(cursor>=order.length)cursor=0;paint();timer=setTimeout(draw,850);},
-          onWrong:item=>{const swap=cursor;timer=setTimeout(()=>{order.push(order.splice(swap,1)[0]);if(cursor>=order.length)cursor=0;draw();},900);}
+          onRight:item=>{window.WMQuizReview.resolve('2',item);timer=setTimeout(()=>{const left=remaining();const next=left.find(q=>order.indexOf(q)>cursor)||left[0];cursor=next?order.indexOf(next):-1;draw();},850);},
+          onWrong:item=>{window.WMQuizReview.attach('2',order,item);}
         });
         panel.replaceChildren(...block.children,
           window.WMQuizNav.row(cursor,order.length,delta=>{cursor=Math.max(0,Math.min(order.length-1,cursor+delta));draw();}));
@@ -137,21 +137,15 @@
         for (const value of selected) options.get(value).dataset.answerResult = question.answers.includes(value) ? 'correct' : 'wrong';
         if(selected.size!==question.answers.length||question.answers.some(answer=>!selected.has(answer))){
           feedback.dataset.state='wrong';feedback.textContent='再听一遍，试试看。';
-          window.WMQuizReview?.record('2',{
-            id:'l2:'+question.id,
+          window.WMQuizReview?.append('2',{
+            id:'l2:'+question.id,audioId:question.audio,
             prompt:question.prompt,
             choices:question.choices,
             answers:question.answers,
             multi:multi
-          });
-          for(const el of options.values()){el.disabled=true;}
-          submit.disabled=true;
-          const swap=cursor;
-          timer=setTimeout(()=>{
-            order.push(order.splice(swap,1)[0]);
-            if(cursor>=order.length)cursor=0;
-            draw();
-          },900);
+          },order);
+          panel.querySelector('.a1-quiz-nav')?.replaceWith(window.WMQuizNav.row(cursor,order.length,delta=>{cursor=Math.max(0,Math.min(order.length-1,cursor+delta));draw();}));
+          selected.clear();for(const el of options.values())el.setAttribute('aria-pressed','false');submit.disabled=true;paint();
           return;
         }
         locked=true;stop();
@@ -165,8 +159,8 @@
         void window.WMStudySound?.ding();
         paint();
         timer=setTimeout(()=>{
-          const left=remaining();
-          cursor=left.length?order.indexOf(left[0]):cursor;
+          const left=remaining();const next=left.find(q=>order.indexOf(q)>cursor)||left[0];
+          cursor=next?order.indexOf(next):-1;
           draw();
         },850);
       }

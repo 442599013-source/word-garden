@@ -117,6 +117,7 @@
   window.addEventListener('pagehide',()=>{stop();reader.cancelPageWarm?.();});
   function registerNarration(id, parts) {
     lessonNarration.set(id, parts.flatMap(part=>typeof part==='string' ? narration(part) : part.locale ? [part] : [task(part.id)]));
+    window.WMVoiceInventory?.prioritize(lessonNarration.get(id));
   }
   function prewarmPage(){
     const entries=[...lessonNarration.entries()];
@@ -124,7 +125,7 @@
     entries.sort((a,b)=>priority(a[0])-priority(b[0]));
     reader.warmPage?.(entries.flatMap(([,parts])=>parts));
   }
-  window.WMA1Audio = {prewarmPage,play:(...ids) => playAt(1,...ids),playAt,playSections:(...ids)=>playQueue(1,true,...ids),stop,registerNarration};
+  window.WMA1Audio = {resources:()=>[...sections.values()].flatMap(s=>s.lines.flatMap(narration)).concat([...lessonNarration.values()].flat(),[...items.keys()].map(task)).filter(p=>p?.text),prewarmPage,play:(...ids) => playAt(1,...ids),playAt,playSections:(...ids)=>playQueue(1,true,...ids),stop,registerNarration};
 })();
 
 

@@ -15,7 +15,7 @@
     catch{return {}}
   }
   const key=q=>JSON.stringify([q.item.en,q.item.ranges,q.row.ipa]);
-  const complete=()=>{const saved=read();return questions.every(q=>saved[q.row.id]===key(q))};
+  const complete=()=>{const saved=read();return questions.every(q=>saved[q.row.id]===key(q))&&!window.WMQuizReview?.outstanding('201')};
   function node(tag,text,cls){
     const el=document.createElement(tag);
     if(text)el.textContent=text;
@@ -141,7 +141,7 @@
     task.id='a1-assessment';task.hidden=true;
     const status=node('span','','a1-assessment-status');
     status.setAttribute('role','status');
-    const remaining=()=>order.filter(q=>q.__review||saved[q.row.id]!==key(q));
+    const remaining=()=>order.filter(q=>q.__review?!q.__done:saved[q.row.id]!==key(q));
     const practice=button('课堂练习',open);
     const retry=button('重新练习',()=>{
       saved={};persist();open();
@@ -158,24 +158,24 @@
       status.classList.toggle('a1-assessment-complete',!count);
     }
     function open(){
-      task.hidden=false;draw();
+      task.hidden=false;cursor=Math.max(0,order.findIndex(q=>q.__review?!q.__done:saved[q.row.id]!==key(q)));draw();
       task.scrollIntoView({block:'start'});
     }
     let cursor=0;
-    const order=[...(window.WMQuizReview?.take('201')||[]),...questions.slice()];
+    const order=[...questions.slice(),...(window.WMQuizReview?.take('201')||[])];
     function draw(){
       clearTimeout(timer);play(null,[]);
       refresh();
-      if(!order.some(item=>item.__review) && order.every(item=>saved[item.row.id]===key(item))){
+      if(!remaining().length&&cursor<0){
         task.replaceChildren(node('h2','✓ 已完成','a1-assessment-complete'),retry);
         return;
       }
-      if(cursor>=order.length)cursor=0;
+      if(cursor<0||cursor>=order.length)cursor=0;
       const q=order[cursor];
       if(q.__review){
         const block=window.WMQuizReview.question(q,{index:cursor,total:order.length,
-          onRight:item=>{window.WMQuizReview.clear('201',item.id);order.splice(order.indexOf(item),1);if(cursor>=order.length)cursor=0;timer=setTimeout(draw,850);},
-          onWrong:item=>{const swap=cursor;timer=setTimeout(()=>{order.push(order.splice(swap,1)[0]);if(cursor>=order.length)cursor=0;draw();},900);}
+          onRight:item=>{window.WMQuizReview.resolve('201',item);timer=setTimeout(()=>{const left=remaining();const next=left.find(q=>order.indexOf(q)>cursor)||left[0];cursor=next?order.indexOf(next):-1;draw();},850);},
+          onWrong:item=>{window.WMQuizReview.attach('201',order,item);}
         });
         task.replaceChildren(...block.children,
           window.WMQuizNav.row(cursor,order.length,delta=>{cursor=Math.max(0,Math.min(order.length-1,cursor+delta));draw();}));
@@ -202,20 +202,13 @@
           if(option.id!==q.row.id){
             feedback.dataset.state='wrong';
             feedback.textContent='再听整词和选项，比较高亮部分的音。';
-            window.WMQuizReview?.record('201',{
-              id:'phon:'+q.row.id,
+            window.WMQuizReview?.append('201',{
+              id:'phon:'+q.row.id,audioText:q.item.en,spelling:{en:q.item.en,ranges:q.item.ranges},
               prompt:'“'+q.item.en+'”里彩色字母对应哪个音素？',
               choices:q.choices.map(item=>item.ipa),
               answers:[q.choices.find(item=>item.id===q.row.id).ipa],
               multi:false
-            });
-            locked=true;
-            const swap=cursor;
-            timer=setTimeout(()=>{
-              order.push(order.splice(swap,1)[0]);
-              if(cursor>=order.length)cursor=0;
-              draw();
-            },700);
+            },order);refresh();
             return;
           }
           locked=true;play(null,[]);
@@ -224,8 +217,8 @@
           void window.WMStudySound?.ding();
           saved[q.row.id]=key(q);persist();refresh();
           timer=setTimeout(()=>{
-            const list=remaining();
-            cursor=list.length?order.indexOf(list[0]):cursor;
+            const list=remaining();const next=list.find(q=>order.indexOf(q)>cursor)||list[0];
+            cursor=next?order.indexOf(next):-1;
             draw();
           },850);
         });

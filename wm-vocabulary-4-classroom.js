@@ -121,7 +121,7 @@
   function pending(record){
     return questions.filter(q=>record[q.id]!==q.signature);
   }
-  const complete=()=>!pending(read()).length;
+  const complete=()=>!pending(read()).length&&!window.WMQuizReview?.outstanding(String(number));
 
   function node(tag,text,cls){
     const el=document.createElement(tag);
@@ -590,7 +590,7 @@
     }
 
     let record=read(),timer,cursor=-1;
-    const nav=number===3&&window.WMLesson3Final?()=>window.WMLesson3Final.navigation(questions,record):null;
+    const nav=()=>({first:()=>order.findIndex(q=>!done(q)),nextPending:i=>{for(let n=1;n<=order.length;n++){const p=(i+n)%order.length;if(!done(order[p]))return p;}return -1;},done,step:(i,d)=>Math.max(0,Math.min(order.length-1,i+d))});
     const status=node('span','','a1-assessment-status');
     status.setAttribute('role','status');
     const actions=node('div','','a1-assessment-actions');
@@ -599,13 +599,14 @@
     const match=node('a','魔法配对','a1-button');match.href='word-match.html?level='+number+'&from=journey';
     actions.append(start,status);
     root.append(actions,task,match);
-    let reviewQueue=[...(window.WMQuizReview?.take(String(number))||[])];
+    const order=[...questions,...window.WMQuizReview.take(String(number))];
+    const done=q=>q.__review?!!q.__done:record[q.id]===q.signature;
 
     function save(){
       try { localStorage.setItem(key,JSON.stringify({...read(),...record}));return true; }
       catch { return false; }
     }
-    function refresh(left=pending(record).length){
+    function refresh(left=order.filter(q=>!done(q)).length){
       status.textContent=left?left+' 题待答':'✓ 已完成';
       status.classList.toggle('a1-assessment-complete',!left);
     }
@@ -617,25 +618,22 @@
     }
     function draw(){
       clearTimeout(timer);stop();
-      const left=pending(record);
-      refresh(left.length+reviewQueue.length);
-      if(reviewQueue.length){
-        const item=reviewQueue[0];
-        const block=window.WMQuizReview.question(item,{index:0,total:left.length+reviewQueue.length,
-          onRight:q=>{window.WMQuizReview.clear(String(number),q.id);reviewQueue.shift();refresh(pending(record).length+reviewQueue.length);timer=setTimeout(draw,850);},
-          onWrong:q=>{reviewQueue.push(reviewQueue.shift());timer=setTimeout(draw,900);}
-        });
-        task.replaceChildren(...block.children);
-        return;
-      }
-      if(!left.length&&(!nav||cursor<0)){
+      const left=order.filter(q=>!done(q));
+      refresh(left.length);
+      if(cursor<0&&left.length)cursor=nav().first();
+      if(cursor<0){
         task.replaceChildren(node('h2','✓ 已完成','a1-assessment-complete'),
-          button('重新练习',()=>{for(const q of questions)record[q.id]=null;save();if(nav)cursor=nav().first();draw();}));
-        if(nav)task.append(navigationRow(questions.length));
-        return;
+          button('重新练习',()=>{for(const q of questions)record[q.id]=null;save();cursor=nav().first();draw();}));
+        task.append(navigationRow(order.length));return;
       }
-      if(nav&&cursor<0)cursor=nav().first();
-      const current=nav?questions[cursor]:left[0];
+      const current=order[cursor];
+      if(current.__review){
+        const block=window.WMQuizReview.question(current,{index:cursor,total:order.length,
+          onRight:q=>{window.WMQuizReview.resolve(String(number),q);refresh();timer=setTimeout(()=>{cursor=nav().nextPending(cursor);draw();},850);},
+          onWrong:q=>{window.WMQuizReview.attach(String(number),order,q);refresh();}
+        });
+        task.replaceChildren(...block.children,navigationRow(cursor));return;
+      }
       const {id,mode,word,use,signature}=current;
       const answered=!!nav&&nav().done(current);
       const correct=mode==='class'?(number===3&&use.part==='v'?'动词':use.label):use.zh;
@@ -644,10 +642,11 @@
       const related=word.uses.filter(candidate=>candidate!==use).map(candidate=>mode==='class'?candidate.label:candidate.zh);
       const offset=(startAt*41)%words.length;
       const meaningChoices=Array.from({length:14},(_,index)=>words[(offset+index)%words.length].main);
-      const other=mode==='focus'?left[0].alternatives:mode==='class'?allLabels.slice(startAt%9).concat(allLabels.slice(0,startAt%9)):meaningChoices;
+      const other=mode==='focus'?current.alternatives:mode==='class'?allLabels.slice(startAt%9).concat(allLabels.slice(0,startAt%9)):meaningChoices;
       const reviewed=number===3&&window.WMLesson3Final;
       const choices=reviewed?reviewed.choices(word,use,mode,classes):number===3&&mode==='meaning'?lesson3Distractors(word,use):[...new Set([...related,...other])].filter(label=>label!==correct).slice(0,3);
       if(!reviewed)choices.splice(startAt%4,0,correct);
+      const prompt=number===3&&mode==='meaning'&&use.quizPrompt?use.quizPrompt:mode==='focus'?(number===5?'选择适合填空的词。':number===4?'判断这个名词是可数还是不可数。':'高亮动词在这句里起什么作用？'):mode==='class'?'高亮词在这句里属于哪个词类？':'高亮词在这句里是什么意思？';
       const optionBox=node('div','','a1-ability-answer');
       const feedback=node('p','','a1-ability-status');
       feedback.setAttribute('role','status');
@@ -660,17 +659,14 @@
         feedback.dataset.state=ok?'correct':'wrong';
         if(!ok){
           feedback.textContent='再看看高亮词和句子里的其他词。';
-          window.WMQuizReview?.record(String(number),{
+          window.WMQuizReview?.append(String(number),{
             id:'4ch:'+number+':'+id+':'+mode,
-            prompt:'「'+word.en+'」在句子里是什么用法？',
+            prompt,audioText:use.sentence,
             extra:use.sentence,
             choices:[...choices],
             answers:[correct],
             multi:false
-          });
-          const at=questions.indexOf(current);
-          if(at>=0)questions.push(questions.splice(at,1)[0]);
-          if(nav){cursor=Math.min(cursor,questions.length-1);timer=setTimeout(draw,800);}
+          },order);refresh();task.querySelector('.a1-quiz-nav')?.replaceWith(navigationRow(cursor));
           return;
         }
         locked=true;stop();
@@ -678,7 +674,7 @@
         record[id]=signature;
         feedback.textContent=save()?'✓ Correct!':'✓ Correct! · 未能保存进度';
         void window.WMStudySound?.ding();
-        refresh(left.length-1);
+        refresh();
         if(nav){
           task.firstElementChild?.setAttribute('data-answered','true');
           task.querySelector('[data-assessment-check]')?.removeAttribute('hidden');
@@ -691,8 +687,8 @@
         feedback.dataset.state='correct';feedback.textContent='✓ Correct!';
       }
       optionBox.append(...options);
-      const title='课堂练习 · '+(startAt+1)+' / '+questions.length;
-      const prompt=number===3&&mode==='meaning'&&use.quizPrompt?use.quizPrompt:mode==='focus'?(number===5?'选择适合填空的词。':number===4?'判断这个名词是可数还是不可数。':'高亮动词在这句里起什么作用？'):mode==='class'?'高亮词在这句里属于哪个词类？':'高亮词在这句里是什么意思？';
+      const title='课堂练习 · '+(startAt+1)+' / '+order.length;
+
       task.replaceChildren(heading(title,'4ch1-question-'+id,[en(use.sentence)]),
         node('p',prompt),highlight(node('p','','a1-vocabulary-example'),use.sentence,word.en),optionBox,feedback);
       if(nav){
@@ -706,13 +702,13 @@
       }
     }
     function navigationRow(index){
-      const row=node('div','','a1-assessment-actions');
+      const row=node('div','','a1-assessment-actions a1-quiz-nav');
       row.style.display='flex';row.style.justifyContent='space-between';row.style.gap='12px';
       const move=delta=>{clearTimeout(timer);cursor=nav().step(index,delta);draw();};
       const prev=button('◀',()=>move(-1),'a1-button');
       const next=button('▶',()=>move(1),'a1-button');
       prev.setAttribute('aria-label','上一题');next.setAttribute('aria-label','下一题');
-      prev.disabled=index<=0;next.disabled=index>=questions.length-1;
+      prev.disabled=index<=0;next.disabled=index>=order.length-1;
       for(const control of [prev,next]){
         control.style.minWidth='44px';
         control.style.minHeight='44px';

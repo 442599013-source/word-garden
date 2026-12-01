@@ -249,7 +249,7 @@ function syncProgressActions() {
  progressReveal.setAttribute('aria-expanded',String(revealed));
  WMStudyIcons.set(progressReveal,'eye',(revealed?'Hide ':'Show ')+label);
 }
-function draw(){const settle=window.WMViewportStability?.begin()||(()=>{});try{drawContent()}finally{syncProgressActions();settle()}}
+function draw(){const x=item();if(x)window.WMVoiceInventory?.prioritize([{text:x.en,locale:'en-GB'},{text:x.zh,locale:'zh-CN'}],true);const settle=window.WMViewportStability?.begin()||(()=>{});try{drawContent()}finally{syncProgressActions();settle()}}
 function mountEntry(){
  if(!entryUI)entryUI=new WMPracticeUI.Entry($('entry'),{
   clear:$('clear'),onManual:()=>{audioEpoch++;voice.stop();if(mic.state!=='idle')void mic.cancel()},

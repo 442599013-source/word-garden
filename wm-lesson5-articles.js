@@ -2,7 +2,7 @@
  * Each card has its own three explanations, four comparisons, formula and rule.
  * Shared vocabulary, Magic Match and ability data are never mutated. */
 (()=>{'use strict';
-const VERSION='20261201-2256';
+const VERSION='20261202-0251';
 const cards=Object.create(null);
 const p=(word,group,meaning,sentence,translation,focus,reasons,comparisons,formula,rule,cue,displayFocus)=>{
  if(cards[word])throw Error('Duplicate lesson 5 word: '+word);
@@ -464,7 +464,7 @@ function buildQuestions(source){
 function complete(){
  const source=course();if(!source)return false;
  const record=readRecord();
- return buildQuestions(source).every(q=>isDone(q,record))&&!(window.WMQuizReview?.count?.('5')||0);
+ return buildQuestions(source).every(q=>isDone(q,record))&&!(window.WMQuizReview?.outstanding?.('5')||0);
 }
 
 // The existing classroom stylesheet and navigation controls are reused. New styles are scoped to this lesson.
@@ -502,6 +502,7 @@ function example(c){
 function questionExample(q){
  const e=node('p','','a1-vocabulary-example');
  const s=q.sentence||'';
+ if(q.original?.spelling&&window.WMA1Phonics){WMA1Phonics.appendSpelling(e,q.original.spelling.en,q.original.spelling.ranges);return e;}
  let start=q.mode==='meaning'?s.toLowerCase().indexOf(q.word.toLowerCase()):s.indexOf('___');
  let length=q.mode==='meaning'?q.word.length:3;
  if(start<0){e.textContent=s;return e;}
@@ -607,12 +608,14 @@ function mount(root){
  }
  root.append(node('p',courseInfo.code,'a1-kicker'),node('h1',courseInfo.titleZh),audioStatus);
  block(INTRO);block(OVERVIEW);BLOCKS.forEach(block);block(SUMMARY);
+ window.WMVoiceInventory?.prioritize(voiceResources());
 
  // Existing classroom practice key, unchanged meaning signatures, shared review mechanism,
  // and existing WMQuizNav controls. No other course is modified.
  const own=buildQuestions(source);
- const reviews=(window.WMQuizReview?.take('5')||[]).map(r=>({id:'lesson5-review:'+r.id,mode:'review',word:'',prompt:r.prompt||'',sentence:r.extra||'',choices:[...r.choices],answers:[...r.answers],multi:!!r.multi,original:r}));
- let questions=[...reviews,...own],record=readRecord(),cursor=-1,timer=null;
+ const asReview=r=>({id:r.id,mode:'review',word:'',prompt:r.prompt||'',sentence:r.extra||'',choices:[...r.choices],answers:[...r.answers],multi:!!r.multi,original:r});
+ const reviews=window.WMQuizReview.take('5').map(asReview);
+ let questions=[...own,...reviews],record=readRecord(),cursor=-1,timer=null;
  const reviewDone=new Set();
  const done=q=>q.mode==='review'?reviewDone.has(q.id):isDone(q,record);
  const pending=()=>questions.filter(q=>!done(q)).length;
@@ -633,7 +636,7 @@ function mount(root){
     // Use a fifth-lesson-only overlay for legacy meaning IDs shared with lesson 10.
     // Preserve historical values and every unrelated lesson's progress even during replay.
     const reset=Object.fromEntries(own.map(q=>[progressKey(q),null]));Object.assign(record,reset);saveRecord(reset);
-    questions=[...reviews.filter(q=>!reviewDone.has(q.id)),...own];cursor=first();draw();
+    questions=[...own,...window.WMQuizReview.take('5').map(asReview)];cursor=first();draw();
    }));
    if(questions.length)task.append(nav(questions.length));return;
   }
@@ -654,12 +657,13 @@ function mount(root){
    if(submit)submit.disabled=true;
    if(!ok){
     feedback.dataset.state='wrong';feedback.textContent=q.mode==='article'?'再根据句意、可数性和首音判断。':'再看看高亮词和句子里的其他词。';
-    if(q.mode!=='review')window.WMQuizReview?.record('5',{id:'4ch:5:'+q.id+':'+q.mode,prompt:q.prompt,extra:q.sentence,choices:[...q.choices],answers:[...answers],multi:false});
-    const at=questions.indexOf(q);questions.push(questions.splice(at,1)[0]);
-    cursor=Math.min(at,questions.length-1);timer=setTimeout(draw,800);return;
+    const item=q.mode==='review'?q.original:{id:'4ch:5:'+q.id+':'+q.mode,prompt:q.prompt,extra:q.sentence,audioText:q.sentence,choices:[...q.choices],answers:[...answers],multi:false};
+    const pending=window.WMQuizReview.append('5',item,null,q.mode==='review'?item:null);
+    if(!questions.some(v=>v.id===pending.id))questions.push(asReview(pending));
+    locked=false;selected.clear();opts.forEach(b=>{b.disabled=false;b.setAttribute('aria-pressed','false');});refresh();return;
    }
    stop();correctlyAnswered=true;markAnswers();let saved=true;
-   if(q.mode==='review'){reviewDone.add(q.id);window.WMQuizReview?.clear('5',q.original.id);}
+   if(q.mode==='review'){reviewDone.add(q.id);window.WMQuizReview.resolve('5',q.original);}
    else{const k=progressKey(q);record[k]=q.signature;saved=saveRecord({[k]:q.signature});}
    feedback.dataset.state='correct';feedback.textContent=saved?'✓ Correct!':'✓ Correct! · 未能保存进度';
    h2.querySelector('.a1-quiz-check')?.replaceWith(window.WMQuizNav.badge(true));
@@ -681,9 +685,9 @@ function mount(root){
    const canFill=q.mode==='article'||(q.mode==='review'&&/^(?:[a-z]+(?:[ -][a-z]+)*|不加冠词|零冠词|∅|Ø)$/iu.test(answer));
    return correctlyAnswered&&canFill?voice.filledText(raw,answer):voice.speechText(raw);
   };
-  const quizSpeech=()=>[{id:'question-'+q.id,parts:[{text:title,locale:'zh-CN'},{text:q.prompt,locale:localeFor(q.prompt)},...(spokenSentence()?[{text:spokenSentence(),locale:localeFor(spokenSentence())}]:[]),...(q.multi?[{text:'多选',locale:'zh-CN'}]:[]),...q.choices.map(text=>({text,locale:localeFor(text)}))]}];
+  const quizSpeech=()=>[{id:'question-'+q.id,parts:[{text:title,locale:'zh-CN'},{text:q.prompt,locale:localeFor(q.prompt)},...(spokenSentence()?[{text:spokenSentence(),locale:localeFor(spokenSentence())}]:[]),...(q.original?.audioId?[{id:q.original.audioId}]:q.original?.audioText&&!spokenSentence()?[{text:q.original.audioText,locale:'en-GB'}]:[]),...(q.multi?[{text:'多选',locale:'zh-CN'}]:[]),...q.choices.map(text=>({text,locale:localeFor(text)}))]}];
   head.append(speaker('朗读题目',quizSpeech));
-  task.replaceChildren(head,prompt,...(q.sentence?[sentence]:[]),...(q.multi?[node('p','多选')]:[]),box,...(submit?[submit]:[]),feedback,nav(cursor));
+  task.replaceChildren(head,prompt,...(q.sentence||q.original?.spelling?[sentence]:[]),...(q.multi?[node('p','多选')]:[]),box,...(submit?[submit]:[]),feedback,nav(cursor));
   if(!pending())task.append(button('返回完成页',()=>{cursor=-1;draw();}));
  }
  refresh();
@@ -692,7 +696,15 @@ function mount(root){
  window.addEventListener('pageshow',ev=>{if(ev.persisted&&!task.hidden){record=readRecord();draw();}});
 }
 
-const api=Object.freeze({version:VERSION,cards,sections:[INTRO,OVERVIEW,...BLOCKS,SUMMARY],validate,buildQuestions,articleQuestion,progressKey,isDone,mount,complete});
+function voiceResources(){
+ const en=text=>({text,locale:'en-GB'}),zh=text=>({text,locale:'zh-CN'});
+ const rows=[INTRO,OVERVIEW,...BLOCKS,SUMMARY].flatMap(b=>[zh(b.title),...b.lines.map(zh)]);
+ for(const c of Object.values(cards)){
+  rows.push(en(c.word),zh(c.meaning),en(c.sentence),zh(c.translation),zh(questionHeading(c)),...c.reasons.map((r,i)=>zh(['① ','② ','③ '][i]+r)),zh('不同搭配对照'),zh('搭配'),zh('含义与用法'),...c.comparisons.flatMap(([p,m])=>[en(p),zh(m)]),zh('语法结构'),...c.formula.map(([term])=>en(term)),...c.formula.map(([,label])=>zh(label)),zh('语法规律'),zh(c.rule));
+ }
+ return rows;
+}
+const api=Object.freeze({version:VERSION,voiceResources,cards,sections:[INTRO,OVERVIEW,...BLOCKS,SUMMARY],validate,buildQuestions,articleQuestion,progressKey,isDone,mount,complete});
 window.WMLesson5Articles=api;
 // Loaded AFTER wm-vocabulary-4-classroom.js and BEFORE wm-a1-classroom.js.
 // Replace only the fifth classroom entry; every other original entry is left untouched.

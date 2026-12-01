@@ -20,7 +20,9 @@ const params=new URLSearchParams(location.search),requested=Number(params.get('l
  if(store.level===3)store.level=201;else if(store.level===4)store.level=3;
  store.v6493=true;
 }
-const nextLevel=n=>DATA.levels.find(p=>p.level>n)?.level;
+const lessonOrder=DATA.levels.map(p=>p.level).sort((a,b)=>((a===201?2.5:a)-(b===201?2.5:b)));
+const nextLevel=n=>lessonOrder[lessonOrder.indexOf(n)+1];
+const previousLevel=n=>lessonOrder[lessonOrder.indexOf(n)-1];
 const validLevel=n=>DATA.levels.some(p=>p.level===n),explicitLevel=params.get('from')==='journey'||params.get('choose')==='1';let initial=explicitLevel&&validLevel(requested)?requested:validLevel(store.level)?store.level:validLevel(requested)?requested:1;if(!explicitLevel)while(nextLevel(initial)&&store.rounds[initial]?.finished)initial=nextLevel(initial);
 let accountedScore=0;let game,locked=false,session=0,lastFocus=null,dialogOpen=false;const tileNodes=new Map();const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;const score=v=>(v/10).toFixed(1);
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
@@ -28,17 +30,44 @@ function btn(text,action,cls=''){const b=el('button',cls,text);b.type='button';b
 function announce(text){$('match-status').textContent=text;}
 store.completedRounds ??= {};
 store.replaying ??= {};
+// Persist next-class reviews as soon as a wrong pair (or existing hint review) happens.
+store.crossReviews??={};store.crossReviewMigrated??=false;
+function scheduleCross(level,word,item){
+ const target=nextLevel(level);if(!target||!item)return;
+ const id=item.reviewOrigin||word.replace(/^(review:)+/,'');
+ const bucket=store.crossReviews[target]??={};
+ // Keep the exact source card definition, not a later lesson's recycled word ID.
+ bucket[id]={...item};
+}
+if(!store.crossReviewMigrated){
+ for(const level of lessonOrder){
+  const prior=store.rounds[level]||store.completedRounds[level],legacy=store.completedReviews?.[level];
+  const target=nextLevel(level);
+  if(!target||store.completed[target]||store.rounds[target]?.finished)continue;
+  for(const word of new Set([...(legacy?.words||[]),...(prior?.reviewOut||[])])){
+   const source=prior?.reviewItems?.[word]||legacy?.items?.[word]||DATA.levels.find(p=>p.level===level)?.wordOverrides?.[word]||DATA.words[word];
+   if(source)scheduleCross(level,word,{...source,zh:prior?.meanings?.[word]||legacy?.meanings?.[word]||source.zh});
+  }
+ }
+ store.crossReviewMigrated=true;
+}
 function completedReview(level){
- const saved=store.completedReviews?.[level];
- const previous=store.rounds[level];
- return saved||(previous?.finished?{words:previous.reviewOut||[],meanings:previous.meanings||{}}:null);
+ const bucket=store.crossReviews[level]||{};
+ return {words:Object.keys(bucket),items:bucket,meanings:Object.fromEntries(Object.entries(bucket).map(([key,item])=>[key,item.zh]))};
+}
+function clearCross(result){
+ if(result.kind!=='match')return;
+ const bucket=store.crossReviews[game.level];if(!bucket)return;
+ for(const card of result.previous.filter(t=>result.ids.includes(t.id))){
+  const id=game.item(card.word)?.reviewOrigin||card.word.replace(/^(review:)+/,'');if(bucket[id]&&game.s.incomingReviews?.includes(card.word))delete bucket[id];
+ }
 }
 function save(){store.total+=game.s.score-accountedScore;accountedScore=game.s.score;store.rounds[game.level]=game.snapshot();store.level=game.level;try{localStorage.setItem(window.WMJourneySelectionKey||'wm-journey-selection-v21',String(game.level))}catch{}store.bestCombo=Math.max(store.bestCombo,game.s.bestCombo);if(game.s.finished){
  store.completed[game.level]=true;
  store.completedRounds[game.level]=game.snapshot();
  delete store.replaying[game.level];
  store.completedReviews??={};
- if(game.s.completedAt||!store.completedReviews[game.level])store.completedReviews[game.level]={words:game.s.reviewOut,meanings:game.s.meanings};
+ if(game.s.completedAt||!store.completedReviews[game.level])store.completedReviews[game.level]={words:game.s.reviewOut,meanings:game.s.meanings,items:game.s.reviewItems};
 }try{localStorage.setItem(KEY,JSON.stringify(store));window.WMMatchResults?.publish(game.s);}catch{announce('Progress could not be saved · 进度暂时无法保存');}}
 const PALETTES=[['#22c8f7','#087bd5','#fff','#326291'],['#ffd943','#dc9713','#653405','#fff3b3'],['#f466bf','#b72c86','#fff','#88396f'],['#b57af0','#7842bb','#fff','#6f3ca4'],['#94e840','#50a520','#3b255b','#dbffab']];
 function palette(t){const n=Number(t.id.split('-').pop());return PALETTES[(n*7+game.level)%PALETTES.length];}
@@ -68,7 +97,7 @@ let wordMeasureContext;
 function measureWord(text,font){if(wordMeasureContext===undefined){try{wordMeasureContext=document.createElement('canvas').getContext?.('2d')||null;}catch{wordMeasureContext=null;}}if(wordMeasureContext){wordMeasureContext.font='750 '+font+'px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';return wordMeasureContext.measureText(text).width;}return [...text].reduce((w,c)=>w+(/[\u3400-\u9fff]/.test(c)?1:/[il' .]/.test(c)?.32:/[mwMW]/.test(c)?.9:.65),0)*font;}
 function zhLines(text){
  if(/^\p{Script=Han}{4}$/u.test(text)){
-  const chars=[...text];return [chars.slice(0,2).join(''),chars.slice(2).join('')];
+  const units=window.WMSemanticLayout?.units(text)||[text];return units.length===2&&units.every(x=>x.length===2)?units:null;
  }
  if(!text||text.indexOf('；')<0)return null;
  const parts=text.split(/[；;]/).map(s=>s.trim()).filter(Boolean);
@@ -109,11 +138,16 @@ function fitTile(node,t,cw,ch){
   if(t.lang==='zh'&&/^\p{Script=Han}{1,4}$/u.test(title)){
    node.classList.remove('match-tile-wrapped');
    node.classList.add('match-tile-stacked','match-tile-fixed-zh');
-   node.replaceChildren(...(parts||[title]).map(line=>el('span','match-zh-fixed',line)));
+   node.replaceChildren(...(parts||[title]).map(line=>el('span','match-zh-fixed wm-semantic-unit',line)));
    return;
   }
-  node.textContent=parts?parts.join('\n'):zhSoft(tileLabel(t));
-  node.style.whiteSpace=parts?'pre-line':'';
+  if(t.lang==='zh'){
+   const units=parts||window.WMSemanticLayout?.units(title)||[title];
+   const label=el('span','match-semantic');
+   units.forEach((line,i)=>{if(i)label.append(document.createElement(parts?'br':'wbr'));label.append(el('span','wm-semantic-unit',line));});
+   node.replaceChildren(label);
+  }else node.textContent=tileLabel(t);
+  node.style.whiteSpace='normal';
  };
  let size=initial;
  build(size);
@@ -132,7 +166,7 @@ function fitTile(node,t,cw,ch){
 }
 
 function layoutTargets(){const host=$('targets'),width=host.clientWidth||stage.clientWidth*.75||292;host.querySelectorAll('.target-row').forEach(row=>{const cells=[...row.children],gap=3,tick=Math.max(5.5,(stage.clientWidth||390)*.018),fixed=cells.length*(tick+3)+gap*(cells.length-1),available=Math.max(1,width-fixed-8),max=Math.min(12,Math.max(9,(stage.clientWidth||390)*.03)),sizes=cells.map(n=>measureWord(n.querySelector('.target-label').textContent,max)),sum=sizes.reduce((a,b)=>a+b,0),scale=Math.min(1,available/Math.max(1,sum)),font=max*scale*.96;row.style.gap=gap+'px';cells.forEach((cell,i)=>{cell.style.flex='0 0 '+(tick+3+(available*(sizes[i]/Math.max(1,sum))))+'px';cell.style.fontSize=font+'px';const mark=cell.querySelector('.tick');mark.style.width=tick+'px';mark.style.height=tick+'px';mark.style.fontSize=Math.max(5,tick*.85)+'px';});});}
-function renderBoard(old=null,{initial=false,newIds=[]}={}){const m=layout(),live=new Set(game.s.board.map(t=>t.id)),animations=[];for(const [id,n]of tileNodes)if(!live.has(id)){n.remove();tileNodes.delete(id);}game.s.board.forEach((t,i)=>{let n=tileNodes.get(t.id);if(!n){n=btn(tileText(t),()=>tap(t.id),'match-tile');n.dataset.tileId=t.id;n.dataset.word=t.word;n.dataset.lang=t.lang;tileNodes.set(t.id,n);board.append(n);}const p=palette(t);['--tile','--shade','--ink','--text-shadow'].forEach((k,j)=>n.style.setProperty(k,p[j]));const position=Number.isInteger(t.slot)?t.slot:i,x=position%4*(m.cw+m.gap),y=Math.floor(position/4)*(m.ch+m.gap);n.style.left=x+'px';n.style.top=y+'px';n.style.width=m.cw+'px';n.style.height=m.ch+'px';n.classList.toggle('selected',game.selected===t.id);n.setAttribute('aria-pressed',String(game.selected===t.id));n.setAttribute('aria-label',tileLabel(t)+(t.lang==='en'&&entry(t.word).context?' · '+entry(t.word).context:'')+(t.lang==='en'?' · English':entry(t.word).pairType==='meaning'?' · 中文':''));fitTile(n,t,m.cw,m.ch);
+function renderBoard(old=null,{initial=false,newIds=[]}={}){window.WMVoiceInventory?.prioritize(game.s.board.flatMap(t=>tileSpeech(t).map(p=>({text:p.text,locale:p.lang}))),true);const m=layout(),live=new Set(game.s.board.map(t=>t.id)),animations=[];for(const [id,n]of tileNodes)if(!live.has(id)){n.remove();tileNodes.delete(id);}game.s.board.forEach((t,i)=>{let n=tileNodes.get(t.id);if(!n){n=btn(tileText(t),()=>tap(t.id),'match-tile');n.dataset.tileId=t.id;n.dataset.word=t.word;n.dataset.lang=t.lang;tileNodes.set(t.id,n);board.append(n);}const p=palette(t);['--tile','--shade','--ink','--text-shadow'].forEach((k,j)=>n.style.setProperty(k,p[j]));const position=Number.isInteger(t.slot)?t.slot:i,x=position%4*(m.cw+m.gap),y=Math.floor(position/4)*(m.ch+m.gap);n.style.left=x+'px';n.style.top=y+'px';n.style.width=m.cw+'px';n.style.height=m.ch+'px';n.classList.toggle('selected',game.selected===t.id);n.setAttribute('aria-pressed',String(game.selected===t.id));n.setAttribute('aria-label',tileLabel(t)+(t.lang==='en'&&entry(t.word).context?' · '+entry(t.word).context:'')+(t.lang==='en'?' · English':entry(t.word).pairType==='meaning'?' · 中文':''));fitTile(n,t,m.cw,m.ch);
  if(initial||newIds.includes(t.id)){const dropOrder=initial?i:newIds.indexOf(t.id),tilt=(i%2?1:-1)*(7+(i*3)%8);animations.push(motion(n,[{transform:`translate(${(i%3-1)*12}px,${-y-m.ch-35-(i%5)*10}px) rotate(${tilt}deg)`,opacity:0},{offset:.78,transform:'translate(0,3px) rotate(-1deg)',opacity:1},{offset:.9,transform:'translate(0,-3px) rotate(.4deg)'},{transform:'translate(0,0) rotate(0)'}],{duration:480+(i%4)*45,delay:dropOrder*90,fill:'backwards'}));}
  else if(old?.has(t.id)){const prev=old.get(t.id);if(prev.x!==x||prev.y!==y)animations.push(motion(n,[{transform:`translate(${prev.x-x}px,${prev.y-y}px) rotate(-1deg)`},{offset:.82,transform:'translate(0,3px)'},{transform:'translate(0,0)'}],{duration:420+Math.min(180,Math.abs(prev.y-y))}));}
  });return Promise.all(animations);}
@@ -209,7 +243,7 @@ function clearHint(){board.querySelectorAll('.hinted').forEach(n=>n.classList.re
 let audioContext=null;function tone(kind){if(!store.effects)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext??=new C();audioContext.resume?.().catch?.(()=>{});const notes=kind==='win'?[523,659,784,1047]:kind==='wrong'?[190,155]:kind==='combo'?[659,784,1047]:[660,880];notes.forEach((hz,i)=>{const o=audioContext.createOscillator(),gain=audioContext.createGain(),at=audioContext.currentTime+i*.075;o.type='sine';o.frequency.value=hz;gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.035,at+.01);gain.gain.exponentialRampToValueAtTime(.0001,at+.14);o.connect(gain);gain.connect(audioContext.destination);o.start(at);o.stop(at+.16);});}catch{}}
 // V37: confirmed English word -> uploaded clip -> original cheer -> applause.
 const speechDeadline=(promise,ms)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Audio effect timeout')),ms)})]).finally(()=>clearTimeout(timer));};
-let speechQueue=[],speaking=false,speechEpoch=0,activeSpeechKind=null,onlineVoice=null,effectSource=null;
+let speechQueue=[],speakingEpoch=null,speechEpoch=0,activeSpeechKind=null,onlineVoice=null,effectSource=null;
 try{if(window.WMMicrosoftVoice)onlineVoice=new WMMicrosoftVoice($('match-audio'));}catch{}
 const cueFiles={excellent:'wm-cheer-excellent.mp3',amazing:'wm-cheer-amazing.mp3',unbelievable:'wm-cheer-unbelievable.mp3',applause:'wm-match-kids-applause.mp3'},cueBuffers=new Map(),cueBytes=new Map();
 for(const [name,file]of Object.entries(cueFiles))cueBytes.set(name,typeof fetch==='function'?fetch(file+'?v=36').then(r=>{if(!r.ok)throw Error('sound');return r.arrayBuffer();}).catch(()=>null):Promise.resolve(null));
@@ -232,52 +266,35 @@ async function playLine(item,epoch){
  catch(e){if(epoch===speechEpoch&&['word','tile'].includes(item.kind)&&e?.name!=='AbortError')announce('Microsoft voice unavailable; tap the word to retry · 微软配音暂不可用，请再点单词重试');}
 }
 async function pumpSpeech(){
- if(speaking)return;speaking=true;const epoch=speechEpoch;
- try{while(speechQueue.length&&epoch===speechEpoch){const item=speechQueue.shift();activeSpeechKind=item.kind;if(item.kind==='recording'||item.kind==='applause')await playEffect(item.name,epoch);else await playLine(item,epoch);}}
- finally{activeSpeechKind=null;speaking=false;if(speechQueue.length)void pumpSpeech();}
+ const epoch=speechEpoch;if(speakingEpoch===epoch)return;speakingEpoch=epoch;
+ try{while(speechQueue.length&&epoch===speechEpoch){const item=speechQueue.shift();activeSpeechKind=item.kind;if(item.kind==='recording'||item.kind==='applause')await playEffect(item.name,epoch);else {try{await speechDeadline(playLine(item,epoch),45000);}catch{if(epoch===speechEpoch){window.WMA1Audio?.stop();onlineVoice?.stop();}}}}}
+ finally{if(speakingEpoch===epoch){activeSpeechKind=null;speakingEpoch=null;if(speechQueue.length)void pumpSpeech();}}
 }
-// All card speech is built from the visible title, label and context.
-// New clicks enqueue complete cards; do not discard the previous card's remaining lines.
+// A new click replaces stale card speech; complete articles are spoken once.
 function tileSpeech(t){
- const item=entry(t.word),title=tileText(t),caption=tileCaption(t),parts=[];
- function add(text,lang,audioId){
-  const raw=String(text??'').replace(/\u200b/g,''),clean=WMMicrosoftVoice.speechText(raw);
-  if(clean.trim())parts.push({text:clean,lang,kind:'tile',...(audioId&&raw===clean?{audioId}:{})});
- }
- const isHan=text=>/\p{Script=Han}/u.test(text);
- const isolated=t.lang==='en'&&['sound','letter','sound-word','sound-spelling'].includes(item.kind);
- // Retain registered recordings for isolated letters and phonemes; use exact visible text elsewhere.
- add(title,t.lang==='en'||!isHan(title)?'en-GB':'zh-CN',isolated?item.id:undefined);
- if(caption)add(caption,isHan(caption)?'zh-CN':'en-GB');
- if(t.lang==='en'&&item.context)add(item.context,isHan(item.context)?'zh-CN':'en-GB');
- return parts;
+ const item=entry(t.word);
+ const title=WMMicrosoftVoice.speechText(tileText(t)).replace(/（[^）]*）|\([^)]*\)/gu,'').trim();
+ if(!title)return [];
+ const isolated=t.lang==='en'&&['sound','letter'].includes(item.kind);
+ return [{text:title,lang:/\p{Script=Han}/u.test(title)?'zh-CN':'en-GB',kind:'tile',...(isolated?{audioId:item.id}:{})}];
 }
 function enqueueTileParts(parts){
  if(!store.pronunciation)return;
+ stopSpeech();
  speechQueue.push(...parts);void pumpSpeech();
 }
 function sayTile(t){enqueueTileParts(tileSpeech(t));}
 function matchedSpeech(result,clicked){
  const pair=result.previous.filter(item=>result.ids.includes(item.id));
  const en=pair.find(item=>item.lang==='en'),zh=pair.find(item=>item.lang==='zh');
- const matched=entry(result.word);
- // The actual accepted article card supplies the answer; never read visual underscores.
  if(en&&zh&&entry(en.word).pairType==='article'){
   const text=WMMicrosoftVoice.filledText(tileText(en),tileText(zh));
   return text?[{text,lang:'en-GB',kind:'word'}]:[];
  }
- const parts=clicked?tileSpeech(clicked):[];
- function add(text,lang,audioId){
-  const clean=WMMicrosoftVoice.speechText(text);
-  if(!clean.trim()||parts.some(p=>p.lang===lang&&p.text===clean))return;
-  parts.push({text:clean,lang,kind:'word',...(audioId&&clean===text?{audioId}:{})});
- }
- add(en?tileText(en):matched.en,'en-GB',en?entry(en.word).id:matched.id);
- if(matched.kind==='sound-word'&&zh)add(tileText(zh),'en-GB');
- return parts;
+ return clicked?tileSpeech(clicked):[];
 }
 function matchedWord(result,clicked){
- if(store.pronunciation)speechQueue.push(...matchedSpeech(result,clicked));
+ if(store.pronunciation)enqueueTileParts(matchedSpeech(result,clicked));
 }
 function celebrate(text,large,bonus){
  // Keep every confirmed word and its celebration together; never interrupt speech.
@@ -306,7 +323,7 @@ async function collideCards(cards){
 async function scoreFlight(result,rects){const base=stageRect(),start={x:rects.reduce((n,r)=>n+r.left+r.width/2,0)/2-base.left,y:rects.reduce((n,r)=>n+r.top+r.height/2,0)/2-base.top},end=midpoint($('game-score').getBoundingClientRect(),base);const text='+'+score(result.base)+(result.bonus?'  +'+score(result.bonus):'');const cls='flying-score'+(result.firstTarget?' target':'')+(result.bonus===5?' bonus5':result.bonus===10?' bonus10':'');const n=el('div',cls,text);n.style.left=start.x+'px';n.style.top=start.y+'px';effects.append(n);await motion(n,[{transform:'translate(-50%,-50%) scale(.7)',opacity:0},{offset:.12,transform:'translate(-50%,-65%) scale(1.08)',opacity:1},{offset:.72,transform:'translate(-50%,-95%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${end.x-start.x}px),calc(-50% + ${end.y-start.y}px)) scale(.35)`,opacity:0}],{duration:1600});n.remove();}
 function particles(x,y,n=15){const colors=['#fff4a0','#f59fd5','#a6f4ff','#f0cdff'];for(let i=0;i<n;i++){const dot=el('i','spark');dot.style.left=x+'px';dot.style.top=y+'px';dot.style.setProperty('--spark',colors[i%colors.length]);effects.append(dot);const a=i/n*Math.PI*2,d=35+(i*17%70);motion(dot,[{transform:'scale(.4)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) rotate(${i*50}deg) scale(.5)`,opacity:0}],{duration:650+i%4*90}).then(()=>dot.remove());}}
 function cheer(result){if(!result.bonus)return;window.WMCompanions?.reward(result.rewardTier||0);effects.querySelector('.combo-cheer')?.remove();const large=result.bonus===10,count=game.s.combo,spoken=({3:'Three',5:'Five',10:'Ten'})[count]||String(count),english=large?spoken+' in a row! Amazing!':result.bonus===5?spoken+' in a row! Amazing!':'Wow! '+spoken.toLowerCase()+' in a row!',zh=large?'势不可挡！':result.bonus===5?'太厉害了！':'真棒！';const n=el('div','combo-cheer',english);n.append(el('small','',zh));effects.append(n);motion(n,[{transform:'scale(.55)',opacity:0},{offset:.2,transform:'scale(1.08)',opacity:1},{offset:.7,transform:'scale(1)',opacity:1},{transform:'translateY(-20px) scale(1.02)',opacity:0}],{duration:1650}).then(()=>n.remove());particles(stage.clientWidth*.5,stage.clientHeight*.32,large?28:result.bonus===5?20:9);if(large){for(const side of ['girl','boy']){const s=el('div','kid-cheer '+side,'★ ✦ ★');effects.append(s);motion(s,[{transform:'translateY(6px) scale(.6)',opacity:0},{offset:.3,transform:'translateY(-7px) scale(1.15)',opacity:1},{offset:.7,transform:'translateY(-2px) scale(1)',opacity:1},{transform:'translateY(-15px)',opacity:0}],{duration:1100}).then(()=>s.remove());}tone('win');}else tone('combo');celebrate(english,large,result.bonus);}
-async function tap(id){const t=game.s.board.find(x=>x.id===id);if(!t||dialogOpen||game.s.finished)return;if(locked){sayTile(t);return;}clearHint();helpTitle();message(t.lang==='en'?tileText(t):'',t.lang==='zh'?tileText(t):'');const old=capture(),result=game.select(id);if(result.kind!=='match')sayTile(t);if(result.kind==='selected'){renderBoard();return;}save();if(result.kind==='wrong'){let favoritesFailed=false;try{WMStudyTools.matchFavorites(result.reviewWords.filter(word=>game.item(word).kind==='word').map(word=>({en:game.item(word).en,zh:game.item(word).match||entry(word).zh})),game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{favoritesFailed=true}locked=true;const refill=renderBoard(null,{newIds:result.newIds});renderNumbers();tone('wrong');announce('Try again · 配对错误，连消重新计算'+(favoritesFailed?' · Favorites not saved，收藏未保存，请重试':''));await Promise.all(result.ids.map(id=>motion(tileNodes.get(id),[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280})));await refill;locked=false;return;}
+async function tap(id){const t=game.s.board.find(x=>x.id===id);if(!t||dialogOpen||game.s.finished)return;if(locked){sayTile(t);return;}clearHint();helpTitle();message(t.lang==='en'?tileText(t):'',t.lang==='zh'?tileText(t):'');const old=capture(),result=game.select(id);if(result.kind!=='match')sayTile(t);if(result.kind==='selected'){renderBoard();return;}if(result.kind==='wrong')for(const word of result.reviewWords)scheduleCross(game.level,word,game.s.reviewItems[word]);else clearCross(result);save();if(result.kind==='wrong'){let favoritesFailed=false;try{WMStudyTools.matchFavorites(result.reviewWords.filter(word=>game.item(word).kind==='word').map(word=>({en:game.item(word).en,zh:game.item(word).match||entry(word).zh})),game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{favoritesFailed=true}locked=true;const refill=renderBoard(null,{newIds:result.newIds});renderNumbers();tone('wrong');announce('Try again · 配对错误，连消重新计算'+(favoritesFailed?' · Favorites not saved，收藏未保存，请重试':''));await Promise.all(result.ids.map(id=>motion(tileNodes.get(id),[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280})));await refill;locked=false;return;}
 if(result.kind!=='match')return;const matched=game.item(result.word);if(matched?.kind==='word'&&matched.pairType==='meaning')window.WMLearningStats?.recordWord('match',matched.en);locked=true;const token=session;const rects=result.ids.map(id=>{const r=tileNodes.get(id).getBoundingClientRect(),t=result.previous.find(t=>t.id===id);return {left:r.left,top:r.top,width:r.width,height:r.height,lang:t.lang};});result.ids.forEach(id=>{const n=tileNodes.get(id);n.classList.remove('selected');if(result.firstTarget)n.style.opacity='.12';});tone('match');matchedWord(result,t);cheer(result);void pumpSpeech();void showcasePair(result.ids,rects,result.ids.map(id=>result.previous.find(x=>x.id===id)));const scoreAnimation=scoreFlight(result,rects);await wordFlight(result,rects);if(token!==session)return;save();renderTargets();await renderBoard(old,{newIds:result.newIds});await scoreAnimation;if(token!==session)return;renderNumbers();locked=false;announce('Matched · 配对成功'+' +'+score(result.base+result.bonus));if(result.finished)showFinish();else if(!game.availablePairs())await doNewBatch(true);}
 function closeDialog(){if(game.s.finished&&$('dialog').dataset.kind==='finish')return;$('dialog').hidden=true;dialogOpen=false;lastFocus?.focus?.({preventScroll:true});}
 function openDialog(title,kind){if(kind!=='finish')stopSpeech();lastFocus=document.activeElement;dialogOpen=true;$('dialog-title').textContent=title;$('dialog-content').replaceChildren();$('dialog').dataset.kind=kind;$('dialog').hidden=false;$('close-dialog').hidden=kind==='finish';$('close-dialog').focus?.({preventScroll:true});return $('dialog-content');}
@@ -323,11 +340,12 @@ function load(level,restart=false){
  session++;stopSpeech();stopApplause();if(game)save();
  const previousRound=store.rounds[level];
  const savedComplete=store.completedRounds[level]||(previousRound?.finished?previousRound:null);
- const revisited=!restart&&!store.replaying[level]&&(!!savedComplete||store.completed[level]===true);
- const prior=restart?null:revisited?savedComplete:previousRound;
- const review=completedReview(level-1);
- game=new Engine(DATA,{level,snapshot:prior,seed:Date.now()+level*421,reviews:review?.words,reviewMeanings:review?.meanings});
- if(restart)store.replaying[level]=true;
+ const hasNewReview=Object.keys(store.crossReviews[level]||{}).length>0;
+ const revisited=!restart&&!hasNewReview&&!store.replaying[level]&&(!!savedComplete||store.completed[level]===true);
+ const prior=restart||(hasNewReview&&previousRound?.finished)?null:revisited?savedComplete:previousRound;
+ const review=completedReview(level);
+ game=new Engine(DATA,{level,snapshot:prior,seed:Date.now()+level*421,reviews:review?.words,reviewMeanings:review?.meanings,reviewItems:review?.items});
+ if(restart||(hasNewReview&&previousRound?.finished))store.replaying[level]=true;
  if(revisited&&!game.s.finished){
   // A previous build could overwrite the round after saving the completion flag.
   Object.assign(game.s,{board:[],queue:[],reviewQueue:[],reviewPending:[],done:game.s.levelWords.slice(),
@@ -356,10 +374,10 @@ function load(level,restart=false){
  });
  window.dispatchEvent(new CustomEvent('wm-match-round-start'));
 }
-$('hint').onclick=async()=>{if(locked||dialogOpen||game.s.finished)return;clearHint();const pair=game.useHint();if(!pair.length){await doNewBatch(true);return;}save();renderNumbers();hintCostEffect();for(const id of pair)tileNodes.get(id)?.classList.add('hinted');
+$('hint').onclick=async()=>{if(locked||dialogOpen||game.s.finished)return;clearHint();const pair=game.useHint();if(!pair.length){await doNewBatch(true);return;}const hintedWord=game.s.board.find(t=>pair.includes(t.id)&&t.lang==='en');if(hintedWord)scheduleCross(game.level,hintedWord.word,game.s.reviewItems[hintedWord.word]);save();renderNumbers();hintCostEffect();for(const id of pair)tileNodes.get(id)?.classList.add('hinted');
  const selected=pair.map(id=>game.s.board.find(t=>t.id===id)).filter(Boolean);
  const english=selected.find(t=>t.lang==='en'),chinese=selected.find(t=>t.lang==='zh');
- if(english&&chinese&&store.pronunciation){sayTile(english);sayTile(chinese);}
+ if(english&&chinese&&store.pronunciation){enqueueTileParts([...tileSpeech(english),...tileSpeech(chinese)]);}
  announce('The highlighted blocks form a pair · 发光的两个词块可以配对');};async function doNewBatch(automatic=false){
  if(locked||dialogOpen||game.s.finished)return;
  if(!automatic&&!game.s.queue.length){

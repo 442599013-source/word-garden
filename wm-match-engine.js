@@ -23,7 +23,7 @@ function migrateWordIds(snapshot, replacements) {
 }
 
 class MatchGame {
- constructor(data, {level = 1, seed = Date.now(), snapshot = null, reviews = [], reviewMeanings = {}} = {}) {
+ constructor(data, {level = 1, seed = Date.now(), snapshot = null, reviews = [], reviewMeanings = {}, reviewItems = {}} = {}) {
   this.data = data;
   this.level = data.levels.find(p=>p.level===Number(level))?.level||1;
   this.plan = data.levels.find(p=>p.level===this.level);
@@ -32,9 +32,21 @@ class MatchGame {
 
   const replacements = data.replacedWordIds || {};
   snapshot = migrateWordIds(snapshot, replacements);
-  const incoming = [...new Set(reviews.map(id => replacements[id] || id))].filter(word => data.words[word]);
-  const words = [...new Set([...(this.plan.sourceWordIds || []), ...incoming])].filter(word => data.words[word]);
-  const meanings = {...reviewMeanings, ...this.plan.meanings};
+  const incomingItems={};
+  const incoming = [...new Set(reviews.map(id => replacements[id] || id))].flatMap(word=>{
+   const source=reviewItems[word]||data.words[word];if(!source)return [];
+   const own=this.plan.wordOverrides?.[word]||data.words[word];
+   if(snapshot?.incomingReviews?.includes(word)&&snapshot.levelWords?.includes(word)&&!snapshot.done?.includes(word)){incomingItems[word]={...source};return [word];}
+   if(this.plan.sourceWordIds.includes(word)&&JSON.stringify(source)===JSON.stringify(own)&&!snapshot?.done?.includes(word))return [word];
+   const origin=source.reviewOrigin||word.replace(/^(review:)+/,'');
+   const retained=Object.keys(snapshot?.incomingItems||{}).find(id=>snapshot.incomingItems[id]?.reviewOrigin===origin&&snapshot.levelWords?.includes(id)&&!snapshot.done?.includes(id));
+   let id=retained||'review:'+origin;if(snapshot?.done?.includes(id))id+=':again:'+(snapshot.serial||0);
+   incomingItems[id]={...source,reviewOrigin:origin};return [id];
+  });
+  this.incomingItems={...snapshot?.incomingItems,...incomingItems};
+  const oldIncoming=(snapshot?.incomingReviews||[]).filter(word=>snapshot?.levelWords?.includes(word)&&(data.words[word]||this.incomingItems[word]));
+  const words = [...new Set([...(this.plan.sourceWordIds || []), ...incoming,...oldIncoming])].filter(word => data.words[word]||this.incomingItems[word]);
+  const meanings = {...reviewMeanings, ...this.plan.meanings};for(const [id,item] of Object.entries(incomingItems))meanings[id]=item.zh;
   const sameRound = snapshot?.schema === 6427 && snapshot.courseId === data.courseId &&
    snapshot.level === this.level && Array.isArray(snapshot.levelWords) && Array.isArray(snapshot.done) &&
    Number.isSafeInteger(snapshot.score) && Number.isSafeInteger(snapshot.rng) && Number.isSafeInteger(snapshot.serial);
@@ -43,9 +55,13 @@ class MatchGame {
    return;
   }
   if (sameRound && snapshot.batchFormat === batchFormat && Array.isArray(snapshot.queue) &&
-      words.length === snapshot.levelWords.length && words.every(word => snapshot.levelWords.includes(word))) {
+      snapshot.levelWords.every(word => words.includes(word)||this.incomingItems[word])) {
    this.s = JSON.parse(JSON.stringify(snapshot));
    this.s.meanings = {...meanings, ...this.s.meanings, ...this.plan.meanings};
+   this.s.incomingItems=this.incomingItems;
+   const added=words.filter(word=>!this.s.levelWords.includes(word));
+   this.s.levelWords.push(...added);this.s.incomingReviews=[...new Set([...(this.s.incomingReviews||[]),...incoming])];
+   for(let i=0;i<added.length;i+=batchSize)this.s.queue.push(...this.shuffled(added.slice(i,i+batchSize).flatMap(word=>this.pair(word,'review-incoming'))));
    if (!this.s.finished && this.s.board.length < boardCapacity) {
     this.deal(boardCapacity - this.s.board.length);
    }
@@ -56,7 +72,7 @@ class MatchGame {
   const done = sameRound ? [...new Set(snapshot.done.filter(word => words.includes(word)))] : [];
   this.s = {
    ...(sameRound ? snapshot : {}),
-   schema: 6427, batchFormat, meanings, courseId: data.courseId, level: this.level,
+   schema: 6427, batchFormat, meanings, incomingItems:this.incomingItems, reviewItems:snapshot?.reviewItems||{}, courseId: data.courseId, level: this.level,
    rng: (sameRound ? snapshot.rng : Number(seed) >>> 0) || 350129,
    serial: sameRound ? snapshot.serial : 0,
    board: [], queue: [], done, released: [],
@@ -76,7 +92,7 @@ class MatchGame {
 
   let remaining = this.shuffled(words.filter(word => !done.includes(word)));
   // 20261201-1930 第四课这类同关混搭词性对与释义对时，保证每一批发牌都含中文释义对。
-  const typeOf = word => this.data.words[word]?.pairType || 'meaning';
+  const typeOf = word => this.item(word)?.pairType || 'meaning';
   if (remaining.some(word => typeOf(word) !== 'meaning') && remaining.some(word => typeOf(word) === 'meaning')) {
    const meaningPool = remaining.filter(word => typeOf(word) === 'meaning');
    const otherPool = remaining.filter(word => typeOf(word) !== 'meaning');
@@ -151,7 +167,7 @@ class MatchGame {
  }
 
  item(id) {
-  return this.plan.wordOverrides?.[id] || this.data.words[id];
+  return this.incomingItems[id] || this.plan.wordOverrides?.[id] || this.data.words[id];
  }
 
  meaning(tile) {
@@ -227,6 +243,7 @@ class MatchGame {
    this.s.pairs++;
   }
   this.dropReviews(english);
+  const other=a.lang==='zh'?a:b;if(other.word!==english.word)this.dropReviews(other);
   this.s.ordinary++;
   this.s.combo++;
   this.s.bestCombo = Math.max(this.s.bestCombo, this.s.combo);
@@ -252,6 +269,7 @@ class MatchGame {
 
  queueReview(word) {
   if (!this.s.reviewOut.includes(word)) this.s.reviewOut.push(word);
+  this.s.reviewItems??={};this.s.reviewItems[word]={...this.item(word),zh:this.s.meanings?.[word]||this.item(word).zh};
   if (!this.s.reviewPending.includes(word)) this.s.reviewPending.push(word);
  }
 

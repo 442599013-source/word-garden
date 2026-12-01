@@ -31,7 +31,7 @@
       ));
     });
     return available.find(({number})=>!(
-      number===1?firstQuizComplete:number===2?window.WMA1Lesson2Quiz?.complete():classes[number]?.complete()
+      number===1?firstQuizComplete&&!WMQuizReview.outstanding('1'):number===2?window.WMA1Lesson2Quiz?.complete():classes[number]?.complete()
     ))?.number||available.at(-1).number;
   }
 
@@ -445,7 +445,7 @@
       "a1-theme-you": ["word","you","juː","consonant"]
     } },
   };
-  const order = questions.slice();
+  const order = [...questions,...window.WMQuizReview.take('1')];
   const quizStatus = element('span','','a1-assessment-status');
   quizStatus.setAttribute('role','status');
   const quizButton = button('课堂练习',startQuiz);
@@ -469,10 +469,10 @@
   let answers = verifiedAnswers();
   const answersFor = id => answers.get(id);
   function remainingQuestion() {
-    return order.findIndex(({id,items})=>answersFor(id).size !== items.length);
+    return order.findIndex(q=>q.__review?!q.__done:answersFor(q.id).size!==q.items.length);
   }
   function updateQuizStatus() {
-    const remaining = questions.reduce((count,{id,items})=>count+items.length-answersFor(id).size,0);
+    const remaining = questions.reduce((count,{id,items})=>count+items.length-answersFor(id).size,0)+order.filter(q=>q.__review&&!q.__done).length;
     const started = questions.some(({id})=>answersFor(id).size > 0);
     quizStatus.hidden = remaining > 0 && !started && !questions.some(({id})=>Array.isArray(saved[id])&&saved[id].length);
     quizStatus.classList.toggle('a1-assessment-complete',!remaining);
@@ -501,6 +501,15 @@
     stop();
     quiz.hidden = false;
     const question = order[index];
+    if(question.__review){
+      quiz.classList.remove('a1-word-assessment');
+      const block=window.WMQuizReview.question(question,{index,total:order.length,
+        onRight:item=>{window.WMQuizReview.resolve('1',item);updateQuizStatus();quizTimer=setTimeout(()=>{const next=remainingQuestion();showQuiz(next<0?index:next);},850);},
+        onWrong:item=>{window.WMQuizReview.attach('1',order,item);updateQuizStatus();}
+      });
+      quiz.replaceChildren(...block.children,window.WMQuizNav.row(index,order.length,delta=>showQuiz(index+delta)));
+      return;
+    }
     const isWordQuiz = question.id === 'words';
     quiz.classList.toggle('a1-word-assessment', isWordQuiz);
     const pool = element('div', '', isWordQuiz ? 'a1-pool a1-word-pool' : 'a1-pool');
@@ -536,18 +545,13 @@
         feedback.dataset.state='wrong';
         feedback.textContent = '再听一遍，试试另一个分类。';
         const labels = lesson.labels[selection.kind] || {};
-        window.WMQuizReview?.record('1',{
-          id:'l1:'+selection.id,
+        window.WMQuizReview?.append('1',{
+          id:'l1:'+selection.id,audioId:selection.id,
           prompt:'“'+selection.en+'”属于哪一类？',
           choices:Object.values(labels),
           answers:[labels[selection.group]||selection.group],
           multi:false
-        });
-        const swap=index;
-        setTimeout(()=>{
-          order.push(order.splice(swap,1)[0]);
-          showQuiz(Math.min(swap,Math.max(order.length-1,0)));
-        },900);
+        },order);updateQuizStatus();
         return;
       }
       const label = selection.kind === 'word' ? showWord(selection) : selection.en;
@@ -613,7 +617,7 @@
   }
   function startQuiz() {
     const next = remainingQuestion();
-    showQuiz(next === -1 ? 2 : next);
+    showQuiz(next === -1 ? Math.max(0,order.length-1) : next);
     quiz.scrollIntoView({block:'start'});
   }
   const closing = element('section', '', 'a1-block');
