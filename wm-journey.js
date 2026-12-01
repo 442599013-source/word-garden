@@ -4,9 +4,10 @@ if($('#stage-links')){const spots=[[3,83,29,11],[67,69.5,29,12],[3,55.5,29,12],[
 const cefrPage = $('#level-cards') && params.has('cefr');
 if (cefrPage) {
  const level = WMCEFR.levels.find(entry=>entry.id===params.get('cefr'));
+ if (!level) { location.replace('growth-road.html'); return; }
  const heading = $('#stage-heading');
  const cards = $('#level-cards');
- heading.textContent = level ? level.id+' · '+level.zh : '历史关卡 · 待分级';
+ heading.textContent = level.id+' · '+level.zh;
  if (level?.id==='A1') {
   const list = make('article','level-card');
   list.append(make('h3','','基础学习'));
@@ -16,22 +17,9 @@ if (cefrPage) {
    list.append(link);
   }
   cards.append(list);
- } else if (level && level.id!=='A1') {
+ } else {
   cards.append(make('p','grade-note','该等级的课程待编排。'));
  }
- const archive = make('article','level-card');
- archive.append(make('h3','','待分级课程与历史关卡'));
- for (const lesson of WMClassroomCatalog.lessons.filter(entry=>!WMCEFR.forLesson(entry.number))) {
-  const link=make('a','level-node',lesson.titleZh);
-  link.href='sentence-game.html?level='+lesson.number;
-  archive.append(link);
- }
- for (const stage of J.stages) {
-  const route=make('a','level-node',stage.zh+' · 第 '+stage.start+'—'+stage.end+' 关');
-  route.href='level-road.html?stage='+stage.id;
-  archive.append(route);
- }
- cards.append(archive);
 }
 if($('#level-cards')&&!cefrPage){
  const stage=J.stages.find(s=>s.id===params.get('stage'))||J.stages[0],heading=$('#stage-heading');heading.append(document.createTextNode(stage.zh),make('small','',stage.en));
