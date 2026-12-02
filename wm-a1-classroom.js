@@ -510,7 +510,7 @@
       quiz.classList.remove('a1-word-assessment');
       const block=window.WMQuizReview.question(question,{index,total:order.length,
         onRight:item=>{window.WMQuizReview.resolve('1',item);updateQuizStatus();quizTimer=setTimeout(()=>{const next=remainingQuestion();showQuiz(next<0?index:next);},850);},
-        onWrong:item=>{window.WMQuizReview.attach('1',order,item);updateQuizStatus();}
+        onWrong:(item,chosen)=>{window.WMQuizReview.attach('1',order,item,chosen);updateQuizStatus();}
       });
       quiz.replaceChildren(...block.children,window.WMQuizNav.row(index,order.length,delta=>showQuiz(index+delta)));
       return;
@@ -556,7 +556,7 @@
           choices:Object.values(labels),
           answers:[labels[selection.group]||selection.group],
           multi:false
-        },order);updateQuizStatus();
+        },order,null,[labels[group]||group]);
         return;
       }
       const label = selection.kind === 'word' ? showWord(selection) : selection.en;

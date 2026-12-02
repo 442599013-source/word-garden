@@ -58,7 +58,7 @@
   function itemsFor(group,type,selection){
     const keys=keysFor(group);
     if(keys.includes(selection))return lessons[selection][type];
-    return [...new Map(keys.flatMap(key=>lessons[key][type]).map(x=>[normalize(x.en),x])).values()];
+    return [...new Map(keys.flatMap(key=>lessons[key][type]).map(x=>[x.miniLesson?x.id:normalize(x.en),x])).values()];
   }
   const wordSources=new Map();
   for(const [source,items] of Object.entries(lessons)){

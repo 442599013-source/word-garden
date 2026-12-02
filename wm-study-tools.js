@@ -35,7 +35,7 @@ function matchFavorites(items,stage='kindergarten',course=''){
 }
 class Store{
  constructor(skill,course=''){this.skill=skill;const scope=course?'::'+course:'';this.orderKey='wm-study-order-v6460-'+skill+scope;this.learnedKey=(skill==='listening'?'wm-listening-learned-v6444':'wm-study-learned-v6446-'+skill)+scope;this.favoriteKey='wm-study-favorites-v6447-'+skill+scope;this.learned=read(this.learnedKey);this.favorites=read(this.favoriteKey)}
- key(type,item){return type+'|'+normalize(item.en)}
+ key(type,item){return type+'|'+(type==='passage'&&item.miniLesson?item.id:normalize(item.en))}
  hasLearned(type,item){return !!this.learned[this.key(type,item)]}
  hasFavorite(type,item){return !!this.favorites[this.key(type,item)]}
  refresh(){this.learned=read(this.learnedKey);this.favorites=read(this.favoriteKey);return this}

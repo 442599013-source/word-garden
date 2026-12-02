@@ -657,8 +657,8 @@ function mount(root){
    if(submit)submit.disabled=true;
    if(!ok){
     feedback.dataset.state='wrong';feedback.textContent=q.mode==='article'?'再根据句意、可数性和首音判断。':'再看看高亮词和句子里的其他词。';
-    const item=q.mode==='review'?q.original:{id:'4ch:5:'+q.id+':'+q.mode,prompt:q.prompt,extra:q.sentence,audioText:q.sentence,choices:[...q.choices],answers:[...answers],multi:false};
-    const pending=window.WMQuizReview.append('5',item,null,q.mode==='review'?item:null);
+    const item=q.mode==='review'?q.original:{id:'4ch:5:'+q.id+':'+q.mode,prompt:q.prompt,extra:q.sentence,audioText:q.sentence,choices:[...q.choices],answers:[...answers],multi:false,why:q.why};
+    const pending=window.WMQuizReview.append('5',item,null,q.mode==='review'?item:null,[...selected]);
     if(!questions.some(v=>v.id===pending.id))questions.push(asReview(pending));
     locked=false;selected.clear();opts.forEach(b=>{b.disabled=false;b.setAttribute('aria-pressed','false');});refresh();return;
    }

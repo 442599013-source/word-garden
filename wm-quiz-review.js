@@ -19,10 +19,10 @@ window.WMQuizReview=(function(){
   function localRead(){try{return JSON.parse(localStorage.getItem(LOCAL)||'{}')||{}}catch{return {}}}
   function localWrite(v){try{localStorage.setItem(LOCAL,JSON.stringify(v))}catch{}}
   function base(item){return item.baseId||item.id}
-  function append(lesson,item,order,current=null){
+  function append(lesson,item,order,current=null,chosen){
     const clean={...item,id:base(item),baseId:base(item)};delete clean.__review;delete clean.__local;delete clean.__done;
     record(lesson,clean);
-    try{window.WMErrorLedger?.recordQuiz(lesson,item);}catch{}
+    try{window.WMErrorLedger?.recordQuiz(lesson,item,chosen);}catch{}
     try{const history=JSON.parse(localStorage.getItem(HISTORY)||'{}');const h=history[String(lesson)]??={};const previous=h[clean.baseId];h[clean.baseId]={id:clean.baseId,attempts:(previous?.attempts||0)+1,lastWrongAt:new Date().toISOString(),firstWrongAt:previous?.firstWrongAt||new Date().toISOString()};localStorage.setItem(HISTORY,JSON.stringify(history));}catch{}
     const v=localRead(),key=String(lesson),bucket=v[key]||(v[key]=[]);
     let pending=bucket.find(q=>q.baseId===clean.baseId&&q.id!==current?.id);
@@ -38,8 +38,8 @@ window.WMQuizReview=(function(){
     item.__done=true;
   }
   function outstanding(lesson){return take(lesson).length}
-  function attach(lesson,order,item){
-    append(lesson,item,order,item.__review?item:null);
+  function attach(lesson,order,item,chosen){
+    append(lesson,item,order,item.__review?item:null,chosen);
   }
   function clear(lesson,id){
     const v=read();const k=String(lesson);if(!v[k])return;
@@ -86,7 +86,7 @@ window.WMQuizReview=(function(){
       feedback.dataset.state='wrong';
       feedback.textContent='再想一遍，试试其他答案。';
       for(const b of box.querySelectorAll('button'))if(selected.has(b.textContent))b.dataset.answerResult=answers.has(b.textContent)?'correct':'wrong';
-      opts.onWrong?.(q);
+      opts.onWrong?.(q,[...selected]);
       locked=false;selected.clear();for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed','false');if(submit)submit.disabled=true;
     };
     for(const choice of q.choices||[]){

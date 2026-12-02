@@ -44,3 +44,8 @@
   width: 100%;
   min-width: 0;
 }
+
+/* Only the permanently bilingual personal review suppresses meaning controls. */
+[data-review-hidden] { display: none !important; }
+.a1-personal-review .a1-review-en { margin: .75rem 0 .2rem; }
+.a1-personal-review .a1-review-zh { margin: 0 0 .5rem; }

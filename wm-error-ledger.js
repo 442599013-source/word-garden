@@ -1,221 +1,133 @@
-/* 个性化学习台账：把课堂练习与 Magic Match 的错题按「课程｜知识点｜词」累计。
-   只记录第一至第五课（第六课以后机制通用但暂不生成短文）。 */
-window.WMErrorLedger = (function () {
+/* Store exact original question and card evidence alongside the existing counters. */
+window.WMErrorLedger = (() => {
   'use strict';
   const KEY = 'goldy-error-ledger-v1';
   const CFG = 'goldy-error-ledger-config-v1';
-  const HISTORY_KEY = 'goldy-quiz-review-history-v1';
-  const ASPECT_NAMES = {
-    meaning: '词义辨析', class: '词类判断', countability: '可数性判断', article: '冠词搭配',
-    letters: '字母与音素', spelling: '三字母拼读'
+  const read = (key) => {
+    try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; }
+    catch { return {}; }
   };
-  const MODE_ASPECT = {
-    meaning: 'meaning', class: 'class', article: 'article', countability: 'countability',
-    review: 'meaning'
+  const write = (key, value) => {
+    try { localStorage.setItem(key, JSON.stringify(value)); }
+    catch {}
   };
-
-  function read(key, fallback) {
-    try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v && typeof v === 'object' ? v : fallback; }
-    catch { return fallback; }
-  }
-  function write(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
-  }
   function config() {
     let override = 0;
     try { override = Number(new URLSearchParams(location.search).get('miniThreshold')); } catch {}
-    const v = read(CFG, {});
-    return { threshold: Math.max(2, Math.min(6, override || Number(v.threshold) || 3)) };
+    return {threshold: Math.max(2, Math.min(6, override || Number(read(CFG).threshold) || 3))};
   }
-  function setThreshold(n) { write(CFG, { ...config(), threshold: Math.max(2, Math.min(6, Number(n) || 3)) }); }
+  function setThreshold(n) {
+    write(CFG, {threshold: Math.max(2, Math.min(6, Number(n) || 3))});
+  }
 
-  function index() {
-    const map = new Map();
-    const V = window.WMVocabulary4;
-    if (!V || !V.courses) return map;
-    for (const [number, course] of Object.entries(V.courses)) {
-      for (const word of course.words || []) {
-        for (const use of word.uses || []) map.set(number + ':' + use.id, { course: Number(number), word, use });
-      }
+  function resolveItem(lesson, item) {
+    const id = String(item.baseId || item.id || '');
+    const basic = /^l([12]):(.+)$/.exec(id);
+    if (basic) {
+      const course = Number(basic[1]);
+      return {course, aspect: course === 1 ? 'letters' : 'spelling', sourceId: basic[2]};
     }
-    return map;
+    const vocabulary = /^4ch:([345]):(.+):(meaning|class|focus|article)$/.exec(id);
+    if (!vocabulary) return null;
+    const course = Number(vocabulary[1]);
+    const mode = vocabulary[3];
+    const aspect = mode === 'focus' ? (course === 4 ? 'countability' : 'article') : mode;
+    return {course, aspect, sourceId: vocabulary[2]};
   }
 
-  function lookup(number, slugs) {
-    const map = index();
-    for (const slug of slugs) {
-      if (!slug) continue;
-      const hit = map.get(number + ':' + slug);
-      if (hit) return hit;
+  function keyFor(source, channel, context) {
+    if (source.course===1 && source.aspect==='letters') {
+      return JSON.stringify([1,'letters',source.sourceId.replace(/-type$/,'')]);
     }
-    for (const slug of slugs) {
-      if (!slug) continue;
-      for (const [key, hit] of map) {
-        if (!key.startsWith(number + ':')) continue;
-        if (key.endsWith(':' + slug)) return hit;
-      }
+    if (source.course===3 && ['class','meaning'].includes(source.aspect)) {
+      const course=window.WMVocabulary4?.courses?.[3];
+      const id=source.sourceId.replace(/-(?:class|meaning|type)$/,'');
+      const found=course?.words.flatMap(word=>word.uses).filter(use=>
+        channel==='quiz' ? use.id===id && use.sentence===context :
+          use.id.replace('-use-','-')===id);
+      if (found?.length===1) return JSON.stringify([3,source.aspect,found[0].id,found[0].sentence]);
     }
-    return null;
+    return JSON.stringify([channel,source.course,source.aspect,source.sourceId,context || '']);
   }
 
-  function makeKP(number, aspect, slug, found, topicFallback) {
-    if (number < 1 || number > 5) return null;
-    const word = found ? found.word.en : '';
-    const key = word ? `${number}|${aspect}|${word}` : `${number}|${aspect}|topic:${slug || topicFallback}`;
-    return {
-      course: number, aspect, word, key,
-      topic: word ? '' : (slug || topicFallback),
-      label: (found && found.use && found.use.label) || ASPECT_NAMES[aspect] || aspect,
-      zh: found ? (found.use.gloss || found.word.zh) : '',
-      use: found ? found.use : null
-    };
+  function quizEvidence(lesson, item, chosen) {
+    const source = resolveItem(lesson, item);
+    if (!source || !item.choices?.length || !item.answers?.length) return null;
+    return {...source, key: keyFor(source,'quiz',item.extra || item.audioText),
+      channel: 'quiz', question: {id: item.baseId || item.id, prompt: item.prompt, context: item.extra || item.audioText,
+        choices: [...item.choices], answers: [...item.answers], chosen, why: item.why, audioId: item.audioId}};
   }
 
-  function resolveItem(course, item) {
-    const id = String(item && item.id || '');
-    let m = /^l1:(.+)$/.exec(id);
-    if (m) return { course: 1, aspect: 'letters', word: '', topic: 'letters', key: '1|letters|topic:letters', label: ASPECT_NAMES.letters };
-    m = /^l2:(.+)$/.exec(id);
-    if (m) return { course: 2, aspect: 'spelling', word: '', topic: 'spelling', key: '2|spelling|topic:spelling', label: ASPECT_NAMES.spelling };
-    m = /^lesson5-article-focus-(\d+)$/.exec(id);
-    if (m) return makeKP(5, 'article', 'lesson5-focus-' + m[1], null, 'focus');
-    m = /^lesson5-article:(.+)$/.exec(id);
-    if (m) return makeKP(5, 'article', m[1], lookup(5, [m[1], m[1].replace(/-meaning$/, '')]), 'article');
-    m = /^4ch:(\d+):(.+):(\w+)$/.exec(id);
-    if (m) {
-      const number = Number(m[1]), slug = m[2], mode = m[3];
-      if (number < 1 || number > 5) return null;
-      let aspect = MODE_ASPECT[mode] || null;
-      if (!aspect) aspect = number === 4 ? 'countability' : number === 5 ? 'article' : 'meaning';
-      if (/^focus-/.test(slug)) aspect = number === 4 ? 'countability' : 'article';
-      const known = lookup(number, [slug, slug.replace(new RegExp('-' + mode + '$'), ''), slug.replace(/-meaning$/, ''), slug.replace(/-class$/, ''), slug.replace(/-article$/, ''), slug.replace(/-countability$/, '')]);
-      return makeKP(number, aspect, slug, known, mode);
-    }
-    return null;
-  }
-
-  function record(kp, item, channel, own) {
-    if (!kp) return null;
-    const db = read(KEY, {});
-    const entry = db[kp.key] || (db[kp.key] = {
-      key: kp.key, course: kp.course, aspect: kp.aspect, word: kp.word,
-      label: kp.label, zh: kp.zh || '', count: 0, quiz: 0, match: 0,
-      streak: 0, correct: 0, firstAt: new Date().toISOString(), lastAt: '', wrongs: []
-    });
-    entry.count += 1;
-    if (channel === 'match') entry.match += 1; else entry.quiz += 1;
-    entry.streak = 0;
-    entry.lastAt = new Date().toISOString();
-    if (own) {
-      entry.label = own.label || entry.label;
-      entry.zh = own.zh || entry.zh;
-      if (own.use) entry.use = {
-        label: own.use.label, gloss: own.use.gloss, sentence: own.use.sentence,
-        sentenceZh: own.use.sentenceZh, note: own.use.note, countKind: own.use.countKind,
-        countDemo: own.use.countDemo, countDemoZh: own.use.countDemoZh,
-        countUnit: own.use.countUnit, countUnitZh: own.use.countUnitZh, artKind: own.use.artKind
-      };
-    }
-    const wrong = {
-      at: entry.lastAt,
-      prompt: String(item.prompt || item.audioText || item.en || ''),
-      chosen: String((item.chosen != null ? item.chosen : (item.picked || ''))),
-      correct: String((item.answers && item.answers.join(' / ')) || item.correct || '')
-    };
-    if (wrong.prompt || wrong.correct) {
-      entry.wrongs.push(wrong);
-      entry.wrongs = entry.wrongs.slice(-5);
-    }
-    db[kp.key] = entry;
-    write(KEY, db);
-    notify(kp);
-    return entry;
-  }
-
-  function recordQuiz(lesson, item) {
-    if (!item) return null;
-    const kp = resolveItem(Number(lesson), item);
-    if (!kp) return null;
-    return record(kp, {
-      prompt: item.prompt, chosen: (item.chosen || item.picked || ''),
-      answers: item.answers, correct: item.correct, audioText: item.audioText
-    }, 'quiz', kp);
-  }
-
-  function recordQuizCorrect(lesson, item) {
-    if (!item) return null;
-    const kp = resolveItem(Number(lesson), item);
-    if (!kp) return null;
-    const db = read(KEY, {});
-    const entry = db[kp.key];
-    if (!entry) return null;
-    entry.streak = (entry.streak || 0) + 1;
-    entry.correct = (entry.correct || 0) + 1;
-    db[kp.key] = entry;
-    write(KEY, db);
-    return entry;
-  }
-
-  function recordMatch(level, item, channel) {
-    const course = Number(level);
-    if (!(course >= 1 && course <= 5) || !item) return null;
-    let aspect = null;
-    if (item.pairType === 'meaning') aspect = 'meaning';
-    else if (item.pairType === 'word-class') aspect = 'class';
-    else if (item.pairType === 'countability') aspect = 'countability';
-    else if (item.pairType === 'article') aspect = 'article';
-    else if (item.pairType === 'classification') aspect = 'letters';
+  const matchAspects = {
+    meaning:'meaning', 'word-class':'class', classification:'letters', countability:'countability', article:'article'
+  };
+  function matchEvidence(course, item, details) {
+    if (!(course >= 1 && course <= 5) || !item || !details?.wordId) return null;
+    const aspect = matchAspects[item.pairType];
+    const sourceId = String(details.wordId);
     if (!aspect) return null;
-    const en = String(item.en || item.word || '').trim();
-    const kp = { key: en ? `${course}|${aspect}|${en}` : `${course}|${aspect}|topic:match`, course, aspect, word: en, label: ASPECT_NAMES[aspect] };
-    if (channel === 'correct') {
-      if (en) {
-        const db = read(KEY, {});
-        const entry = db[kp.key];
-        if (entry) { entry.streak += 1; entry.correct += 1; db[kp.key] = entry; write(KEY, db); }
-      }
-      return null;
-    }
-    if (!en) return null;
-    const own = kp;
-    const use = (function () {
-      const V = window.WMVocabulary4;
-      const courseObj = V && V.courses && V.courses[course];
-      if (!courseObj) return null;
-      for (const word of courseObj.words || []) {
-        if (String(word.en).toLowerCase() === en.toLowerCase()) return { word, use: (word.uses || [])[0] || null };
-      }
-      return null;
-    })();
-    if (use) { own.zh = use.use && (use.use.gloss || use.word.zh); own.use = use.use; }
-    return record(own, { prompt: en, chosen: item.zh || item.chosen || '', answers: [item.match || item.zh || ''] }, 'match', own);
+    const source={course,aspect:course===2&&aspect==='letters'?'spelling':aspect,sourceId};
+    return {...source,key:keyFor(source,'match',item.context),
+      channel: 'match', drawnPair: details.cards, item: {id: item.id, en: item.en, zh: item.zh,
+        context: item.context, pairType: item.pairType, reviewOrigin: item.reviewOrigin}};
   }
 
-  function recordPassageDone(kpKeys) {
-    const db = read(KEY, {});
-    for (const key of kpKeys || []) {
-      const entry = db[key];
-      if (entry) { entry.streak = Math.max(entry.streak, 1); db[key] = entry; }
+  function record(evidence, correct = false) {
+    if (!evidence) return;
+    const db = read(KEY);
+    const entry = db[evidence.key];
+    if (correct && !entry) return;
+    const now = new Date().toISOString();
+    const next = entry || {key:evidence.key, course:evidence.course, aspect:evidence.aspect,
+      count:0, quiz:0, match:0, streak:0, correct:0, firstAt:now, wrongs:[]};
+    if (correct) {
+      next.streak++;
+      next.correct++;
+    } else {
+      next.count++;
+      next[evidence.channel]++;
+      next.streak = 0;
+      next.lastAt = now;
+      next.wrongs = [...next.wrongs, {at:now, chosen:evidence.question?.chosen, cards:evidence.drawnPair}].slice(-5);
+      if (evidence.channel==='match') next.matchEvidence=evidence;
+      if (evidence.channel==='quiz' || !next.evidence?.question) next.evidence=evidence;
     }
+    db[evidence.key] = next;
     write(KEY, db);
-  }
-
-  function notify(kp) {
-    try { window.WMMiniLessons?.onLedgerChange?.(kp); } catch {}
-    try { window.dispatchEvent(new CustomEvent('goldy-error-ledger', { detail: kp })); } catch {}
+    return next;
   }
 
   function entries() {
-    const db = read(KEY, {});
-    return Object.values(db).filter(entry => entry && entry.course >= 1 && entry.course <= 5);
+    // Reuse historical quiz counts only where the exact question still survives
+    // in a review queue. Keep all unattributable legacy entries in their own keys.
+    const db = read(KEY);
+    const history = read('goldy-quiz-review-history-v1');
+    const queues = [read('goldy-quiz-review'), read('goldy-quiz-review-local-v1')];
+    const recovery = new Map();
+    for (const item of queues.flatMap(queue => Object.values(queue).flat())) {
+      if (!item) continue;
+      const evidence = quizEvidence(null, item);
+      if (!evidence) continue;
+      const id = item.baseId || item.id;
+      const rows = Object.values(history).map(lesson => lesson?.[id]).filter(Boolean);
+      if (!rows.length) continue;
+      if (!recovery.has(id)) recovery.set(id, new Map());
+      recovery.get(id).set(evidence.key, {evidence, rows});
+    }
+    for (const candidates of recovery.values()) {
+      if (candidates.size !== 1) continue;
+      const {evidence, rows} = candidates.values().next().value;
+      if (db[evidence.key]) continue;
+      const count = rows.reduce((sum, row) => sum + (row.attempts || 0), 0);
+      db[evidence.key] = {key:evidence.key, course:evidence.course, aspect:evidence.aspect, count,
+        quiz:count, match:0, correct:0, streak:0, recovered:true, evidence,
+        lastAt:rows.map(row=>row.lastWrongAt).sort().at(-1)};
+    }
+    return Object.values(db).filter(entry => entry?.course >= 1 && entry.course <= 5);
   }
 
-  function history(id) {
-    try { return (read(HISTORY_KEY, {}) || {})[id] || null; } catch { return null; }
-  }
-
-  return {
-    config, setThreshold, recordQuiz, recordQuizCorrect, recordMatch, recordPassageDone,
-    entries, history, resolveItem, ASPECT_NAMES
-  };
+  return {config, setThreshold, resolveItem, entries,
+    recordQuiz(lesson, item, chosen) { return record(quizEvidence(lesson, item, chosen)); },
+    recordQuizCorrect(lesson, item) { return record(quizEvidence(lesson, item), true); },
+    recordMatch(lesson, item, mode, details) { return record(matchEvidence(Number(lesson), item, details), mode === 'correct'); }};
 })();

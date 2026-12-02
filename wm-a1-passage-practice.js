@@ -20,6 +20,29 @@
     const header = make('header', '', 'a1-passage-header');
     header.append(make('h2', passage.title));
     element.append(header);
+    if (passage.personalReview && passage.reviewSections) {
+      element.classList.add('a1-personal-review');
+      const chineseTitle = make('p',passage.titleZh);
+      chineseTitle.lang = 'zh-CN';
+      header.append(chineseTitle);
+      for (const section of passage.reviewSections) {
+        const group = make('section','', 'a1-passage-turn');
+        const title = make('h3',section.title[0]);
+        title.lang = 'en-GB';
+        const titleZh = make('p',section.title[1]);
+        titleZh.lang = 'zh-CN';
+        group.append(title,titleZh);
+        for (const [en,zh] of section.items) {
+          const english = make('p',en,'a1-review-en');
+          const chinese = make('p',zh,'a1-review-zh');
+          english.lang = 'en-GB';
+          chinese.lang = 'zh-CN';
+          group.append(english,chinese);
+        }
+        element.append(group);
+      }
+      return {element,alwaysBilingual:true,showMeanings() {}};
+    }
     const lines = passage.lines.map(([en, zh], i) => {
       const turn = make('div', '', 'a1-passage-turn');
       const meaning = make('p', zh, 'a1-passage-meaning');
@@ -111,8 +134,8 @@
     }
 
     function drawSpeaking(lineIndex) {
-      question.textContent = passage.lines[lineIndex][0];
-      expected = passage.lines[lineIndex + 1][0];
+      question.textContent = passage.personalReview ? lineIndex.prompt : passage.lines[lineIndex][0];
+      expected = passage.personalReview ? lineIndex.answer : passage.lines[lineIndex + 1][0];
       answerArea.append(make('p','Say or type the answer from the passage.'));
     }
 

@@ -113,7 +113,7 @@
       if(question.__review){
         const block=window.WMQuizReview.question(question,{index:cursor,total:order.length,
           onRight:item=>{window.WMQuizReview.resolve('2',item);timer=setTimeout(()=>{const left=remaining();const next=left.find(q=>order.indexOf(q)>cursor)||left[0];cursor=next?order.indexOf(next):-1;draw();},850);},
-          onWrong:item=>{window.WMQuizReview.attach('2',order,item);}
+          onWrong:(item,chosen)=>{window.WMQuizReview.attach('2',order,item,chosen);}
         });
         panel.replaceChildren(...block.children,
           window.WMQuizNav.row(cursor,order.length,delta=>{cursor=Math.max(0,Math.min(order.length-1,cursor+delta));draw();}));
@@ -143,7 +143,7 @@
             choices:question.choices,
             answers:question.answers,
             multi:multi
-          },order);
+          },order,null,[...selected]);
           panel.querySelector('.a1-quiz-nav')?.replaceWith(window.WMQuizNav.row(cursor,order.length,delta=>{cursor=Math.max(0,Math.min(order.length-1,cursor+delta));draw();}));
           selected.clear();for(const el of options.values())el.setAttribute('aria-pressed','false');submit.disabled=true;paint();
           return;

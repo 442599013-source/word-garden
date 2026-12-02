@@ -1,167 +1,102 @@
-/* 个性化错题短文：把台账里累计 ≥ 阈值（默认 3 次）的知识点，按单元归纳成中英双语讲解短文，
-   写回对应课程原有的 Passages 数组（听说读写四模块共用同一份、同一标识）。
-   已生成的短文若已读完仍答错，则换一轮讲解角度（variant + 1）重新生成。 */
-window.WMMiniLessons = (function () {
+/* One passage for each verified error, with completion tied to the error count. */
+window.WMMiniLessons = (() => {
   'use strict';
   const KEY = 'goldy-mini-lessons-v1';
-  const MAX_VARIANT = 3;
-  const MINI_PREFIX = 'mini-review-';
-
+  const rendered = new Map();
+  const normalize = text => String(text || '').toLowerCase().replace(/[\p{P}\p{S}]/gu,' ').trim().replace(/\s+/g,' ');
   function read() {
-    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; }
+    try {
+      const registry=JSON.parse(localStorage.getItem(KEY) || '{}');
+      return registry && typeof registry==='object' && !Array.isArray(registry) ? registry : {};
+    }
+    catch { return {}; }
   }
   function write(value) {
-    try { localStorage.setItem(KEY, JSON.stringify(value)); } catch {}
-  }
-  function normalize(text) {
-    return String(text || '').toLowerCase().replace(/[\p{P}\p{S}]/gu, ' ').trim().replace(/\s+/g, ' ');
-  }
-
-  function learnedSet() {
-    const out = new Set();
     try {
-      for (let i = 0; i < localStorage.length; i += 1) {
-        const key = localStorage.key(i);
-        if (!key || !(key.startsWith('wm-study-learned') || key.startsWith('wm-listening-learned'))) continue;
-        let data = {};
-        try { data = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { continue; }
-        for (const [itemKey, value] of Object.entries(data)) {
-          if (value === true && itemKey.startsWith('passage|')) out.add(itemKey.slice(8));
-        }
-      }
+      const json = JSON.stringify(value);
+      if (json !== localStorage.getItem(KEY)) localStorage.setItem(KEY,json);
     } catch {}
-    return out;
   }
-
-  function passageArray(course) {
-    if (course === 1) {
-      return (window.WMA1Lesson && window.WMA1Lesson.practice && window.WMA1Lesson.practice.passage)
-        || window.WMA1Passages || null;
+  function target(course) {
+    if (course===1) return window.WMA1Lesson?.practice?.passage || window.WMA1Passages;
+    if (course===2) return window.WMA1Lesson2?.practice?.passage || window.WMA1Lesson2?.passages;
+    return window.WMVocabulary4?.courses?.[course]?.practice?.passage;
+  }
+  function stableId(entry) {
+    let hash = 14695981039346656037n;
+    for (const character of entry.key) {
+      hash = BigInt.asUintN(64,(hash ^ BigInt(character.codePointAt(0)))*1099511628211n);
     }
-    if (course === 2) {
-      return (window.WMA1Lesson2 && window.WMA1Lesson2.practice && window.WMA1Lesson2.practice.passage)
-        || (window.WMA1Lesson2 && window.WMA1Lesson2.passages) || null;
-    }
-    const courseData = window.WMVocabulary4 && window.WMVocabulary4.courses && window.WMVocabulary4.courses[course];
-    return (courseData && courseData.practice && courseData.practice.passage) || null;
+    return 'mini-review-'+entry.course+'-'+entry.aspect+'-'+hash.toString(36);
   }
-
-  function eligible(ledger) {
-    const threshold = ledger.config().threshold;
-    return ledger.entries().filter(entry => entry.count >= threshold && (entry.streak || 0) < 3);
-  }
-
-  function groupEntries(entries) {
-    const groups = new Map();
-    for (const entry of entries) {
-      const key = entry.course + '|' + entry.aspect;
-      if (!groups.has(key)) groups.set(key, { course: entry.course, aspect: entry.aspect, list: [] });
-      groups.get(key).list.push(entry);
-    }
-    for (const group of groups.values()) group.list.sort((a, b) => String(a.word || a.key).localeCompare(String(b.word || b.key)));
-    return groups;
-  }
-
-  function chunks(group) {
-    const worded = group.list.filter(e => e.word);
-    const topic = group.list.filter(e => !e.word);
-    const out = [];
-    if (worded.length) {
-      for (let i = 0; i < worded.length; i += 5) out.push(worded.slice(i, i + 5));
-    }
-    if (topic.length) out.push(topic.slice(0, 3));
-    return out.length ? out : [group.list.slice(0, 5)];
-  }
-
-  function idFor(group, index, variant) {
-    const base = MINI_PREFIX + group.course + '-' + group.aspect + (index ? '-' + (index + 1) : '');
-    return variant > 1 ? base + '-r' + variant : base;
-  }
-
   function build() {
     const ledger = window.WMErrorLedger;
     const library = window.WMMiniLessonLibrary;
     if (!ledger || !library) return 0;
     const registry = read();
-    registry.passages = registry.passages || {};
-    const learned = learnedSet();
-    const groups = groupEntries(eligible(ledger));
-    const produced = new Map();
-
-    for (const group of groups.values()) {
-      chunks(group).forEach((entries, index) => {
-        let variant = 1;
-        let id = idFor(group, index, variant);
-        while (variant <= MAX_VARIANT) {
-          const record = registry.passages[id];
-          const known = !!record && (!!record.doneAt || learned.has(normalize(record.en || '')));
-          if (!record || !known) break;
-          variant += 1;
-          id = idFor(group, index, variant);
-        }
-        if (variant > MAX_VARIANT) return;
-        const passage = library.build({ course: group.course, aspect: group.aspect, entries, variant });
-        passage.id = id;
-        const record = registry.passages[id];
-        if (record && record.en && record.en !== passage.en) {
-          registry.passages[id] = { ...record, en: passage.en, kps: passage.miniLesson.kps, updatedAt: new Date().toISOString() };
-        } else if (!record) {
-          registry.passages[id] = {
-            id, course: group.course, aspect: group.aspect, variant,
-            kps: passage.miniLesson.kps, en: passage.en, createdAt: new Date().toISOString()
-          };
-        }
-        const arr = passageArray(group.course);
-        if (arr) {
-          for (let i = arr.length - 1; i >= 0; i -= 1) if (arr[i] && arr[i].id === id) arr.splice(i, 1);
-          arr.push(passage);
-        }
-        produced.set(id, passage);
-        for (let i = builtPassages.length - 1; i >= 0; i -= 1) if (builtPassages[i].id === id) builtPassages.splice(i, 1);
-        builtPassages.push(passage);
-      });
+    const records = registry.passages ||= {};
+    const latest = new Map();
+    const gaps = {};
+    for (const record of Object.values(records)) {
+      if (!record?.evidence) continue;
+      const existing = latest.get(record.key);
+      if (!existing || record.variant > existing.variant) latest.set(record.key,record);
+    }
+    const threshold = ledger.config().threshold;
+    for (const entry of ledger.entries()) {
+      if (entry.count < threshold || (entry.streak || 0)>=3) continue;
+      const previous = latest.get(entry.key);
+      if (previous?.doneAt && entry.count <= previous.doneCount) continue;
+      const variant = previous ? previous.variant+(previous.doneAt?1:0) : 1;
+      const base = stableId(entry);
+      const id = variant===1?base:base+'-r'+variant;
+      if (records[id] && records[id].key!==entry.key) {
+        gaps[entry.key]=['短文标识冲突，原记录保留'];
+        continue;
+      }
+      const result = library.build({entry,variant});
+      if (result.missing?.length) gaps[entry.key]=result.missing;
+      if (!result.passage) continue;
+      records[id] = {...records[id], id, key:entry.key, course:entry.course, aspect:entry.aspect,
+        variant, count:entry.count, evidence:entry.evidence, matchEvidence:entry.matchEvidence};
+    }
+    for (const record of Object.values(records)) {
+      if (!record?.evidence) continue;
+      const result = library.build({entry:record,variant:record.variant});
+      if (!result.passage) continue;
+      const passage = {...result.passage,id:record.id};
+      const list=target(record.course);
+      if (rendered.has(passage.id)) {
+        const position=list?.findIndex(item=>item.id===passage.id);
+        if (position>=0) list[position]=passage;
+      } else list?.push(passage);
+      rendered.set(passage.id,passage);
     }
     write(registry);
-    return produced.size;
+    WMMiniLessons.gaps = gaps;
+    return rendered.size;
   }
-
-  const builtPassages = [];
-
-  let pending = false;
-  function onLedgerChange() {
-    /* 课堂页没有短文数据，只标记；练习页重新加载时统一生成 */
-    pending = true;
-  }
-
-  function refresh() { return build(); }
-
   function markDone(id) {
     const registry = read();
-    const record = registry.passages && registry.passages[id];
-    if (!record || record.doneAt) return;
+    const record = registry.passages?.[id];
+    if (!record?.evidence || record.doneAt) return;
+    const current = window.WMErrorLedger?.entries().find(entry=>entry.key===record.key);
+    record.doneCount = current?.count ?? record.count;
     record.doneAt = new Date().toISOString();
     write(registry);
   }
-
   function hookStore() {
-    const Store = window.WMStudyTools && window.WMStudyTools.Store;
-    if (!Store || !Store.prototype || Store.prototype.__miniLessonsHooked) return;
+    const Store = window.WMStudyTools?.Store;
+    if (!Store || Store.prototype.__miniLessonsHooked) return;
     const graduate = Store.prototype.graduate;
-    Store.prototype.graduate = function (type, item) {
-      const result = graduate.apply(this, arguments);
-      try { if (type === 'passage' && item && item.miniLesson && item.id) markDone(item.id); } catch {}
+    Store.prototype.graduate = function(type,item) {
+      const result = graduate.call(this,type,item);
+      if (type==='passage' && item?.miniLesson && item.id) markDone(item.id);
       return result;
     };
     Store.prototype.__miniLessonsHooked = true;
   }
-
-  function passages() { return builtPassages.slice(); }
-
-  return { build, refresh, onLedgerChange, read, normalize, passages, markDone, hookStore };
+  return {build,refresh:build,read,normalize,markDone,hookStore,passages:()=>[...rendered.values()],gaps:{}};
 })();
-
-(function () {
-  'use strict';
-  try { window.WMMiniLessons.build(); } catch (error) { console.warn('[Goldy] mini lessons failed', error); }
-  try { window.WMMiniLessons.hookStore ? window.WMMiniLessons.hookStore() : null; } catch {}
-})();
+window.WMMiniLessons.build();
+window.WMMiniLessons.hookStore();

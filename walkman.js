@@ -39,6 +39,10 @@ function showMeaning(){
 }
 function syncMeaningButtons(){
  for(const button of [meaningButton,bottomMeaning]){
+  button.hidden=!!transcript?.alwaysBilingual;
+  button.toggleAttribute('data-review-hidden',button.hidden);
+  if(button.hidden)button.style.setProperty('display','none','important');
+  else button.style.removeProperty('display');
   button.setAttribute('aria-expanded',String(meaningVisible));
   WMStudyIcons.set(button,'eye',meaningVisible?'Hide meaning':'Show meaning');
  }
@@ -116,7 +120,7 @@ function updatePassage(item){
   passageHost.append(transcript.element);
  }
 }
-function show(){const current=book?.items?.[index];if(current)window.WMVoiceInventory?.prioritize([{text:current.en,locale:'en-GB'},{text:current.zh,locale:'zh-CN'}],true);transport();for(const opt of $('category').options){const c=catalog?.categories?.find(c=>c.id===opt.value);if(c)opt.textContent=c.zh}$('category').title=$('category').selectedOptions[0]?.textContent||'Category';const x=book?.items[index],source=type==='word'&&x?lib.lessonLabel?.(x):'';lessonSource.textContent=source||'';lessonSource.hidden=!source;updatePassage(x);meaningButton.disabled=bottomMeaning.disabled=topPlay.disabled=!x;if(!transcript)showMeaning();else { $('chinese').hidden=true; syncMeaningButtons();} $('english').hidden=!!transcript;$('english').style.whiteSpace=type==='passage'?'pre-line':'';$('english').textContent=x?.en||(loading?'Loading · 正在加载':favoritesOnly?'No unlearned favorites · 暂无待练收藏':book?.allLearned?'All learned · 全部已学会':'No content · 暂无内容');$('chinese').textContent=x?.zh||'';$('book-title').textContent=book?(type==='passage'?book.titleEn:book.titleZh+' · '+(book.titleEn||'')):'';$('position').textContent=x?(index+1)+' / '+book.items.length:book?'0 / 0':'';const totals=studyStore.counts(type,scopeItems());learnedSplit.update('❤️ Learned',totals.learned,!x);favoriteSplit.update((x&&studyStore.hasFavorite(type,x)?'⭐':'☆')+' Favorites',totals.favorites,!x);$('favorite').setAttribute('aria-pressed',String(!!x&&studyStore.hasFavorite(type,x)));$('favorites-only').hidden=!favoritesOnly;$('favorites-only').textContent=type==='passage'?'All items':'All items · 普通练习';$('position').classList.toggle('is-favorites',favoritesOnly);$('position').setAttribute('aria-label',favoritesOnly?'Favorites · 收藏练习':'Regular practice · 普通练习');['play','prev','next','learned','favorite'].forEach(id=>$(id).disabled=!x);counts()}
+function show(){const current=book?.items?.[index];if(current)window.WMVoiceInventory?.prioritize((type==='passage'&&findPassage(current)?.reviewAudio?.filter(part=>part.text))||[{text:current.en,locale:'en-GB'},{text:current.zh,locale:'zh-CN'}],true);transport();for(const opt of $('category').options){const c=catalog?.categories?.find(c=>c.id===opt.value);if(c)opt.textContent=c.zh}$('category').title=$('category').selectedOptions[0]?.textContent||'Category';const x=book?.items[index],source=type==='word'&&x?lib.lessonLabel?.(x):'';lessonSource.textContent=source||'';lessonSource.hidden=!source;updatePassage(x);meaningButton.disabled=bottomMeaning.disabled=topPlay.disabled=!x;if(!transcript)showMeaning();else { $('chinese').hidden=true; syncMeaningButtons();} $('english').hidden=!!transcript;$('english').style.whiteSpace=type==='passage'?'pre-line':'';$('english').textContent=x?.en||(loading?'Loading · 正在加载':favoritesOnly?'No unlearned favorites · 暂无待练收藏':book?.allLearned?'All learned · 全部已学会':'No content · 暂无内容');$('chinese').textContent=x?.zh||'';$('book-title').textContent=book?(type==='passage'?book.titleEn:book.titleZh+' · '+(book.titleEn||'')):'';$('position').textContent=x?(index+1)+' / '+book.items.length:book?'0 / 0':'';const totals=studyStore.counts(type,scopeItems());learnedSplit.update('❤️ Learned',totals.learned,!x);favoriteSplit.update((x&&studyStore.hasFavorite(type,x)?'⭐':'☆')+' Favorites',totals.favorites,!x);$('favorite').setAttribute('aria-pressed',String(!!x&&studyStore.hasFavorite(type,x)));$('favorites-only').hidden=!favoritesOnly;$('favorites-only').textContent=type==='passage'?'All items':'All items · 普通练习';$('position').classList.toggle('is-favorites',favoritesOnly);$('position').setAttribute('aria-label',favoritesOnly?'Favorites · 收藏练习':'Regular practice · 普通练习');['play','prev','next','learned','favorite'].forEach(id=>$(id).disabled=!x);counts()}
 function timeout(p,ms){return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('存储或加载超时，请重试')),ms))])}
 async function readBook(entry){
  if(entry.items)return C.validate(entry);
@@ -161,6 +165,7 @@ async function listBooks(prefer,{review=false,target}={}){
 function tabs(){C.types.forEach(t=>{const b=document.createElement('button');const zh=document.createElement('span'),en=document.createElement('small');zh.className='type-zh';zh.textContent=names[t][0];en.textContent=names[t][1];b.append(en,zh);b.dataset.type=t;b.setAttribute('aria-pressed',String(t===type));b.onclick=()=>{stop();type=t;$('spell-setting').hidden=type!=='word';restoreFilter();syncLessonView();document.querySelectorAll('#types button').forEach((x,i)=>x.setAttribute('aria-pressed',String(C.types[i]===type)));listBooks();persist()};$('types').append(b)})}
 function audioParts(item){
  const passage=type==='passage'&&findPassage(item);
+ if(passage?.reviewAudio)return passage.reviewAudio.map(({text,locale,src})=>({text,lang:locale,src}));
  if(passage)return passage.lines.flatMap(([en,zh])=>[
   ...en.split(/(\/[^/]+\/)/u).map(part=>part.trim()).filter(Boolean).map(segment=>{
    const sound=WMA1Lesson.sounds.find(x=>x.en===segment);

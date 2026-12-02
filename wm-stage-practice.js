@@ -99,7 +99,7 @@ async function listen(){
  if(t!==audioEpoch)return;
  const status=$('status');
  status.textContent=type==='passage'?'Loading audio':'Loading audio · 正在准备语音';
- const parts=x.audioSegments?.map(text=>{
+ const parts=x.reviewAudio || x.audioSegments?.map(text=>{
   const sound=WMA1Lesson.sounds.find(item=>item.en===text);
   return sound?{src:'audio/a1-lesson-1/'+sound.id+'.mp3'}:{text,locale:'en-GB'};
  }) || (skill==='writing'?[{text:x.en,locale:'en-GB'},{text:x.zh,locale:'zh-CN'}]:[{text:x.en,locale:'en-GB'}]);
@@ -246,11 +246,15 @@ function syncProgressActions() {
  syncReadingPlayback();
  const reveal=$('reveal'), label=passageView?'meaning':'answer';
  progressListen.disabled=$('listen').disabled;
+ progressReveal.hidden=!!item()?.personalReview;
+ progressReveal.toggleAttribute('data-review-hidden',progressReveal.hidden);
+ if(progressReveal.hidden)progressReveal.style.setProperty('display','none','important');
+ else progressReveal.style.removeProperty('display');
  progressReveal.disabled=reveal.disabled;
  progressReveal.setAttribute('aria-expanded',String(revealed));
  WMStudyIcons.set(progressReveal,'eye',(revealed?'Hide ':'Show ')+label);
 }
-function draw(){const x=item();if(x)window.WMVoiceInventory?.prioritize([{text:x.en,locale:'en-GB'},{text:x.zh,locale:'zh-CN'}],true);const settle=window.WMViewportStability?.begin()||(()=>{});try{drawContent()}finally{syncProgressActions();settle()}}
+function draw(){const x=item();if(x)window.WMVoiceInventory?.prioritize(x.reviewAudio?.filter(part=>part.text)||[{text:x.en,locale:'en-GB'},{text:x.zh,locale:'zh-CN'}],true);const settle=window.WMViewportStability?.begin()||(()=>{});try{drawContent()}finally{syncProgressActions();settle()}}
 function mountEntry(){
  if(!entryUI)entryUI=new WMPracticeUI.Entry($('entry'),{
   clear:$('clear'),onManual:()=>{audioEpoch++;voice.stop();if(mic.state!=='idle')void mic.cancel()},
@@ -270,7 +274,14 @@ function mountEntry(){
   else judge(true);
  };
 }
-function drawContent(){document.querySelector('.pte-instruction-tip')?.remove();lessonView?.destroy();lessonView=null;if(passageView){questionHost.after(actionRow);passageView.destroy();passageView=null;}usedManual=false;usedListen=false;stop();actionRow.hidden=false;locked=false;usedShow=false;hadWrong=false;index=Math.max(0,Math.min(Math.max(0,items().length-1),index));const x=item();const source=type==='word'&&x?lib.lessonLabel?.(x):'';lessonSource.textContent=source||'';lessonSource.hidden=!source;$('answers').replaceChildren();$('pieces').replaceChildren();$('built').replaceChildren();$('entry').value='';wordFeedback.replaceChildren();$('status').textContent='';$('status').dataset.state='';$('input-area').dataset.state='';revealed=false;WMStudyIcons.set($('reveal'),'eye','Show answer');$('reveal').setAttribute('aria-expanded','false');$('stage').value=stage.id;for(const opt of $('stage').options){const st=lib.byId[opt.value];opt.textContent=st.zh}$('stage').title=$('stage').selectedOptions[0]?.textContent||'Category';if($('level-label'))$('level-label').textContent=stage.en;if($('level-en'))$('level-en').textContent=stage.zh;if($('total'))$('total').textContent=WMStudyTools.learnedWords(skill).size;$('position').textContent=stage.en+' · '+stage.zh;$('answer-progress').textContent=(x?index+1:0)+' / '+items().length;updateTools();$('listen').disabled=$('reveal').disabled=$('mic').disabled=!x;$('translation').textContent=x?.zh||'';$('translation').hidden=skill!=='speaking';$('prompt').hidden=false;$('prompt').lang=skill==='writing'?'zh-CN':'en';$('prompt').textContent=!x?(favoritesOnly?'No unlearned favorites · 暂无待练收藏':stage[type].length?'All learned · 全部已学会':'No material available · 暂无内容'):skill==='listening'?'Listen and choose the meaning · 听音选择句意':skill==='writing'?x.zh:x.en;WMStudyIcons.set($('listen'),'speaker','Listen again');WMStudyIcons.set($('prev'),'previous','Previous');WMStudyIcons.set($('next'),'next','Next');$('mic').hidden=!entrySkill;WMStudyIcons.set($('mic'),'mic','Read aloud');$('input-area').hidden=!entrySkill;$('entry').disabled=!x;$('reveal').hidden=false;if($('finish'))$('finish').hidden=true;document.querySelectorAll('#types button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.type===type)));if(readingPlayback)questionHost.append(readingPlayback.row);if(!x){if(entrySkill)mountEntry();else{entryUI?.suspend();actionRow.hidden=true}return;}
+function drawContent(){
+ if ($('reveal').hasAttribute('data-review-hidden')) $('reveal').style.removeProperty('display');
+ $('reveal').removeAttribute('data-review-hidden');
+ if(readingPlayback){
+  readingPlayback.reveal.hidden=false;
+  if(readingPlayback.reveal.hasAttribute('data-review-hidden'))readingPlayback.reveal.style.removeProperty('display');
+  readingPlayback.reveal.removeAttribute('data-review-hidden');
+ }document.querySelector('.pte-instruction-tip')?.remove();lessonView?.destroy();lessonView=null;if(passageView){questionHost.after(actionRow);passageView.destroy();passageView=null;}usedManual=false;usedListen=false;stop();actionRow.hidden=false;locked=false;usedShow=false;hadWrong=false;index=Math.max(0,Math.min(Math.max(0,items().length-1),index));const x=item();const source=type==='word'&&x?lib.lessonLabel?.(x):'';lessonSource.textContent=source||'';lessonSource.hidden=!source;$('answers').replaceChildren();$('pieces').replaceChildren();$('built').replaceChildren();$('entry').value='';wordFeedback.replaceChildren();$('status').textContent='';$('status').dataset.state='';$('input-area').dataset.state='';revealed=false;WMStudyIcons.set($('reveal'),'eye','Show answer');$('reveal').setAttribute('aria-expanded','false');$('stage').value=stage.id;for(const opt of $('stage').options){const st=lib.byId[opt.value];opt.textContent=st.zh}$('stage').title=$('stage').selectedOptions[0]?.textContent||'Category';if($('level-label'))$('level-label').textContent=stage.en;if($('level-en'))$('level-en').textContent=stage.zh;if($('total'))$('total').textContent=WMStudyTools.learnedWords(skill).size;$('position').textContent=stage.en+' · '+stage.zh;$('answer-progress').textContent=(x?index+1:0)+' / '+items().length;updateTools();$('listen').disabled=$('reveal').disabled=$('mic').disabled=!x;$('translation').textContent=x?.zh||'';$('translation').hidden=skill!=='speaking';$('prompt').hidden=false;$('prompt').lang=skill==='writing'?'zh-CN':'en';$('prompt').textContent=!x?(favoritesOnly?'No unlearned favorites · 暂无待练收藏':stage[type].length?'All learned · 全部已学会':'No material available · 暂无内容'):skill==='listening'?'Listen and choose the meaning · 听音选择句意':skill==='writing'?x.zh:x.en;WMStudyIcons.set($('listen'),'speaker','Listen again');WMStudyIcons.set($('prev'),'previous','Previous');WMStudyIcons.set($('next'),'next','Next');$('mic').hidden=!entrySkill;WMStudyIcons.set($('mic'),'mic','Read aloud');$('input-area').hidden=!entrySkill;$('entry').disabled=!x;$('reveal').hidden=false;if($('finish'))$('finish').hidden=true;document.querySelectorAll('#types button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.type===type)));if(readingPlayback)questionHost.append(readingPlayback.row);if(!x){if(entrySkill)mountEntry();else{entryUI?.suspend();actionRow.hidden=true}return;}
 if(skill==='reading'||skill==='listening'){
  questionHost.after(actionRow);
  actionRow.replaceChildren($('listen'),$('reveal'));
@@ -278,7 +289,14 @@ if(skill==='reading'||skill==='listening'){
 }
 if(type==='passage'&&x.lines&&window.WMA1PassagePractice){
  $('prompt').hidden=true;$('translation').hidden=true;
- $('reveal').hidden=false;
+ $('reveal').hidden=!!x.personalReview;
+ $('reveal').toggleAttribute('data-review-hidden',!!x.personalReview);
+ if(x.personalReview)$('reveal').style.setProperty('display','none','important');
+ if(readingPlayback){
+  readingPlayback.reveal.hidden=!!x.personalReview;
+  readingPlayback.reveal.toggleAttribute('data-review-hidden',!!x.personalReview);
+  if(x.personalReview)readingPlayback.reveal.style.setProperty('display','none','important');
+ }
  WMStudyIcons.set($('reveal'),'eye','Show meaning');
  const speaking=skill==='speaking';
  passageView=window.WMA1PassagePractice.mount({host:$('answers'),transcriptHost:questionHost,passage:x,skill,

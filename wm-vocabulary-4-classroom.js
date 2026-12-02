@@ -80,7 +80,6 @@
   const lesson3Revision=number===3?window.WMLesson3Revision:null;
   const teachingData=courseData.classroomView||(lesson3Revision?lesson3Revision.apply(courseData):courseData);
   const lesson3Overview=lesson3Revision?lesson3Revision.overview(WMVocabulary4.lesson3):WMVocabulary4.lesson3;
-  const audio=WMA1Audio;
   const key='goldy-vocabulary-4:practice';
   const modes=['meaning','class'];
   const questions=words.flatMap(word=>word.uses.flatMap(use=>modes.map(mode=>({
@@ -201,6 +200,7 @@
   const cardNarration=(word,uses)=>uses.flatMap((use,i)=>narration(word,use,number!==3||i===0));
   const multi=(number===3?WMVocabulary4.targets:targets).filter(word=>new Set(word.uses.map(use=>use.part)).size>1);
   function mount(root){
+    const audio=WMA1Audio;
     const course=WMClassroomCatalog.lessons.find(lesson=>lesson.number===number);
     const audioStatus=node('p','','a1-status');
     audioStatus.setAttribute('role','status');
@@ -630,7 +630,7 @@
       if(current.__review){
         const block=window.WMQuizReview.question(current,{index:cursor,total:order.length,
           onRight:q=>{window.WMQuizReview.resolve(String(number),q);refresh();timer=setTimeout(()=>{cursor=nav().nextPending(cursor);draw();},850);},
-          onWrong:q=>{window.WMQuizReview.attach(String(number),order,q);refresh();}
+          onWrong:(q,chosen)=>{window.WMQuizReview.attach(String(number),order,q,chosen);refresh();}
         });
         task.replaceChildren(...block.children,navigationRow(cursor));return;
       }
@@ -666,7 +666,7 @@
             choices:[...choices],
             answers:[correct],
             multi:false
-          },order);refresh();task.querySelector('.a1-quiz-nav')?.replaceWith(navigationRow(cursor));
+          },order,null,[choice]);refresh();task.querySelector('.a1-quiz-nav')?.replaceWith(navigationRow(cursor));
           return;
         }
         locked=true;stop();
@@ -721,7 +721,28 @@
     window.addEventListener('pagehide',()=>{clearTimeout(timer);stop()});
     window.addEventListener('pageshow',event=>{if(event.persisted&&!task.hidden){record=read();draw()}});
   }
-  return {mount,complete};
+  function reviewSource(useId) {
+    for (const word of teachingData.words) {
+      const use=word.uses.find(row=>row.id===useId);
+      if (!use) continue;
+      const prep=prepCard(word,use);
+      return {word,use,gloss:cardGloss(word,use),translation:cardTranslation(word,use),
+        explanation:explanation(word,use),definition:lesson3Overview?.defs?.[use.part]||classes[use.part]?.intro,
+        prep,prepIntro:prep?prepData.intro:null};
+    }
+    if (number===3) {
+      for (const word of courseData.words) {
+        const use=word.uses.find(row=>row.id===useId);
+        if (!use) continue;
+        const group=lesson3Overview.summaryGroups?.find(row=>row.word===word.en);
+        const summary=group?.items.find(row=>row[2]===use.sentence && row[3]===use.sentenceZh);
+        if (summary) return {word,use,gloss:use.gloss,translation:use.sentenceZh,
+          explanation:summary[4],definition:lesson3Overview.defs[use.part],summaryRule:summary[1]};
+      }
+    }
+    return null;
+  }
+  return {mount,complete,reviewSource};
   }
   window.WMVocabularyClassrooms=Object.fromEntries(Object.entries(WMVocabulary4.courses).map(([id,c])=>[id,makeClassroom(c)]));
 })();
