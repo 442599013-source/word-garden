@@ -49,3 +49,20 @@
 [data-review-hidden] { display: none !important; }
 .a1-personal-review .a1-review-en { margin: .75rem 0 .2rem; }
 .a1-personal-review .a1-review-zh { margin: 0 0 .5rem; }
+
+/* Scoped personal-review typography: ordinary passages retain their original styling. */
+.a1-personal-review .a1-passage-header {
+  display: grid; gap: .35rem; padding: 1rem .95rem; margin-bottom: .9rem;
+  border: 1px solid #d9c9eb; border-radius: 1rem; background: #f6f0fc;
+  color: #38264f; overflow-wrap: anywhere;
+}
+.a1-personal-review .a1-review-kicker { margin: 0; font-size: .7rem; font-weight: 750; letter-spacing: .09em; color: #755399; }
+.a1-personal-review .a1-review-title { font-size: 1.25rem; line-height: 1.35; font-weight: 750; text-wrap: pretty; }
+.a1-personal-review .a1-review-title-zh { margin: 0; font-size: .82rem; line-height: 1.5; color: #62616c; }
+.a1-personal-review .a1-review-section { display: grid; gap: .65rem; padding: .8rem 0 1rem; border-bottom: 1px solid #e1d9eb; }
+.a1-personal-review .a1-review-section-heading { padding-inline-start: .65rem; border-inline-start: 3px solid #9475b8; }
+.a1-personal-review .a1-review-section-heading h3 { margin: 0; font-size: 1rem; line-height: 1.4; color: #493360; }
+.a1-personal-review .a1-review-section-zh { font-size: .78rem; line-height: 1.5; font-weight: 400 !important; color: #66616c; }
+.a1-personal-review .a1-review-pair { display: grid; gap: .18rem; min-width: 0; padding: 0 .15rem; }
+.a1-personal-review .a1-review-pair .a1-review-en { margin: 0; font-size: 1rem; line-height: 1.6; font-weight: 500; overflow-wrap: anywhere; text-wrap: pretty; }
+.a1-personal-review .a1-review-pair .a1-review-zh { margin: 0; font-size: .82rem; line-height: 1.6; font-weight: 400; color: #66616c; overflow-wrap: anywhere; }

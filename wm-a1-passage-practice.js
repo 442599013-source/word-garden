@@ -15,6 +15,45 @@
     return control;
   }
 
+  // Presentation only: keep the original passage and audio identities unchanged.
+  function reviewClauses(text, chinese) {
+    const value = String(text ?? '');
+    const result = [], stack = [];
+    const brackets = {'(':')','（':'）','[':']','【':'】','「':'」','『':'』','“':'”','‘':'’','《':'》'};
+    let start = 0, quote = false;
+    for (let i = 0; i < value.length; i++) {
+      const c = value[i], next = value[i+1] || '', prev = value[i-1] || '';
+      if (stack.length && c === stack[stack.length-1]) { stack.pop(); continue; }
+      if (c === '"') { quote = !quote; continue; }
+      if (brackets[c]) { stack.push(brackets[c]); continue; }
+      if (stack.length || quote) continue;
+      const punctuation = chinese ? /[，,。！？；;!?]/ : /[,.;!?]/;
+      if (!punctuation.test(c)) continue;
+      if (/[.,]/.test(c) && /\d/.test(prev) && /\d/.test(next)) continue;
+      if (c === '.' && (!chinese && /(?:\b(?:Mr|Mrs|Ms|Dr|e\.g|i\.e|etc)|\b[A-Z])\.$/i.test(value.slice(start,i+1)))) continue;
+      if (!chinese && next && !/\s/.test(next) && /[.!?]/.test(c)) continue;
+      while (i+1 < value.length && /[.!?。！？]/.test(value[i+1])) i++;
+      const chunk = value.slice(start,i+1).trim();
+      if (chunk) result.push(chunk);
+      start = i+1;
+    }
+    const rest = value.slice(start).trim();
+    if (rest) result.push(rest);
+    return result;
+  }
+
+  function reviewPairs(en, zh) {
+    const english = reviewClauses(en, false), chinese = reviewClauses(zh, true);
+    // Only pair when the source has matching clause boundaries. Never invent translations.
+    if (english.length > 1 && english.length === chinese.length &&
+        english.every((part,i) => {
+          const ending = /[,;]$/.test(part) ? 'clause' : /[.!?]$/.test(part) ? 'sentence' : 'end';
+          const translated = /[，,；;]$/.test(chinese[i]) ? 'clause' : /[。！？.!?]$/.test(chinese[i]) ? 'sentence' : 'end';
+          return ending === translated;
+        })) return english.map((part,i)=>[part,chinese[i]]);
+    return [[en,zh]];
+  }
+
   function buildTranscript(passage) {
     const element = make('div', '', 'a1-passage-transcript');
     const header = make('header', '', 'a1-passage-header');
@@ -22,22 +61,34 @@
     element.append(header);
     if (passage.personalReview && passage.reviewSections) {
       element.classList.add('a1-personal-review');
-      const chineseTitle = make('p',passage.titleZh);
+      header.replaceChildren();
+      const titleText = String(passage.title || '').replace(/^Personal Review\s*·\s*/, '');
+      const chineseText = String(passage.titleZh || '').replace(/^错题小课堂\s*·\s*/, '');
+      const eyebrow = make('p','PERSONAL REVIEW','a1-review-kicker');
+      const title = make('h2',titleText,'a1-review-title');
+      title.lang = 'en-GB';
+      const chineseTitle = make('p',chineseText,'a1-review-title-zh');
       chineseTitle.lang = 'zh-CN';
-      header.append(chineseTitle);
+      header.append(eyebrow,title,chineseTitle);
       for (const section of passage.reviewSections) {
-        const group = make('section','', 'a1-passage-turn');
+        const group = make('section','', 'a1-passage-turn a1-review-section');
+        const heading = make('div','', 'a1-review-section-heading');
         const title = make('h3',section.title[0]);
         title.lang = 'en-GB';
-        const titleZh = make('p',section.title[1]);
+        const titleZh = make('p',section.title[1],'a1-review-section-zh');
         titleZh.lang = 'zh-CN';
-        group.append(title,titleZh);
+        heading.append(title,titleZh);
+        group.append(heading);
         for (const [en,zh] of section.items) {
-          const english = make('p',en,'a1-review-en');
-          const chinese = make('p',zh,'a1-review-zh');
-          english.lang = 'en-GB';
-          chinese.lang = 'zh-CN';
-          group.append(english,chinese);
+          for (const [englishText,chineseText] of reviewPairs(en,zh)) {
+            const pair = make('div','','a1-review-pair');
+            const english = make('p',englishText,'a1-review-en');
+            const chinese = make('p',chineseText,'a1-review-zh');
+            english.lang = 'en-GB';
+            chinese.lang = 'zh-CN';
+            pair.append(english,chinese);
+            group.append(pair);
+          }
         }
         element.append(group);
       }
