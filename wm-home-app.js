@@ -250,8 +250,10 @@ const stored=safeRead();
 const data={nickname:typeof stored.nickname==='string'?stored.nickname:'',sound:stored.sound!==false,accent:stored.accent==='en-GB'?'en-GB':'en-US',voiceChoice:typeof stored.voiceChoice==='string'?stored.voiceChoice:'',voiceSpeed:[0.75,0.9,1,1.15,1.3].includes(Number(stored.voiceSpeed))?Number(stored.voiceSpeed):1,learnedWords:Array.isArray(stored.learnedWords)?stored.learnedWords:[],examHistory:Array.isArray(stored.examHistory)?stored.examHistory:[],passedLevels:Array.isArray(stored.passedLevels)?stored.passedLevels:[],
  stage:stored.stage||null,wordsEliminated:Array.isArray(stored.learnedWords)?new Set(stored.learnedWords).size:0,examScores:Array.isArray(stored.examHistory)?stored.examHistory.map(x=>x.score):Array.isArray(stored.examScores)?stored.examScores:[],pteScores:stored.pteScores||{},azureVoice:stored.azureVoice||'',azureChineseVoice:stored.azureChineseVoice||'zh-CN-XiaoxiaoNeural',wordsSeen:Array.isArray(stored.wordsSeen)?stored.wordsSeen:[],studyDays:Array.isArray(stored.studyDays)?stored.studyDays:[],examMistakes:Array.isArray(stored.examMistakes)?stored.examMistakes:[]};
 const authReturnKey='wm-auth-return';
+const signupKey='goldy-auth-pending-verification';
 window.WMAuth={user:null,status:'正在连接账户…',pending:false};
 let wmFirebase=null;
+let wmAuthInit=null;
 let returnToAccount=false;
 try{
  returnToAccount=sessionStorage.getItem(authReturnKey)==='1';
@@ -305,7 +307,7 @@ function accountPanel(route){
  return `<section class="inner-panel wm-account" aria-label="账户">
  ${authCrest(register?'开启英语魔法之旅':'欢迎回到魔法花园',register?'Create your learning account':'Welcome back, learner')}
  ${message}
- <form class="wm-auth-fields" data-auth-form="${register?'signup':'login'}">
+ <form class="wm-auth-fields" data-auth-form="${register?'signup':'login'}" novalidate>
  <label class="input-label" for="authEmail">邮箱 · Email</label><input id="authEmail" class="input" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" required>
  <label class="input-label" for="authPassword">游戏密码 · Game password</label><input id="authPassword" class="input" type="password" autocomplete="${register?'new-password':'current-password'}"${register?' minlength="6"':''} required aria-describedby="authPasswordTip">
  <p class="secondary-info" id="authPasswordTip">${register?'请设一个至少 6 位的游戏密码，不要用邮箱本身的密码。':'请输入你为本游戏设置的密码，不是邮箱密码。'}</p>
@@ -350,6 +352,8 @@ function authError(error){
    return '邮箱地址不正确，请检查。';
   case 'auth/weak-password':
    return '游戏密码至少需要 6 位。';
+  case 'auth/password-does-not-meet-requirements':
+   return '这个密码不符合要求。请试用包含大小写字母和数字的较长密码。';
   case 'auth/too-many-requests':
    return '尝试过于频繁，请稍后再试。';
   case 'auth/network-request-failed':
@@ -360,7 +364,39 @@ function authError(error){
    return '操作失败：'+(error.code||error.message||'请重试。');
  }
 }
+function pendingSignup(user) {
+ try{
+  const row=JSON.parse(sessionStorage.getItem(signupKey)||'null');
+  if(!row)return false;
+  if(Date.now()-row.at>300000){sessionStorage.removeItem(signupKey);return false;}
+  return Boolean(user?.email && user.email.toLowerCase()===row.email);
+ }catch{return false;}
+}
+function clearPendingSignup(){
+ try{sessionStorage.removeItem(signupKey)}catch{}
+}
+async function sendNewAccountVerification(user,{fallback=false}={}){
+ const pending=pendingSignup(user);
+ if(!pending&&!fallback)return;
+ // Before the sync layer reloads into this UID, do not send a request that the reload may interrupt.
+ if(!window.GoldyLearningSync?.isCurrentAccount(user.uid))return;
+ clearPendingSignup();
+ if(user.emailVerified){authStatus('账号已创建，邮箱已验证。');return;}
+ authStatus('账号已创建，正在发送验证邮件…');
+ try{
+  await wmFirebase.sdk.sendEmailVerification(user);
+  if(wmFirebase.auth.currentUser?.uid===user.uid)authStatus('账号已创建，验证邮件已发送。请查看收件箱和垃圾邮件。');
+ }catch{
+  if(wmFirebase.auth.currentUser?.uid===user.uid)authStatus('账号已创建，但验证邮件未发送。请点「重发验证邮件」。');
+ }
+}
 async function initWMFirebase(){
+ if(wmFirebase)return;
+ if(wmAuthInit)return wmAuthInit;
+ wmAuthInit=wireWMFirebase();
+ try{return await wmAuthInit;}finally{wmAuthInit=null;}
+}
+async function wireWMFirebase(){
  try{
   const {auth,sdk}=await window.GoldyLearningSync.connect();
   wmFirebase={auth,sdk};
@@ -368,6 +404,7 @@ async function initWMFirebase(){
    if(user?.uid!==WMAuth.user?.uid||user?.emailVerified!==WMAuth.user?.emailVerified){
     syncAuthUser(user);
    }else if(!WMAuth.pending&&WMAuth.status==='正在连接账户…')authStatus('');
+   if(user)void sendNewAccountVerification(user);
   });
   if(returnToAccount){
    try{
@@ -380,14 +417,30 @@ async function initWMFirebase(){
  }catch(error){authStatus('暂时无法连接账户，请重试。')}
 }
 async function wmAuthAction(action){
- if(!wmFirebase){authStatus('账户服务尚未连接，请稍后再试。');return}
  if(WMAuth.pending)return;
- const {sdk,auth}=wmFirebase;
- const email=document.getElementById('authEmail')?.value.trim()||'';
- const password=document.getElementById('authPassword')?.value||'';
+ const emailInput=document.getElementById('authEmail');
+ const passwordInput=document.getElementById('authPassword');
+ const email=emailInput?.value.trim()||'';
+ const password=passwordInput?.value||'';
+ if(['signup','login','reset'].includes(action)){
+  if(!email){authStatus('请填写你的邮箱地址。');emailInput?.focus();return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){authStatus('邮箱地址格式不正确，请检查 @ 和后缀。');emailInput?.focus();return;}
+ }
+ if(['signup','login'].includes(action)&&!password){authStatus('请填写游戏密码，不是邮箱的密码。');passwordInput?.focus();return;}
+ if(action==='signup'&&password.length<6){authStatus('游戏密码至少需要 6 位。');passwordInput?.focus();return;}
  WMAuth.pending=true;
  document.querySelectorAll('[data-auth], [data-auth-submit]').forEach(button=>button.disabled=true);
+ let signupStarted=false;
  try{
+  if(!wmFirebase){
+   authStatus('正在连接账户服务…');
+   try{await initWMFirebase();}catch{}
+   if(!wmFirebase){authStatus('连不上账户服务，请检查网络后重试。');return;}
+  }
+  const {sdk,auth}=wmFirebase;
+  if(action==='signup')authStatus('正在创建游戏账号…');
+  else if(action==='login')authStatus('正在登录…');
+  else if(action==='reset')authStatus('正在请求重置邮件…');
   if(action==='legacy-google'){
    const provider=new sdk.GoogleAuthProvider();
    authStatus('正在验证原账号…');
@@ -430,13 +483,16 @@ async function wmAuthAction(action){
    if(auth.currentUser?.uid!==current.uid)return;
    authStatus('原账号已验证，请重新输入并保存游戏密码。');
   }else if(action==='signup'){
-   if(password.length<6)throw Error('密码至少 6 位。');
+   let saved=false;
+   try{sessionStorage.setItem(signupKey,JSON.stringify({email:email.toLowerCase(),at:Date.now()}));saved=true;}catch{}
+   signupStarted=true;
    const result=await sdk.createUserWithEmailAndPassword(auth,email,password);
-   try{
-    await sdk.sendEmailVerification(result.user);
-    syncAuthUser(result.user,'账号已注册，验证邮件已发送。请打开邮箱完成验证。');
-   }catch{
-    syncAuthUser(result.user,'账号已注册，但验证邮件未发送。请点「重发验证邮件」。');
+   signupStarted=false;
+   if(window.GoldyLearningSync?.isCurrentAccount(result.user.uid)){
+    if(pendingSignup(result.user)||!saved){
+     syncAuthUser(result.user,'账号已创建。');
+     await sendNewAccountVerification(result.user,{fallback:!saved});
+    }
    }
   }else if(action==='login'){
    const result=await sdk.signInWithEmailAndPassword(auth,email,password);
@@ -454,6 +510,7 @@ async function wmAuthAction(action){
    syncAuthUser(null,'已退出登录。');
   }
  }catch(error){
+  if(signupStarted)clearPendingSignup();
   try{sessionStorage.removeItem(authReturnKey)}catch{}
   authStatus(authError(error));
  }finally{

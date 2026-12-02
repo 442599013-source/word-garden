@@ -425,6 +425,7 @@
   });
   window.GoldyLearningSync = {
     connect, legacyAvailable, importLegacy, calendarDay,
+    isCurrentAccount: uid => valid && Boolean(uid) && uid === account && uid === scope(),
     state: () => netState,
     resumeAccount() {
       const key = prefix + 'resume-account';
