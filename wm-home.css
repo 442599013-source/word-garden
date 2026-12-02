@@ -50,13 +50,11 @@ html,body,body:has(.beach-home),#shell{background:#fff!important;background-imag
   margin-inline: auto;
   box-sizing: border-box;
 }
-.wm-account .wm-auth-google,
 .wm-account .wm-auth-actions .secondary-action,
 .wm-account .wm-auth-email-form .secondary-action {
   margin-block: 0;
   min-height: 44px;
 }
-.wm-account .wm-auth-google small { display: block; margin-top: .15rem; }
 .wm-account .wm-auth-email-form {
   border-top: 1px solid rgb(116 68 156 / 20%);
   padding-top: .6rem;
@@ -74,3 +72,82 @@ html,body,body:has(.beach-home),#shell{background:#fff!important;background-imag
 .wm-account .wm-auth-email { overflow-wrap: anywhere; font-weight: 650; margin: 0; }
 .wm-account .secondary-info { margin: 0; }
 .wm-account .wm-auth-status:empty { display: none; }
+
+.wm-account .wm-auth-fields { display: grid; gap: .55rem; min-width: 0; }
+.wm-account .wm-auth-fields .primary-action { margin-block: .2rem 0; min-height: 44px; }
+
+/* Garden account scene: scoped to the account card, not the game artwork or home. */
+.wm-auth-page{--auth-ink:#392454;--auth-muted:#625174;--auth-edge:#e5d9ee}
+.wm-auth-page .wm-account.inner-panel{
+ position:relative;isolation:isolate;overflow:hidden;width:min(100%,29rem);
+ gap:.8rem;padding:clamp(16px,5vw,28px);
+ border:1px solid #ffffffeb;border-radius:28px;
+ background:radial-gradient(ellipse at 0 12%,#fbe4f0 0%,transparent 52%),
+   radial-gradient(ellipse at 100% 14%,#ebe0ff 0%,transparent 55%),linear-gradient(165deg,#fffaff 12%,#fff 70%,#f9f5ff 100%);
+ color:var(--auth-ink);box-shadow:0 16px 44px #34204736,inset 0 0 0 1px #e6d9e6
+}
+.wm-auth-hero{
+ position:relative;display:grid;justify-items:center;gap:.22rem;text-align:center;
+ padding:.2rem .25rem 1rem;border-bottom:1px solid var(--auth-edge);
+ background:radial-gradient(ellipse at 50% 20%,#fff4d99c 0%,transparent 58%)
+}
+.wm-auth-orbit{
+ width:62px;height:62px;display:grid;place-items:center;border-radius:50%;
+ color:#8a5d30;background:radial-gradient(circle,#fffdf7 0%,#fff0cb 70%,#f6deae);
+ box-shadow:0 5px 18px #b387432a,inset 0 0 0 1px #d7a36682;margin-bottom:.2rem
+}
+.wm-auth-orbit svg{width:56px;height:56px}
+.wm-account .wm-auth-brand{font-size:10px;font-weight:800;letter-spacing:.17em;text-transform:uppercase;color:#744f63}
+.wm-account .wm-auth-hero h3{font-size:clamp(20px,5.7vw,29px);line-height:1.25;font-weight:780;color:var(--auth-ink)}
+.wm-account .wm-auth-caption{font-size:13px;color:var(--auth-muted);line-height:1.35}
+.wm-auth-page .wm-account .wm-auth-fields{gap:.48rem}
+.wm-auth-page .wm-account .input-label{font-size:13px;line-height:1.4;font-weight:720;margin-top:.13rem}
+.wm-auth-page .wm-account .input{
+ min-height:46px;font-size:16px;border:1px solid #cbb9db;border-radius:14px;
+ box-shadow:0 2px 5px #38224b0a;background:#fff;color:var(--auth-ink);
+}
+.wm-auth-page .wm-account .input:focus{outline:2px solid #8d58b9;outline-offset:2px}
+.wm-auth-page .wm-account .input::placeholder{color:#827292}
+.wm-auth-page .wm-account .secondary-info{color:var(--auth-muted);line-height:1.48}
+.wm-auth-page .wm-account .wm-auth-fields .primary-action{
+ display:grid;place-items:center;margin-block:.3rem .05rem;min-height:49px;
+ padding:.72rem .66rem;border-radius:15px;
+ background:linear-gradient(105deg,#663390,#8050ac);color:#fff;box-shadow:0 7px 15px #63389938;
+ font-size:15px;line-height:1.35;font-weight:750;text-align:center
+}
+.wm-auth-page .wm-account .wm-auth-fields .primary-action:disabled{opacity:.63;cursor:wait}
+.wm-auth-page .wm-account .wm-auth-text.secondary-action{min-height:44px;color:#59377c}
+.wm-auth-page .wm-account .wm-auth-text[data-route]{
+ background:#f4ecfc;border:1px solid #e1d0f1;border-radius:13px;font-weight:720
+}
+.wm-auth-page .wm-account .wm-auth-email-form{border-color:var(--auth-edge);color:#5c4970;padding-top:.15rem}
+.wm-auth-page .wm-account .wm-auth-email-form summary{font-size:13px;min-height:44px;line-height:1.55}
+.wm-auth-page .wm-account .wm-auth-email-form[open] .secondary-info{margin:0 0 .55rem}
+.wm-auth-page .wm-account .wm-auth-note{
+ display:flex;align-items:baseline;gap:.42rem;justify-content:center;text-align:center;
+ color:#665476;font-size:12px;line-height:1.45
+}
+.wm-auth-note span{color:#8b6241}
+.wm-auth-page .wm-account .wm-auth-badge{color:#326148;justify-self:start;padding:.3rem .64rem;border-radius:99px;background:#e8f4eb}
+.wm-auth-page .wm-account #goldy-learning-status{border-top:1px solid var(--auth-edge);padding-top:.7rem}
+.wm-auth-page .wm-account #goldy-learning-status button{width:100%;margin-top:.55rem}
+.wm-auth-page .wm-account .secondary-action:focus-visible,.wm-auth-page .wm-account summary:focus-visible{outline:2px solid #75459b;outline-offset:2px}
+@media(max-width:365px){
+ .wm-auth-page .wm-account.inner-panel{border-radius:22px;gap:.58rem}
+ .wm-auth-hero{padding-bottom:.74rem}
+ .wm-auth-orbit{width:55px;height:55px}
+ .wm-auth-orbit svg{width:51px;height:51px}
+}
+/* Give navigation visible contrast against the original blossom artwork. */
+.wm-auth-page>.subhead{padding:6px 3px;gap:.65rem}
+.wm-auth-page>.subhead>.back{
+ min-width:44px;min-height:44px;background:#fff3fc;color:#56317a;
+ box-shadow:0 3px 11px #34204732
+}
+.wm-auth-page>.subhead>.bilingual-head{
+ display:grid;gap:0;padding:.35rem .8rem;border-radius:13px;background:#fff7f5ed;
+ box-shadow:0 3px 10px #34204723
+}
+.wm-auth-page>.subhead>.bilingual-head h2{font-size:16px;color:#3d2756}
+.wm-auth-page>.subhead>.bilingual-head p{font-size:11px;color:#634d77}
+.wm-auth-page>.back-home{display:none}

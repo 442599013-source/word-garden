@@ -126,7 +126,7 @@ function subpage(page, data){
  name='设置';english='Settings';
  content=`<div class="inner-panel"><div class="setting-row"><span>声音<small>Sound</small></span><button class="toggle" data-action="sound" type="button">${data.sound?'开启':'关闭'}<small>${data.sound?'On':'Off'}</small></button></div><label class="input-label" for="accent">英语口音 · English Accent</label><select id="accent" class="input"><option value="en-GB" ${data.accent==='en-GB'?'selected':''}>英式英语 · British English</option><option value="en-US" ${data.accent==='en-US'?'selected':''}>美式英语 · American English</option></select><label class="input-label" for="azureVoice" style="margin-top:12px">AI 英语配音角色 · English Voice</label><select id="azureVoice" class="input">${(data.accent==='en-GB'?[['en-GB-SoniaNeural','Sonia · 英式女声'],['en-GB-RyanNeural','Ryan · 英式男声']]:[['en-US-JennyNeural','Jenny · 美式女声'],['en-US-AriaNeural','Aria · 美式女声'],['en-US-GuyNeural','Guy · 美式男声']]).map(v=>`<option value="${v[0]}" ${data.azureVoice===v[0]?'selected':''}>${v[1]}</option>`).join('')}</select><label class="input-label" for="azureChineseVoice" style="margin-top:12px">AI 中文配音角色 · Chinese Voice</label><select id="azureChineseVoice" class="input">${[['zh-CN-XiaoxiaoNeural','晓晓 · 中文女声'],['zh-CN-XiaoyiNeural','晓伊 · 中文女声'],['zh-CN-YunxiNeural','云希 · 中文男声'],['zh-CN-YunjianNeural','云健 · 中文男声']].map(v=>`<option value="${v[0]}" ${data.azureChineseVoice===v[0]?'selected':''}>${v[1]}</option>`).join('')}</select><button type="button" class="secondary-action" data-action="voice-test">试听所选AI声音 · Preview Voice</button><label class="input-label" for="voiceSpeed" style="margin-top:12px">英语朗读速度 · Playback Speed</label><select id="voiceSpeed" class="input"><option value="0.75" ${data.voiceSpeed===0.75?'selected':''}>0.75× · 慢速 Slow</option><option value="0.9" ${data.voiceSpeed===0.9?'selected':''}>0.9× · 稍慢 Gentle</option><option value="1" ${data.voiceSpeed===1?'selected':''}>1.0× · 正常 Normal</option><option value="1.15" ${data.voiceSpeed===1.15?'selected':''}>1.15× · 稍快 Fast</option><option value="1.3" ${data.voiceSpeed===1.3?'selected':''}>1.3× · 快速 Faster</option></select><p class="secondary-info">Azure在线AI英语朗读：播放速度只影响播放，不重新生成音频；相同文本及配音角色共用云端缓存。</p></div>`;
  }else {name='首页';english='Home';}
- return `<section class="subpage ${page==='results'?'v6431-results':''}"><div class="subhead"><button type="button" data-route="home" class="back" aria-label="返回首页">${icon('back')}</button><div class="bilingual-head"><h2>${name}</h2><p>${english}</p></div></div>${content}<button type="button" data-route="home" class="back-home">返回首页<small>Back to Home</small></button></section>`;
+ return `<section class="subpage ${page==='results'?'v6431-results':['login','register'].includes(page)?'wm-auth-page':''}"><div class="subhead"><button type="button" data-route="home" class="back" aria-label="返回首页">${icon('back')}</button><div class="bilingual-head"><h2>${name}</h2><p>${english}</p></div></div>${content}<button type="button" data-route="home" class="back-home">返回首页<small>Back to Home</small></button></section>`;
 }
 
 return {subpage};
@@ -272,22 +272,49 @@ function learningSyncPanel(){
  const migrate=legacy?'<button class="secondary-action" type="button" data-learning-import>导入这台设备的旧学习记录</button>':'';
  return '<p class="secondary-info" role="status">'+(labels[state]||'学习记录保存在本机。')+'</p>'+migrate;
 }
+function needsLegacyPassword(user){
+ return Boolean(user?.email && user.providerData?.some(p=>p.providerId==='google.com') &&
+  !user.providerData.some(p=>p.providerId==='password'));
+}
+function authCrest(title,caption){
+ return `<div class="wm-auth-hero">
+  <div class="wm-auth-orbit" aria-hidden="true">
+   <svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" stroke="currentColor" opacity=".6"/><circle cx="32" cy="32" r="20" stroke="currentColor" opacity=".3" stroke-dasharray="1 3"/><path d="M32 17c2.2 8.8 6.2 12.8 15 15-8.8 2.2-12.8 6.2-15 15-2.2-8.8-6.2-12.8-15-15 8.8-2.2 12.8-6.2 15-15Z" fill="currentColor"/><path d="M48 12v9m-4.5-4.5h9M15 43v8m-4-4h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+  </div>
+  <p class="wm-auth-brand">Goldy Magic English</p><h3>${title}</h3><p class="wm-auth-caption">${caption}</p>
+ </div>`;
+}
 function accountPanel(route){
  const {user,status,pending}=window.WMAuth||{};
  const message=`<p id="authStatus" class="secondary-info wm-auth-status" role="status">${escapeHTML(status||'')}</p>`;
+ const disabled=pending?' disabled':'';
  if(user){
   const verify=user.emailVerified?'':'<button class="secondary-action" type="button" data-auth="verify">重发验证邮件 · Resend verification</button>';
-  return `<section class="inner-panel wm-account" aria-label="账户"><p class="wm-auth-badge">✓ 已登录 · Signed in</p><p id="authUserInfo" class="wm-auth-email">${escapeHTML(user.email||user.displayName||'Google')}</p>${message}<div class="wm-auth-actions">${verify}<button class="secondary-action" type="button" data-auth="logout">退出登录 · Log out</button></div><div id="goldy-learning-status">${learningSyncPanel()}</div></section>`;
+  const setup=needsLegacyPassword(user)?`<details class="wm-auth-email-form" ${WMAuth.legacyRecent?'open':''}><summary>为原账号设置游戏密码 · Set a game password</summary>
+  <p class="secondary-info">用同一邮箱加游戏密码登录，原有进度不变。请勿填写邮箱本身的密码。</p>
+  <form class="wm-auth-fields" data-auth-form="set-game-password"><label class="input-label" for="authGamePassword">新游戏密码 · New game password</label>
+  <input id="authGamePassword" class="input" type="password" autocomplete="new-password" minlength="6" required>
+  <button class="secondary-action" type="submit" data-auth-submit${disabled}>保存游戏密码 · Save game password</button></form>
+  ${WMAuth.legacyRecent?`<button class="secondary-action" type="button" data-auth="legacy-reauth"${disabled}>验证原账号 · Verify existing account</button>`:''}</details>`:'';
+  return `<section class="inner-panel wm-account wm-auth-signed" aria-label="账户">${authCrest('我的魔法档案','My Learning Account')}<p class="wm-auth-badge">✓ 已登录 · Signed in</p><p id="authUserInfo" class="wm-auth-email">${escapeHTML(user.email||user.displayName||'学习账户')}</p>${message}${setup}<div class="wm-auth-actions">${verify}<button class="secondary-action" type="button" data-auth="logout"${disabled}>退出登录 · Log out</button></div><div id="goldy-learning-status">${learningSyncPanel()}</div></section>`;
  }
  const register=route==='register';
- const disabled=pending?' disabled':'';
- const emailForm=`<label class="input-label" for="authEmail">邮箱 · Email</label><input id="authEmail" class="input" type="email" autocomplete="email" placeholder="you@example.com"><label class="input-label" for="authPassword">密码 · Password</label><input id="authPassword" class="input" type="password" autocomplete="${register?'new-password':'current-password'}"${register?' minlength="6"':''}><button class="secondary-action" type="button" data-auth="${register?'signup':'login'}"${disabled}>${register?'注册 · Register':'邮箱登录 · Email log in'}</button>`;
+ const legacy=`<details class="wm-auth-email-form"><summary>旧账号迁移 · Existing account migration</summary>
+ <p class="secondary-info">仅限以前用 Google 登录又没有游戏密码的玩家。请先登录原账号，再设游戏密码。不要重新注册。</p>
+ <button class="secondary-action" type="button" data-auth="legacy-google"${disabled}>登录原账号 · Recover existing account</button></details>`;
  return `<section class="inner-panel wm-account" aria-label="账户">
- <button class="primary-action wm-auth-google" type="button" data-auth="google"${disabled}>使用 Google 登录<small>Continue with Google</small></button>
+ ${authCrest(register?'开启英语魔法之旅':'欢迎回到魔法花园',register?'Create your learning account':'Welcome back, learner')}
  ${message}
- ${register?emailForm:`<details class="wm-auth-email-form"><summary>使用邮箱 · Use email</summary>${emailForm}<button class="secondary-action wm-auth-text" type="button" data-auth="reset"${disabled}>忘记密码 · Reset password</button></details>`}
- <button class="secondary-action wm-auth-text" type="button" data-route="${register?'login':'register'}">${register?'已有账户？登录 · Log in':'注册账户 · Create account'}</button>
- <p class="secondary-info">学习记录保存在本机。</p></section>`;
+ <form class="wm-auth-fields" data-auth-form="${register?'signup':'login'}">
+ <label class="input-label" for="authEmail">邮箱 · Email</label><input id="authEmail" class="input" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" required>
+ <label class="input-label" for="authPassword">游戏密码 · Game password</label><input id="authPassword" class="input" type="password" autocomplete="${register?'new-password':'current-password'}"${register?' minlength="6"':''} required aria-describedby="authPasswordTip">
+ <p class="secondary-info" id="authPasswordTip">${register?'请设一个至少 6 位的游戏密码，不要用邮箱本身的密码。':'请输入你为本游戏设置的密码，不是邮箱密码。'}</p>
+ <button class="primary-action" type="submit" data-auth-submit${disabled}>${register?'创建游戏账号 · Create game account':'邮箱登录 · Email log in'}</button>
+ </form>
+ ${register?'':`<button class="secondary-action wm-auth-text" type="button" data-auth="reset"${disabled}>忘记游戏密码 · Reset game password</button>`}
+ <button class="secondary-action wm-auth-text" type="button" data-route="${register?'login':'register'}">${register?'已有账号？登录 · Log in':'注册账户 · Create account'}</button>
+ ${register?'':legacy}
+ <p class="wm-auth-note"><span aria-hidden="true">✦</span> 登录后，学习进度可在不同设备同步。</p></section>`;
 }
 function authStatus(message) {
  WMAuth.status=message;
@@ -298,7 +325,8 @@ function syncAuthUser(user,message){
  const previous=WMAuth.user;
  WMAuth.user=user;
  WMAuth.status=message||(user?(user.emailVerified?'':'请验证邮箱。'):'');
- if(previous?.uid!==user?.uid||previous?.emailVerified!==user?.emailVerified){
+ if(previous?.uid!==user?.uid) WMAuth.legacyRecent=false;
+ if(previous?.uid!==user?.uid||previous?.emailVerified!==user?.emailVerified||needsLegacyPassword(previous)!==needsLegacyPassword(user)){
   if(page==='login'||page==='register'){
    if(user&&page==='register')void navigate('login');
    else drawFallback(page);
@@ -315,7 +343,15 @@ function authError(error){
   case 'auth/unauthorized-domain':
    return '当前网站尚未获准使用 Google 登录。';
   case 'auth/operation-not-allowed':
-   return 'Google 登录尚未启用。';
+   return '该登录方式暂未启用，请联系游戏管理员。';
+  case 'auth/email-already-in-use':
+   return '这个邮箱已有账号。请返回登录或使用「旧账号迁移」，不要重复注册。';
+  case 'auth/invalid-email':
+   return '邮箱地址不正确，请检查。';
+  case 'auth/weak-password':
+   return '游戏密码至少需要 6 位。';
+  case 'auth/too-many-requests':
+   return '尝试过于频繁，请稍后再试。';
   case 'auth/network-request-failed':
    return '网络连接失败，请重试。';
   case 'auth/invalid-credential':
@@ -336,7 +372,7 @@ async function initWMFirebase(){
   if(returnToAccount){
    try{
     const result=await sdk.getRedirectResult(auth);
-    if(result?.user)syncAuthUser(result.user,'Google 登录成功。');
+    if(result?.user)syncAuthUser(result.user,'原账号已验证。请设置游戏密码，以后可直接用邮箱登录。');
     else if(auth.currentUser)syncAuthUser(auth.currentUser,'已恢复登录。');
     else authStatus('未完成 Google 登录，请重试。');
    }catch(error){authStatus(authError(error))}
@@ -350,11 +386,11 @@ async function wmAuthAction(action){
  const email=document.getElementById('authEmail')?.value.trim()||'';
  const password=document.getElementById('authPassword')?.value||'';
  WMAuth.pending=true;
- document.querySelectorAll('[data-auth]').forEach(button=>button.disabled=true);
+ document.querySelectorAll('[data-auth], [data-auth-submit]').forEach(button=>button.disabled=true);
  try{
-  if(action==='google'){
+  if(action==='legacy-google'){
    const provider=new sdk.GoogleAuthProvider();
-   authStatus('正在等待 Google 登录…');
+   authStatus('正在验证原账号…');
    let result;
    try{result=await sdk.signInWithPopup(auth,provider)}
    catch(error){
@@ -363,19 +399,52 @@ async function wmAuthAction(action){
     await sdk.signInWithRedirect(auth,provider);
     return;
    }
-   syncAuthUser(result.user,'Google 登录成功。');
+   syncAuthUser(result.user,'原账号已验证。请设置游戏密码，以后可直接用邮箱登录。');
+  }else if(action==='set-game-password'){
+   const current=auth.currentUser;
+   const input=document.getElementById('authGamePassword');
+   const newPassword=input?.value||'';
+   if(!needsLegacyPassword(current)||current.uid!==WMAuth.user?.uid)throw Error('请先登录需要迁移的原账号。');
+   if(newPassword.length<6)throw Error('游戏密码至少 6 位。');
+   try{
+    await sdk.updatePassword(current,newPassword);
+   }catch(error){
+    if(error.code!=='auth/requires-recent-login')throw error;
+    WMAuth.legacyRecent=true;
+    if(page==='login'||page==='register') drawFallback(page);
+    authStatus('请先点「验证原账号」，验证后重新输入游戏密码。');
+    return;
+   }
+   if(auth.currentUser?.uid!==current.uid)return;
+   WMAuth.legacyRecent=false;
+   if(input) input.value='';
+   WMAuth.user=auth.currentUser;
+   if(page==='login'||page==='register') drawFallback(page);
+   authStatus('游戏密码已保存。以后可用原邮箱和游戏密码登录，学习记录不变。');
+  }else if(action==='legacy-reauth'){
+   const current=auth.currentUser;
+   if(!WMAuth.legacyRecent||!needsLegacyPassword(current)||current.uid!==WMAuth.user?.uid)return;
+   const provider=new sdk.GoogleAuthProvider();
+   provider.setCustomParameters({login_hint:current.email});
+   await sdk.reauthenticateWithPopup(current,provider);
+   if(auth.currentUser?.uid!==current.uid)return;
+   authStatus('原账号已验证，请重新输入并保存游戏密码。');
   }else if(action==='signup'){
    if(password.length<6)throw Error('密码至少 6 位。');
    const result=await sdk.createUserWithEmailAndPassword(auth,email,password);
-   await sdk.sendEmailVerification(result.user);
-   syncAuthUser(result.user,'验证邮件已发送，请打开邮箱完成验证。');
+   try{
+    await sdk.sendEmailVerification(result.user);
+    syncAuthUser(result.user,'账号已注册，验证邮件已发送。请打开邮箱完成验证。');
+   }catch{
+    syncAuthUser(result.user,'账号已注册，但验证邮件未发送。请点「重发验证邮件」。');
+   }
   }else if(action==='login'){
    const result=await sdk.signInWithEmailAndPassword(auth,email,password);
    syncAuthUser(result.user,result.user.emailVerified?'邮箱登录成功。':'请打开验证邮件完成邮箱验证。');
   }else if(action==='reset'){
    if(!email)throw Error('请先输入邮箱。');
    await sdk.sendPasswordResetEmail(auth,email);
-   authStatus('密码重置邮件已发送。');
+   authStatus('如果该邮箱已注册，请到收件箱或垃圾邮件里查看重置链接。');
   }else if(action==='verify'){
    if(!auth.currentUser)throw Error('请先登录。');
    await sdk.sendEmailVerification(auth.currentUser);
@@ -389,9 +458,15 @@ async function wmAuthAction(action){
   authStatus(authError(error));
  }finally{
   WMAuth.pending=false;
-  document.querySelectorAll('[data-auth]').forEach(button=>button.disabled=false);
+  document.querySelectorAll('[data-auth], [data-auth-submit]').forEach(button=>button.disabled=false);
  }
 }
+document.addEventListener('submit',e=>{
+ const form=e.target.closest?.('[data-auth-form]');
+ if(!form)return;
+ e.preventDefault();
+ void wmAuthAction(form.dataset.authForm);
+});
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-auth]');
  if(button)void wmAuthAction(button.dataset.auth);
