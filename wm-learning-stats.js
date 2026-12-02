@@ -40,14 +40,16 @@ function mergeDate(map,word,date){
 function skillEntries(skill,suffixes){
  const result=new Map();
  for(const suffix of suffixes){
-  const stamps=read('wm-study-order-v6460-'+skill+suffix).learned||{};
+  const order=read('wm-study-order-v6460-'+skill+suffix);
+  const stamps=order.learned||{};
   for(const [key,checked] of Object.entries(read(learnedKey(skill)+suffix))){
    if(checked!==true||!key.startsWith('word|'))continue;
    const word=normalize(key.slice(5));
    if(!word)continue;
    const stamp=stamps[key];
    const time=new Date(Number.isFinite(stamp)&&stamp>0?stamp:NaN);
-   mergeDate(result,word,Number.isFinite(time.getTime())?day(time):null);
+   const originalDay=order.learnedDays?.[key];
+   mergeDate(result,word,originalDay||(Number.isFinite(time.getTime())?day(time):null));
   }
  }
  return result;

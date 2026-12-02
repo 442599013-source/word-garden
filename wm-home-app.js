@@ -259,12 +259,25 @@ try{
 }catch{}
 let page='home';
 
+function learningSyncPanel(){
+ const state=window.GoldyLearningSync?.state();
+ const labels={
+  connecting:'正在连接学习存档…', synced:'学习记录已同步。',
+  pending:'学习记录已保存在本机，正在同步。', offline:'离线中，学习记录将在联网后同步。',
+  'config-error':'云端存档暂不可用，请检查 Firebase 数据库和权限。',
+  'local-error':'本机存储写入失败，请检查浏览器空间后重试。',
+  error:'云端同步暂未完成，系统会重试。'
+ };
+ const legacy=window.GoldyLearningSync?.legacyAvailable();
+ const migrate=legacy?'<button class="secondary-action" type="button" data-learning-import>导入这台设备的旧学习记录</button>':'';
+ return '<p class="secondary-info" role="status">'+(labels[state]||'学习记录保存在本机。')+'</p>'+migrate;
+}
 function accountPanel(route){
  const {user,status,pending}=window.WMAuth||{};
  const message=`<p id="authStatus" class="secondary-info wm-auth-status" role="status">${escapeHTML(status||'')}</p>`;
  if(user){
   const verify=user.emailVerified?'':'<button class="secondary-action" type="button" data-auth="verify">重发验证邮件 · Resend verification</button>';
-  return `<section class="inner-panel wm-account" aria-label="账户"><p class="wm-auth-badge">✓ 已登录 · Signed in</p><p id="authUserInfo" class="wm-auth-email">${escapeHTML(user.email||user.displayName||'Google')}</p>${message}<div class="wm-auth-actions">${verify}<button class="secondary-action" type="button" data-auth="logout">退出登录 · Log out</button></div><p class="secondary-info">学习记录保存在本机。</p></section>`;
+  return `<section class="inner-panel wm-account" aria-label="账户"><p class="wm-auth-badge">✓ 已登录 · Signed in</p><p id="authUserInfo" class="wm-auth-email">${escapeHTML(user.email||user.displayName||'Google')}</p>${message}<div class="wm-auth-actions">${verify}<button class="secondary-action" type="button" data-auth="logout">退出登录 · Log out</button></div><div id="goldy-learning-status">${learningSyncPanel()}</div></section>`;
  }
  const register=route==='register';
  const disabled=pending?' disabled':'';
@@ -313,12 +326,7 @@ function authError(error){
 }
 async function initWMFirebase(){
  try{
-  const {firebaseConfig}=await import('./firebase-config.js');
-  if(!firebaseConfig?.apiKey||firebaseConfig.apiKey==='YOUR_API_KEY')throw Error('请填写 firebase-config.js');
-  const [{initializeApp},sdk]=await Promise.all([
-   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
-   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')]);
-  const auth=sdk.getAuth(initializeApp(firebaseConfig));
+  const {auth,sdk}=await window.GoldyLearningSync.connect();
   wmFirebase={auth,sdk};
   sdk.onAuthStateChanged(auth,user=>{
    if(user?.uid!==WMAuth.user?.uid||user?.emailVerified!==WMAuth.user?.emailVerified){
@@ -384,7 +392,18 @@ async function wmAuthAction(action){
   document.querySelectorAll('[data-auth]').forEach(button=>button.disabled=false);
  }
 }
-document.addEventListener('click',e=>{const button=e.target.closest('[data-auth]');if(button)void wmAuthAction(button.dataset.auth)});
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-auth]');
+ if(button)void wmAuthAction(button.dataset.auth);
+ if(e.target.closest('[data-learning-import]')){
+  if(!confirm('确认把这台设备原先的学习记录合并到当前登录的账号？'))return;
+  try{window.GoldyLearningSync.importLegacy()}catch{authStatus('旧学习记录暂未导入，请检查本机存储后重试。')}
+ }
+});
+window.addEventListener('goldy-learning-sync-status',()=>{
+ const panel=document.getElementById('goldy-learning-status');
+ if(panel)panel.innerHTML=learningSyncPanel();
+});
 let cleanup=null;
 let token=0;
 const app=document.getElementById('app');
@@ -506,7 +525,14 @@ drawHome();
 
 window.addEventListener('pageshow',()=>{if(page==='home')drawHome()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&page==='home')drawHome()});
 for(const name of ['wm-assessment-updated','wm-learning-stats-updated'])window.addEventListener(name,()=>{if(page==='home')drawHome()});
-window.addEventListener('storage',e=>{if((e.key==='wm-practice-assessment-v17'||e.key==='wm-listening-progress-v13'||window.WMLearningStats?.isProgressKey(e.key))&&page==='home'){window.WMPracticeAssessment?.importListening();drawHome()}});
+window.addEventListener('storage',e=>{if(e.key===storageKey){
+ const stored=safeRead();
+ for(const field of ['wordsEliminated','learnedWords','examHistory','examScores','passedLevels','pteScores','wordsSeen','studyDays','examMistakes']){
+  if(stored[field]!==undefined)data[field]=stored[field];
+ }
+ if(page==='home')drawHome();
+}
+if((e.key==='wm-practice-assessment-v17'||e.key==='wm-listening-progress-v13'||window.WMLearningStats?.isProgressKey(e.key))&&page==='home'){window.WMPracticeAssessment?.importListening();drawHome()}});
 
-if(returnToAccount)void navigate('login');
+if(returnToAccount||window.GoldyLearningSync?.resumeAccount())void navigate('login');
 void initWMFirebase();
