@@ -687,3 +687,13 @@
 - 四个练习页在 wm-a1-practice-data.js 之前插入 wm-wordbank.js；数据脚本版本参数统一 20261202-1025。
 - 实测（Chromium + 真实脚本顺序）：93/221/104/59/64，四个模块同数、遗漏 0、多余 0；选择器不混课；历史记录 am/in/ache/yes 保留，新词未误标已学会。
 - 未动：课堂练习、魔法配对、语音服务、积分与学习机制、CEFR 分级入口。
+
+## 20261202-1054 个性化错题双语短文（接 20261202-1025 正式词表）
+- 新增 `wm-error-ledger.js`：唯一错题台账 `goldy-error-ledger-v1`。`recordQuiz` 接在 `WMQuizReview.append` 内（课堂四类全走这里），`recordMatch` 接在 `wm-match-app.js` 答错 `reviewWords` 与答对回填两处；课堂与配对按 `课程|知识点|词` 合并计数，`streak` 记连对。
+- 知识点解析：`l1:`→第一课字母音素（合并一个单元）；`l2:`→第二课三字母拼读；`4ch:<课>:<useId或focus>:<mode>` 按 useId 反查词与词性/可数性/首音字段，兼容 `<useId>-class/meaning` 后缀与 `focus-N`；`lesson5-article:<useId>`、`lesson5-article-focus-N` 单独识别。useId 按 `课号+id` 建索引，避免五课同名 useId 串课。第 6 课以后只登记不生成。
+- 新增 `wm-mini-lesson-library.js`：六类知识点（可数性/词类/冠词/词义/字母音素/拼读）的 Q→A 双语组句模板，每个词条只引用词表真实字段（gloss、sentence、countKind、countDemo、artKind、note 首音）；三档 variant 分别做基础、易混对比、判断步骤；自动产出 `speaking` 索引、meaning 选择题、summary、writing 中文提示与英文答案、`audioSegments`。
+- 新增 `wm-mini-lessons.js`：读台账取 `count>=阈值` 且 `streak<3` 的词，按知识点分组、每 5 词一篇（按词名字典序稳定切块），写入该课 passage 数组末尾，标识 `mini-review-<课>-<知识点>[-n]`；注册表 `goldy-mini-lessons-v1` 记录 kps/en/variant/doneAt。未读完时同 id 覆盖更新（补题），读完（Store.graduate('passage') 钩子写 doneAt）后同知识点再错升 `-r2`、`-r3`，最多 3 轮。阈值支持 `miniThreshold` URL 参数与 `setThreshold`。
+- 接线：四个练习页在 `wm-a1-practice-data.js` 前插入三个新脚本（课程数据与 wordbank 之后）；`sentence-game.html` 在错题本后加台账；`word-match.html` 在 match-app 前加台账；`walkman.html` 的 `findPassage` 追加 `WMMiniLessons.passages()`，听力模块才认得出第四、五课的个人复习短文。`wm-quiz-review.js` 只加 append 记录与 resolve 连对两行，`wm-match-app.js` 只加两处钩子，原有跨课 NEXT 队列与键名未动。
+- 实测（Chromium 430×932 + 本地真实脚本顺序）：第一课 3 篇原文 + 1 篇 mini 可翻到；第二课 18 篇保留；第三/四/五课各生成对应 mini；读、说、写、听四页都能显示同一 id 短文；阅读 4 题全答对后 `WMStudyTools` 记 passage 已学、注册表写 doneAt；再错一次重载变 `-r2`，正文出现「Why is this easy to get wrong?」新角度；第三课 aunt、第四课 news、第五课 army 的 Q/A 与例句均取自词表原字段；阈值 3 时两条错不生成。全站 10 页冒烟无 JS 报错。
+- 已知边界：原课堂「答对」大多不经过 `resolve`（只有复习题走），因此“连对 3 次已掌握”主要靠配对答对累计；第六至十课暂不生成短文；内容库英文句为模板英文，词义解释处保留中文释义原字。
+- 未动：原有短文、跨课错题队列与三套错题键、课堂 UI、配对棋盘与计分、语音 Worker/OSS、统计与 CEFR 入口。

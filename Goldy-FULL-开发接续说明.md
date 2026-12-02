@@ -29,3 +29,11 @@
 - 语音 Worker 0251 已从生产健康页确认版本和就绪标志。本次前端变更不要求更换 Worker。
 
 - 20261202-0953 修正配对可见的等级标签和成长页待分级提示。完整增量仍以 0911 快照为基准。
+
+## 20261202-1054 本轮接续（个性化错题双语短文）
+
+- 新增三件：`wm-error-ledger.js`（台账）、`wm-mini-lesson-library.js`（双语素材与组句）、`wm-mini-lessons.js`（归纳成篇并写回课程 Passages）。台账键 `goldy-error-ledger-v1`，短文注册表 `goldy-mini-lessons-v1`，阈值配置 `goldy-error-ledger-config-v1`（或 `?miniThreshold=`）。
+- 数据流：课堂答错 → `WMQuizReview.append` 钩子；配对答错/答对 → `wm-match-app.js` 钩子 → 台账按 `课|知识点|词` 计数 → 达 3 次 → 练习页加载时 `WMMiniLessons.build()` 把短文 push 进该课 passage 数组 → `wm-a1-practice-data.js` 照常建 stage/book，四模块同 id。
+- 新短文 id：`mini-review-<课>-<aspect>[-n]`，读完后再错升 `-r2/-r3`；`walkman.js` 的 `findPassage` 已加 mini 兜底，改听力模块时不要删。`WMStudyTools.Store.prototype.graduate` 被 wrap 用于写 `doneAt`，换实现要保留。
+- 下一轮若扩到第六课以后：给课程 practice 提供 passage 数组、扩台账 `course<=5` 限制、按词表字段扩素材模板即可，机制不用改。
+- 本轮网页版待部署：先核对远端 main（上一版 f4b6412），再 push 并核 Pages 与线上实际短文。

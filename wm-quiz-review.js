@@ -22,6 +22,7 @@ window.WMQuizReview=(function(){
   function append(lesson,item,order,current=null){
     const clean={...item,id:base(item),baseId:base(item)};delete clean.__review;delete clean.__local;delete clean.__done;
     record(lesson,clean);
+    try{window.WMErrorLedger?.recordQuiz(lesson,item);}catch{}
     try{const history=JSON.parse(localStorage.getItem(HISTORY)||'{}');const h=history[String(lesson)]??={};const previous=h[clean.baseId];h[clean.baseId]={id:clean.baseId,attempts:(previous?.attempts||0)+1,lastWrongAt:new Date().toISOString(),firstWrongAt:previous?.firstWrongAt||new Date().toISOString()};localStorage.setItem(HISTORY,JSON.stringify(history));}catch{}
     const v=localRead(),key=String(lesson),bucket=v[key]||(v[key]=[]);
     let pending=bucket.find(q=>q.baseId===clean.baseId&&q.id!==current?.id);
@@ -33,6 +34,7 @@ window.WMQuizReview=(function(){
   function resolve(lesson,item){
     if(item.__local){const v=localRead(),key=String(lesson);v[key]=(v[key]||[]).filter(q=>q.id!==item.id);localWrite(v);}
     else clear(lesson,item.id);
+    try{window.WMErrorLedger?.recordQuizCorrect(lesson,item);}catch{}
     item.__done=true;
   }
   function outstanding(lesson){return take(lesson).length}

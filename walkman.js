@@ -100,7 +100,7 @@ function persist(){try{C.write(KEY,{type,category:$('category').value,bookId:boo
 function stop(){running=false;paused=false;segmentActive=false;generation++;voice.stop();transport()}
 function counts(){$('stats').textContent='Learned words · 已学会单词：'+WMStudyTools.learnedWords('listening').size}
 function findPassage(item){
- return window.WMA1Lesson2?.passages.find(row=>row.id===item?.id)||window.WMA1Passages?.find(row=>row.id===item?.id);
+ return window.WMA1Lesson2?.passages.find(row=>row.id===item?.id)||window.WMA1Passages?.find(row=>row.id===item?.id)||window.WMMiniLessons?.passages().find(row=>row.id===item?.id);
 }
 function updatePassage(item){
  if(item===shownItem)return;
