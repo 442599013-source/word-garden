@@ -338,12 +338,33 @@
     const tip=number===10?reviewIntro:number===8?'这一课全是形容词。形容词放在名词前说清它是什么样，也可以跟在 be 后面说主语的状态：a cold night（一个寒冷的夜晚），The night is cold.（夜晚很冷）。卡片只给词、义和例句和原有解说。':number===9?'这一课全是副词。副词说明动作怎么做、程度多少、时间地点：run fast（跑得快）、very cold（很冷）、Come here（来这里）。卡片只给词、义、例句和原有解说。':number===6?'这一课全是名词。卡片只给词、义和例句：能给它加 a / an、能给它起名字，它就落在名词这一类。a 与 an 怎么分，回头看第五课冠词课的说明。':number===5?'这一课讲冠词和名词怎么搭。先给一张汇总：冠词有 a、an、the 和「不加」四种，怎么选看单数可数、是否特指。然后分开讲：a 怎么用、an 怎么用、the 怎么用、什么情况不加（以及 my、your、this 这类限定词为什么不能再加冠词）。最后归拢哪些词能换着用。':number===7?'这一课按四类讲动词：实义动词、系动词、助动词、情态动词。判断时先看它后面接什么——自己带动作或状态、句子靠它撑起来的是实义动词；把主语和后面的描述连起来的是系动词；自己不表示动作、只帮忙提问否定或凑时态的是助动词；给后面动词加“必须、将会”态度的是情态动词。有的词会换类，同一个词后面接的东西不一样就可能是不同类型，课末再总结。':'这堂课按九大词类学四字母常用词。先看这一类词在句中起什么作用，再学词义和例句。判断词类时，可以观察位置，也要看它怎样和其他词搭配。';
     const intro=node('section','','a1-block');
     const introTitle=number===3?'九大词类':number===4?'这一课讲什么：可数名词与不可数名词':number===5?'这一课讲什么：冠词与名词':number===6?'名词在句子里起什么作用？':number===7?'动词的四种用法':number===8?'形容词在句子里起什么作用？':number===9?'副词在句子里起什么作用？':'同一拼写，不同词类';
-    intro.append(heading(introTitle,'4ch1-intro',[tip]),node('p',tip));
-    root.append(node('p',(number<=5?'A1':'待分级')+' · '+course.code,'a1-kicker'),node('h1',course.titleZh),audioStatus,intro);
+    if(number===6&&window.WMLesson6Nouns){
+      root.append(node('p','待分级 · '+course.code,'a1-kicker'),audioStatus);
+      function wordCard(word,meaning,id){
+        const control=button('',async()=>{
+          stop();const current=token;
+          playing=control;control.paint(true);audioStatus.textContent='';
+          const ok=await audio.play('section-'+id);
+          if(current!==token)return;
+          playing=null;control.paint(false);
+          if(ok===false)audioStatus.textContent='点读未完成，请重试。';
+        },'l6-word');
+        control.append(node('span',word,'l6-en'),node('span',meaning,'l6-zh'));
+        control.setAttribute('aria-label',word+'，'+meaning);
+        control.paint=active=>control.setAttribute('aria-pressed',String(active));
+        control.paint(false);
+        audio.registerNarration(id,[en(word),zh(meaning)]);
+        return control;
+      }
+      window.WMLesson6Nouns.render(root,{node,speaker,en,zh,wordCard,words});
+    }else{
+      intro.append(heading(introTitle,'4ch1-intro',[tip]),node('p',tip));
+      root.append(node('p',(number<=5?'A1':'待分级')+' · '+course.code,'a1-kicker'),node('h1',course.titleZh),audioStatus,intro);
+    }
 
     const bySpelling=(a,b)=>a.en.localeCompare(b.en,'en');
     const sortedWords=[...teachingData.targets].sort(bySpelling);
-    for(const [part,entry] of Object.entries(number===10||number===7||number===5||number===4?{}:classes)){
+    for(const [part,entry] of Object.entries(number===10||number===7||number===5||number===4||(number===6&&window.WMLesson6Nouns)?{}:classes)){
       const id='4ch1-class-'+part;
       const section=node('section','','a1-block');
       section.dataset.wordClass=part;
@@ -552,16 +573,7 @@
       }
       intro.append(table);
     }
-    if(number===3){
-      const drop=['unto','lest','damn','levy','raid'];
-      const extra=WMVocabulary4.supplemental.words.filter(w=>drop.indexOf(w.en)<0);
-      // 补充词按词性归位到后面的课（名词进第六课），第三课不再挂「补充词表」块
-      if(extra.length&&!WMVocabulary4.__extraMoved)WMVocabulary4.__extraMoved=(function(){
-        var c=WMVocabulary4.courses[6];if(!c)return false;
-        extra.forEach(function(w){if(c.words.indexOf(w)<0)c.words.push(w);});
-        return true;
-      })();
-    }
+    // Official classroom word lists are immutable during rendering. Cross-lesson review stays in the review queue.
     if(number===3&&WMVocabulary4.lesson3){
       const L3=lesson3Overview,id='4ch1-summary';
       const close=node('section','','a1-block a1-vocabulary-summary');
@@ -716,7 +728,7 @@
       row.append(prev,next);return row;
     }
     refresh();
-    if(number===3)audio.prewarmPage?.();
+    if(number===3||number===6)audio.prewarmPage?.();
     if(location.hash==='#a1-assessment')open();
     window.addEventListener('pagehide',()=>{clearTimeout(timer);stop()});
     window.addEventListener('pageshow',event=>{if(event.persisted&&!task.hidden){record=read();draw()}});

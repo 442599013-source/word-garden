@@ -63,3 +63,8 @@
 - 本包以 GitHub main `263798ef786a68d8dd1eef9060b2e8242ef2b491` 为唯一基准。由 Dot 上传「上传到仓库根目录」内文件（含累积两本记忆本、接续说明、质量审查脚本）；若 main 已改变则先合并，不覆盖新改动。保留普通四技能数据和跨设备同步。无需 Worker 部署。
 - 模板、标题与编号固定在 wm-mini-lesson-library.js，呈现在 wm-a1-passage-practice.js/css，朗读集中在 walkman.js。素材对译在共用库和 wm-review-bilingual.js。每次开发前运行 `node audit-error-review.cjs --report=review-audit.json`，较全面的代表性词义覆盖运行 `node audit-error-review.cjs --all --report=review-audit-all.json`；新题型还须补针对性测试。授权设备浏览器可运行 `WMMiniLessons.audit()` 读取本机待补项。
 - 175个代表性词义题可生成，不代表全量词义、拼读和对译已校订；继续补齐待补资料。上线后重点实际测试总朗读、标题朗读、模块切换、暂停继续和原听短文列表，真实 iPhone 与云端语音尚未验证。
+
+
+## 20261203-1716 接续：第六课课堂独立更新
+- 本次基准为远端 main `e39a8869886ae8549c4eb793d1b6f7d0c59c5b14`。Dot 只上传本包「上传到仓库根目录」中的四个网页文件及三份累积文档；若 main 已变化先合并。不要上传外层审查记录、CSV和版本说明。不需部署 Worker。
+- 实际分类数据及呈现集中在 `wm-lesson6-nouns.js`，样式限定 `.l6-shell`；旧课堂共享组件仅增加第六课分支并移除旧第三课自动补词。用户先验收课堂，未经确认不得同步练习、配对、四技能词库或改变历史数据。待核查覆盖编号继续人工校对，不能用模板强行补造例句。真实手机、云端语音和全站线上验收仍待 Dot/用户核实。
