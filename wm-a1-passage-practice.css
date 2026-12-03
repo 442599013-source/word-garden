@@ -66,3 +66,8 @@
 .a1-personal-review .a1-review-pair { display: grid; gap: .18rem; min-width: 0; padding: 0 .15rem; }
 .a1-personal-review .a1-review-pair .a1-review-en { margin: 0; font-size: 1rem; line-height: 1.6; font-weight: 500; overflow-wrap: anywhere; text-wrap: pretty; }
 .a1-personal-review .a1-review-pair .a1-review-zh { margin: 0; font-size: .82rem; line-height: 1.6; font-weight: 400; color: #66616c; overflow-wrap: anywhere; }
+
+/* Compact review headings, scoped to personal review only. */
+.a1-personal-review .a1-passage-header {padding:.6rem .75rem;gap:.18rem;margin-bottom:.55rem;}
+.a1-personal-review .a1-review-section {padding:.45rem .55rem .65rem;gap:.5rem;}
+.a1-personal-review .a1-review-section-heading {padding-inline-start:.5rem;}
