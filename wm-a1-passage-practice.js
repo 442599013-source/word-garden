@@ -16,53 +16,6 @@
   }
 
   // Presentation only: keep the original passage and audio identities unchanged.
-  function reviewClauses(text, chinese) {
-    const value = String(text ?? '');
-    const result = [], stack = [];
-    const brackets = {'(':')','（':'）','[':']','【':'】','「':'」','『':'』','“':'”','‘':'’','《':'》'};
-    let start = 0, quote = false;
-    for (let i = 0; i < value.length; i++) {
-      const c = value[i], next = value[i+1] || '', prev = value[i-1] || '';
-      if (stack.length && c === stack[stack.length-1]) { stack.pop(); continue; }
-      if (c === '"') { quote = !quote; continue; }
-      if (brackets[c]) { stack.push(brackets[c]); continue; }
-      if (stack.length || quote) continue;
-      const punctuation = chinese ? /[，,。！？；;!?]/ : /[,.;!?]/;
-      if (!punctuation.test(c)) continue;
-      if (/[.,]/.test(c) && /\d/.test(prev) && /\d/.test(next)) continue;
-      if (c === '.' && (!chinese && /(?:\b(?:Mr|Mrs|Ms|Dr|e\.g|i\.e|etc)|\b[A-Z])\.$/i.test(value.slice(start,i+1)))) continue;
-      if (!chinese && next && !/\s/.test(next) && /[.!?]/.test(c)) continue;
-      while (i+1 < value.length && /[.!?。！？]/.test(value[i+1])) i++;
-      const chunk = value.slice(start,i+1).trim();
-      if (chunk) result.push(chunk);
-      start = i+1;
-    }
-    const rest = value.slice(start).trim();
-    if (rest) result.push(rest);
-    return result;
-  }
-
-  const reviewedPairs = new Map([["English has three articles: the indefinite articles a and an, and the definite article the. A noun phrase can also have no article. My, your, this, each and more are other determiners.\u0000英语有三个冠词：a、an（不定冠词），the（定冠词）。另有不加冠词的情况，称为零冠词；my、your、this、each、more 等是其他限定词，不是冠词。", [["English has three articles:", "英语有三个冠词："], ["the indefinite articles a and an,", "不定冠词 a 和 an，"], ["and the definite article the.", "以及定冠词 the。"], ["A noun phrase can also have no article.", "名词短语也可以不使用冠词，这称为零冠词。"], ["My, your, this, each and more are other determiners.", "my、your、this、each、more 等是其他限定词，不是冠词。"]]], ["First, check whether my, your, this or another word is already the central determiner.\u0000第一步：先看名词短语有没有 my、your、this 等已经承担中心限定作用的词。", [["First,", "第一步，"], ["check whether my, your, this or another word is already the central determiner.", "先看名词短语有没有 my、your、this 等已经承担中心限定作用的词。"]]], ["My book and this book do not take a, an or the as an additional central determiner.\u0000my book（我的书）、this book（这本书）不再加 a/an/the。", [["My book and this book", "my book（我的书）和 this book（这本书），"], ["do not take a, an or the as an additional central determiner.", "不再加 a/an/the 作为中心限定词。"]]], ["Half can combine with an article, as in half an inch.\u0000注意 half an inch（半英寸）中 half 可以与冠词共存。", [["Half can combine with an article,", "half 可以与冠词共存，"], ["as in half an inch.", "例如 half an inch（半英寸）。"]]], ["Second, use the if the speaker and listener can identify the referent.\u0000第二步：如果说话人与听者能够辨认所指对象，就可以用 the。", [["Second,", "第二步，"], ["use the if the speaker and listener can identify the referent.", "如果说话人与听者能够辨认所指对象，就可以用 the。"]]], ["When using an indefinite article, listen to the next sound: a before a consonant sound, an before a vowel sound.\u0000用不定冠词时，看紧跟冠词的词的第一个音素：辅音用 a，元音用 an。", [["When using an indefinite article,", "用不定冠词时，"], ["listen to the next sound:", "看紧跟冠词的词的第一个音素："], ["a before a consonant sound,", "辅音用 a，"], ["an before a vowel sound.", "元音用 an。"]]], ["A and an are not translations of every instance of one, and first mention does not by itself require a or an.\u0000因此 a/an 不是所有“一个”的固定翻译，也不能简单说第一次提到一定用 a/an。", [["A and an are not translations of every instance of one,", "a/an 不是所有“一个”的固定翻译，"], ["and first mention does not by itself require a or an.", "也不能简单说第一次提到一定用 a/an。"]]], ["In a piece of iron it determines piece, not iron.\u0000在 a piece of iron（一块铁）中，a 限定 piece 而不是 iron。", [["In a piece of iron it determines piece,", "在 a piece of iron（一块铁）中，a 限定 piece，"], ["not iron.", "而不是 iron。"]]], ["Army starts with the vowel sound /ɑː/, so the sentence begins An army.\u0000army 首音 /ɑː/ 是元音，因此句首用 An army。", [["Army starts with the vowel sound /ɑː/,", "army 首音 /ɑː/ 是元音，"], ["so the sentence begins An army.", "因此句首用 An army。"]]], ["First, check whether my, your, this or another word is already the central determiner. My book and this book do not take a, an or the as an additional central determiner. Half can combine with an article, as in half an inch.\u0000第一步：先看名词短语有没有 my、your、this 等已经承担中心限定作用的词。my book（我的书）、this book（这本书）不再加 a/an/the。注意 half an inch（半英寸）中 half 可以与冠词共存。", [["First,", "第一步，"], ["check whether my, your, this or another word is already the central determiner.", "先看名词短语有没有 my、your、this 等已经承担中心限定作用的词。"], ["My book and this book", "my book（我的书）和 this book（这本书），"], ["do not take a, an or the as an additional central determiner.", "不再加 a/an/the 作为中心限定词。"], ["Half can combine with an article,", "half 可以与冠词共存，"], ["as in half an inch.", "例如 half an inch（半英寸）。"]]]]);
-  function reviewPairs(en, zh) {
-    const curated = reviewedPairs.get(en+"\0"+zh);
-    if (curated) return curated;
-    const english = reviewClauses(en, false), chinese = reviewClauses(zh, true);
-    // Only pair when the source has matching clause boundaries. Never invent translations.
-    if (english.length > 1 && english.length === chinese.length &&
-        english.every((part,i) => {
-          const ending = /[,;]$/.test(part) ? 'clause' : /[.!?]$/.test(part) ? 'sentence' : 'end';
-          const translated = /[，,；;]$/.test(chinese[i]) ? 'clause' : /[。！？.!?]$/.test(chinese[i]) ? 'sentence' : 'end';
-          return ending === translated;
-        })) return english.map((part,i)=>[part,chinese[i]]);
-    // Keep lists intact, and try sentence-level alignment before using the original pair.
-    const enSentences = String(en).split(/(?<=[.!?])\s+(?=[A-Z])/u);
-    const zhSentences = String(zh).split(/(?<=[。！？])(?=[^」”）)])/u).map(x=>x.trim()).filter(Boolean);
-    if (enSentences.length > 1 && enSentences.length === zhSentences.length && !/[（(][^）)]*[。！？][^）)]*[）)]/u.test(zh)) {
-      return enSentences.flatMap((part,i)=>reviewPairs(part,zhSentences[i]));
-    }
-    return [[en,zh]];
-  }
-
   function buildTranscript(passage) {
     const element = make('div', '', 'a1-passage-transcript');
     const header = make('header', '', 'a1-passage-header');
@@ -71,14 +24,16 @@
     if (passage.personalReview && passage.reviewSections) {
       element.classList.add('a1-personal-review');
       header.replaceChildren();
-      const titleText = String(passage.title || '').replace(/^Personal Review\s*·\s*/, '');
+      const titleText = passage.reviewWord || String(passage.title || '').replace(/^Personal Review\s*·\s*/, '');
       const chineseText = String(passage.titleZh || '').replace(/^错题小课堂\s*·\s*/, '');
       const eyebrow = make('p','PERSONAL REVIEW','a1-review-kicker');
       const title = make('h2',titleText,'a1-review-title');
       title.lang = 'en-GB';
       const chineseTitle = make('p',chineseText,'a1-review-title-zh');
       chineseTitle.lang = 'zh-CN';
-      header.append(eyebrow,title,chineseTitle);
+      header.append(eyebrow,title);
+      if(passage.reviewIpa) header.append(make('p',passage.reviewIpa,'a1-review-ipa'));
+      header.append(chineseTitle);
       for (const section of passage.reviewSections) {
         const group = make('section','', 'a1-passage-turn a1-review-section');
         const heading = make('div','', 'a1-review-section-heading');
@@ -89,7 +44,7 @@
         heading.append(title,titleZh);
         group.append(heading);
         for (const [en,zh] of section.items) {
-          for (const [englishText,chineseText] of reviewPairs(en,zh)) {
+          for (const [englishText,chineseText] of [[en,zh]]) {
             const pair = make('div','','a1-review-pair');
             const english = make('p',englishText,'a1-review-en');
             const chinese = make('p',chineseText,'a1-review-zh');

@@ -27,11 +27,12 @@ window.WMErrorLedger = (() => {
       const course = Number(basic[1]);
       return {course, aspect: course === 1 ? 'letters' : 'spelling', sourceId: basic[2]};
     }
-    const vocabulary = /^4ch:([345]):(.+):(meaning|class|focus|article)$/.exec(id);
+    if (id.startsWith('phon:')) return {course:201,aspect:'spelling',sourceId:id.slice(5)};
+    const vocabulary = /^4ch:(\d+):(.+):(meaning|class|focus|article)$/.exec(id);
     if (!vocabulary) return null;
     const course = Number(vocabulary[1]);
     const mode = vocabulary[3];
-    const aspect = mode === 'focus' ? (course === 4 ? 'countability' : 'article') : mode;
+    const aspect = mode === 'focus' ? (course === 4 ? 'countability' : course === 5 ? 'article' : 'class') : mode;
     return {course, aspect, sourceId: vocabulary[2]};
   }
 
@@ -62,7 +63,7 @@ window.WMErrorLedger = (() => {
     meaning:'meaning', 'word-class':'class', classification:'letters', countability:'countability', article:'article'
   };
   function matchEvidence(course, item, details) {
-    if (!(course >= 1 && course <= 5) || !item || !details?.wordId) return null;
+    if (!Number.isInteger(course) || course < 1 || !item || !details?.wordId) return null;
     const aspect = matchAspects[item.pairType];
     const sourceId = String(details.wordId);
     if (!aspect) return null;
@@ -123,7 +124,7 @@ window.WMErrorLedger = (() => {
         quiz:count, match:0, correct:0, streak:0, recovered:true, evidence,
         lastAt:rows.map(row=>row.lastWrongAt).sort().at(-1)};
     }
-    return Object.values(db).filter(entry => entry?.course >= 1 && entry.course <= 5);
+    return Object.values(db).filter(entry => Number.isInteger(entry?.course) && entry.course >= 1);
   }
 
   return {config, setThreshold, resolveItem, entries,

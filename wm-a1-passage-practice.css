@@ -71,3 +71,8 @@
 .a1-personal-review .a1-passage-header {padding:.6rem .75rem;gap:.18rem;margin-bottom:.55rem;}
 .a1-personal-review .a1-review-section {padding:.45rem .55rem .65rem;gap:.5rem;}
 .a1-personal-review .a1-review-section-heading {padding-inline-start:.5rem;}
+
+.a1-personal-review .a1-review-title {font-size:2rem;text-align:center;line-height:1.2;color:#8054a3;}
+.a1-personal-review .a1-review-ipa {font-size:1.1rem;text-align:center;margin:0;color:#8054a3;}
+.a1-personal-review .a1-review-title-zh {text-align:center;}
+.a1-personal-review .a1-review-pair {padding:.25rem .15rem;gap:.25rem;}

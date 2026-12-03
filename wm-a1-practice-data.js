@@ -8,7 +8,7 @@
     : {word:entry.words,phrase:entry.phrases,sentence:entry.sentences,passage:entry.passages||window.WMA1Passages||[]};
   const lessons = {1:practiceOf(lesson)};
   if(lesson2) lessons[2]=practiceOf(lesson2);
-  if(window.WMA1Phonics) lessons[201]={word:WMA1Phonics.words,phrase:[],sentence:[],passage:[]};
+  if(window.WMA1Phonics) lessons[201]={word:WMA1Phonics.words,phrase:[],sentence:[],passage:WMA1Phonics.reviewPassages||[]};
   for(const course of Object.values(window.WMVocabulary4?.courses||{}))lessons[course.number]=course.practice;
   for (const number of [1,2,3,4,5]) {
     const bank = lessons[number];
