@@ -8,6 +8,7 @@ const filterKey=()=>progressCategory()+lessonScope+':'+type;
 function restoreFilter(){favoritesOnly=filters[filterKey()]===true}
 voice.isUserPaused=()=>paused;
 let transcript=null;
+let activeReviewModule=null;
 const passageHost=document.createElement('div');
 const lessonSource=document.createElement('small');lessonSource.className='study-lesson-source';lessonSource.hidden=true;
 $('english').after(lessonSource);lessonSource.after(passageHost);
@@ -67,7 +68,9 @@ function openStudyList(kind){
 }
 const learnedSplit=WMStudyTools.splitControl($('learned'),()=>openStudyList('learned')),favoriteSplit=WMStudyTools.splitControl($('favorite'),()=>openStudyList('favorites'));
 const header=document.createElement('header');header.className='wm-listening-header';const heading=document.querySelector('main>h1'),back=document.querySelector('main>a'),categoryRow=document.querySelector('.study-category-row');back.before(header);header.append(back,heading,categoryRow);back.textContent='‹';back.setAttribute('aria-label','Back to My');categoryRow.classList.add('wm-header-category');$('stats').hidden=true;$('audio').removeAttribute('controls');$('audio').hidden=true;
-function transport(){WMStudyIcons.set($('prev'),'previous','Previous');WMStudyIcons.set($('next'),'next','Next');WMStudyIcons.set($('play'),running&&!paused?'pause':'play',running&&!paused?'Pause':'Play');WMStudyIcons.set(topPlay,running&&!paused?'pause':'speaker',running&&!paused?'Pause':'Play')}
+function transport(){const full=running&&!paused&&!activeReviewModule;WMStudyIcons.set($('prev'),'previous','Previous');WMStudyIcons.set($('next'),'next','Next');WMStudyIcons.set($('play'),full?'pause':'play',full?'Pause':'Play');WMStudyIcons.set(topPlay,full?'pause':'speaker',full?'Pause':'Play full passage');
+ for(const control of passageHost.querySelectorAll('[data-review-audio]')){const selected=running&&control.dataset.reviewAudio===activeReviewModule;WMStudyIcons.set(control,selected&&!paused?'pause':'speaker',selected&&!paused?'Pause section':'Play section');control.setAttribute('aria-pressed',String(selected&&!paused));}}
+
 
 let lessonView=null, lessonHost=null;
 const passageParts=['.study-content','.settings','.note'];
@@ -101,7 +104,7 @@ function scopeItems(){const list=(catalog?.books||[]).filter(b=>b.type===type&&b
 
 const progress=saved.progress||{},stats=saved.stats||{plays:0,wordPlays:0,uniqueWords:{}};stats.uniqueWords??={};
 function persist(){try{C.write(KEY,{type,category:$('category').value,bookId:book?.id,progress,stats,filters,repeat:$('repeat').value,speed:$('speed').value,loop:$('loop').value,spell:$('spell').value})}catch{$('status').textContent='进度保存失败，请检查浏览器存储空间'}}
-function stop(){running=false;paused=false;segmentActive=false;generation++;voice.stop();transport()}
+function stop(){activeReviewModule=null;running=false;paused=false;segmentActive=false;generation++;voice.stop();transport()}
 function counts(){$('stats').textContent='Learned words · 已学会单词：'+WMStudyTools.learnedWords('listening').size}
 function findPassage(item){
  return window.WMA1Lesson2?.passages.find(row=>row.id===item?.id)||window.WMA1Passages?.find(row=>row.id===item?.id)||window.WMMiniLessons?.passages().find(row=>row.id===item?.id);
@@ -116,7 +119,7 @@ function updatePassage(item){
  }
  const passage=type==='passage'&&findPassage(item);
  if(passage&&window.WMA1PassagePractice){
-  transcript=WMA1PassagePractice.buildTranscript(passage);
+  transcript=WMA1PassagePractice.buildTranscript(passage,id=>playReviewModule(passage,id));
   passageHost.append(transcript.element);
  }
 }
@@ -178,7 +181,19 @@ function audioParts(item){
  const characters=item.en.match(/[A-Za-z]/g)||[];
  return characters.length?[parts[0],{text:characters.map(letter=>letter.toUpperCase()).join(', '),lang:'en-GB'},...parts.slice(1)]:parts;
 }
-async function play(){if(running){paused=!paused;if(paused){$('audio').pause();transport();$('status').textContent='Paused · 已暂停'}else{
+// Module playback uses the same voice, cancellation token and pause state as full playback.
+async function playReviewModule(passage,id){
+ const parts=passage.reviewAudioModules?.[id];if(!parts?.length)return;
+ if(activeReviewModule===id&&running){return play(true);}
+ stop();activeReviewModule=id;running=true;const g=++generation;transport();
+ try{voice.repeatAudio=new Map();for(const {text,locale,src} of parts){
+  if(!running||g!==generation)return;
+  segmentActive=false;$('status').textContent='Loading · 正在准备语音';
+  await (src?voice.playFile.bind(voice,src):voice.play.bind(voice,text,locale))(Number($('speed').value),()=>{if(g!==generation)return;segmentActive=true;$('status').textContent='Playing · 正在播放';if(paused)$('audio').pause();});
+ }if(g===generation){stop();$('status').textContent='Section finished · 本模块播放完成';}}
+ catch(e){if(g===generation){stop();$('status').textContent=e.message+' · 请重试 / Retry';}}
+}
+async function play(moduleToggle=false){if(activeReviewModule&&moduleToggle!==true)stop();if(running){paused=!paused;if(paused){$('audio').pause();transport();$('status').textContent='Paused · 已暂停'}else{
  if(segmentActive){
   const request=generation;
   $('audio').play().catch(e=>{if(request===generation){paused=true;$('status').textContent=e.message;transport()}});

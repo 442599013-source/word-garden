@@ -39,6 +39,7 @@ window.WMMiniLessons = (() => {
     const records = registry.passages ||= {};
     const latest = new Map();
     const gaps = {};
+    const safeBuild=(entry,variant)=>{try{return library.build({entry,variant})||{missing:['未返回教学资料']}}catch(error){return {missing:['生成异常：'+String(error.message||error)]}}};
     for (const record of Object.values(records)) {
       if (!record?.evidence) continue;
       const existing = latest.get(record.key);
@@ -56,7 +57,7 @@ window.WMMiniLessons = (() => {
         gaps[entry.key]=['短文标识冲突，原记录保留'];
         continue;
       }
-      const result = library.build({entry,variant});
+      const result = safeBuild(entry,variant);
       if (result.missing?.length) gaps[entry.key]=result.missing;
       if (!result.passage) continue;
       records[id] = {...records[id], id, key:entry.key, course:entry.course, aspect:entry.aspect,
@@ -64,7 +65,8 @@ window.WMMiniLessons = (() => {
     }
     for (const record of Object.values(records)) {
       if (!record?.evidence) continue;
-      const result = library.build({entry:record,variant:record.variant});
+      const result = safeBuild(record,record.variant);
+      if(result.missing?.length)gaps[record.key]=result.missing;
       if (!result.passage) continue;
       const passage = {...result.passage,id:record.id};
       const list=target(record.course);
@@ -76,6 +78,9 @@ window.WMMiniLessons = (() => {
     }
     write(registry);
     WMMiniLessons.gaps = gaps;
+    // Keep pending content gaps across reloads; no personal answers leave the device.
+    try{const key='goldy-review-content-gaps-v1';const pending=JSON.parse(localStorage.getItem(key)||'{}');for(const entry of [...Object.values(records),...ledger.entries()]){if(Object.hasOwn(gaps,entry.key)){pending[entry.key]={course:entry.course,aspect:entry.aspect,sourceId:entry.evidence?.sourceId,missing:gaps[entry.key]};}else if(entry.count>=threshold&&(entry.streak||0)<3){delete pending[entry.key];}}localStorage.setItem(key,JSON.stringify(pending));}catch{}
+
     return rendered.size;
   }
   function markDone(id) {
@@ -98,7 +103,7 @@ window.WMMiniLessons = (() => {
     };
     Store.prototype.__miniLessonsHooked = true;
   }
-  return {build,refresh:build,read,normalize,markDone,hookStore,passages:()=>[...rendered.values()],gaps:{}};
+  return {build,refresh:build,read,normalize,markDone,hookStore, audit:()=>{try{return JSON.parse(localStorage.getItem('goldy-review-content-gaps-v1')||'{}')}catch{return {}}},passages:()=>[...rendered.values()],gaps:{}};
 })();
 window.WMMiniLessons.build();
 window.WMMiniLessons.hookStore();

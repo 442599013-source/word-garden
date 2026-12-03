@@ -76,3 +76,16 @@
 .a1-personal-review .a1-review-ipa {font-size:1.1rem;text-align:center;margin:0;color:#8054a3;}
 .a1-personal-review .a1-review-title-zh {text-align:center;}
 .a1-personal-review .a1-review-pair {padding:.25rem .15rem;gap:.25rem;}
+
+/* Stable bilingual review hierarchy; scoped to the personal review transcript. */
+.a1-personal-review .a1-passage-header{display:flex;flex-direction:column;align-items:stretch;gap:.55rem;text-align:center;padding:.8rem;}
+.a1-personal-review .a1-review-heading-row{display:grid;grid-template-columns:minmax(0,1fr) 2.25rem;align-items:start;gap:.45rem;}
+.a1-personal-review .a1-review-main-title .a1-review-en{font-size:1.12rem;font-weight:750;line-height:1.35;color:#493360;}
+.a1-personal-review .a1-review-main-title .a1-review-zh{font-size:.82rem;}
+.a1-personal-review .a1-review-word-block{width:100%;text-align:center;border-block:1px solid #ded0e9;padding:.4rem 0;}
+.a1-personal-review .a1-review-word{font-size:2rem;line-height:1.15;font-weight:750;margin:0;color:#8054a3;}
+.a1-personal-review .a1-review-core-heading{background:#ebe0f5;border-radius:.5rem;padding:.4rem;}
+.a1-personal-review .a1-review-core-heading .a1-review-en,.a1-personal-review .a1-review-module-title .a1-review-en{font-weight:750;color:#493360;}
+.a1-personal-review .a1-review-speaker{width:2.25rem;height:2.25rem;min-width:0;min-height:0;padding:.35rem;border:1px solid #d9c9eb;border-radius:.65rem;background:#f6f0fc;color:#8054a3;cursor:pointer;display:grid;place-items:center;}
+.a1-personal-review .a1-review-speaker svg{width:1.2rem;height:1.2rem;}
+.a1-personal-review .a1-review-sense-card{display:grid;gap:.4rem;background:#f7f1fb;border:1px solid #e3d4ed;border-radius:.7rem;padding:.65rem;}

@@ -16,7 +16,7 @@
   }
 
   // Presentation only: keep the original passage and audio identities unchanged.
-  function buildTranscript(passage) {
+  function buildTranscript(passage, onReviewPlay) {
     const element = make('div', '', 'a1-passage-transcript');
     const header = make('header', '', 'a1-passage-header');
     header.append(make('h2', passage.title));
@@ -24,35 +24,44 @@
     if (passage.personalReview && passage.reviewSections) {
       element.classList.add('a1-personal-review');
       header.replaceChildren();
-      const titleText = passage.reviewWord || String(passage.title || '').replace(/^Personal Review\s*·\s*/, '');
-      const chineseText = String(passage.titleZh || '').replace(/^错题小课堂\s*·\s*/, '');
-      const eyebrow = make('p','PERSONAL REVIEW','a1-review-kicker');
-      const title = make('h2',titleText,'a1-review-title');
-      title.lang = 'en-GB';
-      const chineseTitle = make('p',chineseText,'a1-review-title-zh');
-      chineseTitle.lang = 'zh-CN';
-      header.append(eyebrow,title);
-      if(passage.reviewIpa) header.append(make('p',passage.reviewIpa,'a1-review-ipa'));
-      header.append(chineseTitle);
+      const speaker=(id,label)=>{
+        const control=button('',()=>onReviewPlay?.(id),'a1-review-speaker');
+        control.setAttribute('aria-label','Play '+label+' · 朗读');
+        control.dataset.reviewAudio=id;
+        if(window.WMStudyIcons?.set)window.WMStudyIcons.set(control,'speaker','Play '+label+' · 朗读');
+        else control.textContent='🔊';
+        control.disabled=!onReviewPlay;
+        return control;
+      };
+      const pairNode=([en,zh],name='')=>{
+        const pair=make('div','','a1-review-pair '+name);
+        const english=make('p',en,'a1-review-en');english.lang='en-GB';
+        const chinese=make('p',zh,'a1-review-zh');chinese.lang='zh-CN';
+        pair.append(english);if(en!==zh)pair.append(chinese);return pair;
+      };
+      const titlePair=passage.reviewHeader?.title||[passage.title,passage.titleZh];
+      const titleRow=make('div','','a1-review-heading-row');
+      titleRow.append(pairNode(titlePair,'a1-review-main-title'),speaker('header','title'));
+      header.append(titleRow);
+      for(const row of passage.reviewHeader?.items||[]){
+        if(row[0]===passage.reviewWord&&row[1]===passage.reviewWord){
+          const word=make('div','','a1-review-word-block');word.append(make('p',row[0],'a1-review-word'));
+          if(passage.reviewIpa)word.append(make('p',passage.reviewIpa,'a1-review-ipa'));
+          header.append(word);continue;
+        }
+        header.append(pairNode(row,row[0]==='Key Classroom Knowledge'?'a1-review-core-heading':''));
+      }
       for (const section of passage.reviewSections) {
-        const group = make('section','', 'a1-passage-turn a1-review-section');
-        const heading = make('div','', 'a1-review-section-heading');
-        const title = make('h3',section.title[0]);
-        title.lang = 'en-GB';
-        const titleZh = make('p',section.title[1],'a1-review-section-zh');
-        titleZh.lang = 'zh-CN';
-        heading.append(title,titleZh);
+        const group=make('section','','a1-passage-turn a1-review-section');
+        const heading=make('div','','a1-review-section-heading a1-review-heading-row');
+        heading.append(pairNode(section.title,'a1-review-module-title'),speaker(section.id,section.title[0]));
         group.append(heading);
-        for (const [en,zh] of section.items) {
-          for (const [englishText,chineseText] of [[en,zh]]) {
-            const pair = make('div','','a1-review-pair');
-            const english = make('p',englishText,'a1-review-en');
-            const chinese = make('p',chineseText,'a1-review-zh');
-            english.lang = 'en-GB';
-            chinese.lang = 'zh-CN';
-            pair.append(english,chinese);
-            group.append(pair);
+        let body=group;
+        for(const row of section.items){
+          if(section.id==='meaning'&&row[0].startsWith(passage.reviewWord+' — ')){
+            body=make('div','','a1-review-sense-card');group.append(body);
           }
+          body.append(pairNode(row));
         }
         element.append(group);
       }

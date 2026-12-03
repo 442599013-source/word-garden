@@ -57,9 +57,14 @@ window.WMReviewBilingual = (() => {
   ];
   extra.push(...[["A and an are not translations of every instance of one, and first mention does not by itself require a or an. The article determines the whole noun phrase. In a piece of iron it determines piece, not iron.", "因此 a/an 不是所有“一个”的固定翻译，也不能简单说第一次提到一定用 a/an。冠词属于整个名词短语；在 a piece of iron（一块铁）中，a 限定 piece 而不是 iron。", [["A and an are not translations of every instance of one,", "因此 a/an 不是所有“一个”的固定翻译，"], ["and first mention does not by itself require a or an.", "也不能简单说第一次提到一定用 a/an。"], ["The article determines the whole noun phrase.", "冠词属于整个名词短语。"], ["In a piece of iron it determines piece,", "在 a piece of iron（一块铁）中，a 限定 piece，"], ["not iron.", "而不是 iron。"]]], ["An atom, an idea and an apple begin with vowel sounds after the article. In an hour the h is silent and the first sound is /aʊ/. Honest also begins with a vowel sound in an honest man.", "an atom（一个原子，/æ/）、an idea（一个想法，/aɪ/）、an apple（一个苹果，/æ/）。不要只看首字母：an hour（一小时）的 h 不发音，hour 的首音是 /aʊ/；an honest man（一个诚实的人）中的 honest 首音是元音。", [["An atom, an idea and an apple", "an atom（一个原子，/æ/）、an idea（一个想法，/aɪ/）、an apple（一个苹果，/æ/）"], ["begin with vowel sounds after the article.", "冠词后都以元音音素开头。"], ["In an hour the h is silent", "不要只看首字母：an hour（一小时）的 h 不发音，"], ["and the first sound is /aʊ/.", "hour 的首音是 /aʊ/。"], ["Honest also begins with a vowel sound in an honest man.", "an honest man（一个诚实的人）中的 honest 首音也是元音。"]]], ["Here urge means a particular impulse or desire. We can count one or more urges.", "urge 在本句表示一个具体的冲动或欲望，可以数一个或多个。", [["Here urge means a particular impulse or desire.", "urge 在本句表示一个具体的冲动或欲望。"], ["We can count one or more urges.", "可以数一个或多个。"]]], ["The sentence introduces a newly felt urge. The listener does not need to identify a known urge, so we use the indefinite article.", "句子介绍刚感到的一股冲动，不要求听者辨认某个已有的冲动，所以使用不定冠词。", [["The sentence introduces a newly felt urge.", "句子介绍刚感到的一股冲动。"], ["The listener does not need to identify a known urge,", "不要求听者辨认某个已有的冲动，"], ["so we use the indefinite article.", "所以使用不定冠词。"]]], ["Abstract nouns are not always uncountable. Here urge means one particular impulse.", "抽象概念不一定不可数；本例中的 urge 是一次具体的冲动。", [["Abstract nouns are not always uncountable.", "抽象概念不一定不可数。"], ["Here urge means one particular impulse.", "本例中的 urge 是一次具体的冲动。"]]]]);
   extra.forEach(([en,zh,rows])=>reviewedPairs.set(en+"\0"+zh,rows));
+  // Reviewed article-card segmentation: preserve the exact meaning on both sides.
+  reviewedPairs.set('a sudden urge: A sudden impulse. Sudden begins with the consonant sound /s/.'+"\0"+'a sudden urge：一股突然的冲动；sudden 首音 /s/ 为辅音。',[
+    ['a sudden urge: A sudden impulse.','a sudden urge：一股突然的冲动。'],
+    ['Sudden begins with the consonant sound /s/.','sudden 首音 /s/ 为辅音。']
+  ]);
   function align(en,zh,gaps=[]){
     const rows=reviewPairs(en,zh);
-    if(rows.some(([a,b])=>a.length>120 || b.length>100)) gaps.push('待人工细分：'+en);
+    if(rows.some(([a,b])=>a.length>120 || b.length>100) || (rows.length===1 && String(en).split(/(?<=[.!?])\s+(?=[A-Z])/u).length>1)) gaps.push('待人工细分：'+en);
     return rows;
   }
   return {align};

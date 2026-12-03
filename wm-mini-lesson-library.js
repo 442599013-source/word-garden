@@ -87,7 +87,7 @@ window.WMMiniLessonLibrary = (() => {
     if(!item || !q?.answers?.includes(row.ipa))return null;
     return {word:item,phonicsRow:row};
   }
-  const senseLabels={n:['Noun','名词'],v:['Verb','动词'],a:['Adjective','形容词'],adj:['Adjective','形容词'],adv:['Adverb','副词'],d:['Determiner','限定词'],o:['Pronoun','代词'],p:['Preposition','介词'],c:['Conjunction','连词'],i:['Interjection','感叹词']};
+  const senseLabels={n:['Noun','名词'],v:['Verb','动词'],a:['Adjective','形容词'],adj:['Adjective','形容词'],adv:['Adverb','副词'],r:['Adverb','副词'],d:['Determiner','限定词'],o:['Pronoun','代词'],p:['Preposition','介词'],c:['Conjunction','连词'],i:['Interjection','感叹词']};
   function wordSections(word,target,original,missing){
     if(!target)return [];
     const rows=[], spelling=[], related=[], expressions=[];
@@ -160,6 +160,44 @@ window.WMMiniLessonLibrary = (() => {
       groups[section].push([en,zh]);
     }
     const supplement={
+"一个（不定冠词）":"one (indefinite article)",
+"离开、在远处":"away; at a distance",
+"离开、远离":"away from; at a distance from",
+"be 的过去分词":"past participle of be",
+"be 的过去分词（这里表示到过）":"past participle of be (here, having been somewhere)",
+"帮助构成疑问句":"helps form a question",
+"感到":"feel",
+"感到、感觉":"feel; experience a feeling",
+"灰色":"gray; the colour gray",
+"希望":"hope",
+"种类":"kind; type",
+"解雇":"dismiss from a job",
+"实义动词":"main verb",
+"灰色的":"gray",
+"高的":"high",
+"主要的":"main; principal",
+"唯一的":"only; sole",
+"a 是不定冠词，表示一个。I have a book. 里，a 放在 book 前，表示我有一本书，不要求听的人知道是哪一本。book 的首音素 /b/ 是辅音音素，所以这里用 a。它限定了书的数量和范围，所以是限定词。":"A is an indefinite article and means one. In I have a book, a comes before book. It means I have one book, without requiring the listener to know which one. The first sound in book is the consonant /b/, so we use a. It limits the number and reference of the noun, so it is a determiner.",
+"an 是不定冠词，表示一个。I have an idea. 里，an 放在 idea 前，表示我有一个想法。idea 的首音素 /aɪ/ 是元音音素，所以用 an。它限定名词的数量和范围，所以是限定词。":"An is an indefinite article and means one. In I have an idea, an comes before idea. It means I have one idea. The first sound in idea is the vowel /aɪ/, so we use an. It limits the number and reference of the noun, so it is a determiner.",
+"away 在这里表达的是方向信息，回答“朝哪里跑”的问题。它修饰的是动词 ran（跑），而不是名词，因此属于副词。由于它表达的是移动的方向，所以属于地点副词（Adverb of Place）。":"Away expresses direction here. It answers the question of where someone ran. It modifies the verb ran, rather than a noun. It is therefore an adverb. Since it describes the direction of movement, it is an adverb of place.",
+"语法结构：have + been + here + before（have 与 been 构成完成时；here 表示这里，before 表示以前）":"Pattern: have + been + here + before (have and been form the perfect tense; here indicates this place, before indicates an earlier time).",
+"been 是动词 be 的过去分词。I have been here before. 说的是我以前来过这里。have 在这里帮助构成完成时，been here 表示到过这里或曾在这里，before 表示以前。have 并不固定等于「已经」，been 也不固定等于「来过」，例如 I have been busy. 表示我最近一直很忙。been 是 be 的一种形式，所以属于动词。":"Been is the past participle of be. I have been here before means that I visited this place earlier. Have helps form the perfect tense. Been here means having visited or been in this place, and before refers to an earlier time. Have does not always mean already, and been does not always mean visited. For example, I have been busy means I have been busy recently. Been is a form of be and belongs to the verb class.",
+"语法结构：does + she + like it（does 帮助提问，like 用原形）":"Pattern: does + she + like it (does helps form the question; like is in its base form).",
+"does 是 do 的一种形式。在 Does she like it? 中，它是帮助构成一般现在时疑问句的助动词，后面的 like 用原形。":"Does is a form of do. In Does she like it?, it is an auxiliary verb that forms a present simple question. The following verb like is in its base form.",
+"语法结构：feel + good（good 描述 I 的感受）":"Pattern: feel + good (good describes how I feel).",
+"feel 表示「感到」。I feel good now. 里，feel 把 I 和 good 联系起来，说明我现在感觉不错，表达我的感受和状态，所以 feel 是动词中的系动词。":"Feel means to experience a feeling. In I feel good now, feel links I with good. It describes my current feeling or state, so feel is a linking verb.",
+"名词是表示人、动物、物品、地点、事件、事物或抽象概念的词，可以作为名词短语的核心，充当句子的主语、宾语、表语。名词前面能不能加 a 或 an、加哪一个，要看它可数不可数、还要看开头读什么音，这两件事在第四课和第五课讲。":"A noun names a person, animal, object, place, event, thing or abstract idea. It can be the head of a noun phrase, which can function as a subject, object or complement. Whether a or an can be used depends on countability. Which article to use depends on the first sound. Lessons four and five teach these points.",
+"gray 表示「灰色」。在「dark gray」里，它给一种颜色起了个名字，这个名字就叫「灰色」，所以是名词。":"Gray names the colour gray. In dark gray, it names a colour, so it is a noun.",
+"hope 表示「希望」。在「hope」里，它给一种心情取了个名字，就叫「希望」，所以是名词。":"Hope names the feeling of hope. It names a feeling, so it is a noun.",
+"kind 表示「种类」。在「this kind」里，它给一个种类起了个名字，这个名字就叫「种类」，所以是名词。":"Kind means type. In this kind, it names a type, so it is a noun.",
+"动词是表示动作、变化或状态的词，常常就是句子里的主要动词。它不一定表示身体动作，know、like、have 也算动词。按作用分，实义动词、系动词、助动词、情态动词在后面几课逐个学。":"A verb expresses an action, change or state. It is often the main verb of a sentence. It need not express a physical action. Know, like and have are also verbs. Later lessons teach main verbs, linking verbs, auxiliary verbs and modal verbs.",
+"语法结构：… + fire + 接下要做的那一样东西":"Pattern: subject + fire + object (the person or thing affected by the action).",
+"fire 表示「解雇」。这句说的是让他不用再来上班，fire 说明公司的决定，是实义动词。":"Fire means dismiss from a job. The sentence says that he no longer needs to come to work. Fire describes the company’s action and is a main verb.",
+"形容词用来描述人或事物的性质、特征或状态。常见两个位置：放名词前（a cold day），放系动词后（The day is cold.）。":"An adjective describes the quality, feature or state of a person or thing. It often comes before a noun (a cold day), or after a linking verb (The day is cold).",
+"gray 表示「灰色的」。这句说的是天上一片灰，gray 说明颜色，是形容词。":"Gray means gray in colour. The sentence describes the colour of the sky. Gray is an adjective.",
+"high 表示「高的」。这句说的是价钱往上顶着，high 说明水平高，是形容词。":"High describes a high level. The sentence describes a high price. High is an adjective.",
+"main 表示「主要的」。这句说的是最要紧的那条，main 说明排在头一位，是形容词。":"Main means most important. It describes the most important one in the sentence. Main is an adjective.",
+"only 表示「唯一的」。这句说的是没有第二条路，only 说明独此一个，是形容词。":"Only means sole. The sentence says there is no other way. Only describes the single available way and is an adjective.",
       'urge 在本句表示一个具体的冲动或欲望，可以数一个或多个。':'Here urge means a particular impulse or desire. We can count one or more urges.',
       '句子介绍刚感到的一股冲动，不要求听者辨认某个已有的冲动，所以使用不定冠词。':'The sentence introduces a newly felt urge. The listener does not need to identify a known urge, so we use the indefinite article.',
       'urge 的首音 /ɜː/ 为元音，因此用 an urge。':'Urge begins with the vowel sound /ɜː/, so we use an urge.',
@@ -241,7 +279,7 @@ window.WMMiniLessonLibrary = (() => {
       add(1,use.sentence,original.prep?use.sentenceZh:original.translation);
       if (use.skeleton) teach(1,'语法结构：'+use.skeleton);
       if (use.countDemoZh) add(1,use.countDemo,use.countDemoZh);
-      add(1,translation.explanation(original),original.explanation);
+      add(1,translation.explanation(original)||supplement[original.explanation],original.explanation);
       if (original.summaryRule) teach(1,original.summaryRule);
       if (original.prep) {
         const blocks=window.WMLesson3Prepositions.blocks(original.prep);
@@ -265,7 +303,7 @@ window.WMMiniLessonLibrary = (() => {
     const promptEn = translation.prompt(question.prompt) || (e.course===201 ? 'Which sound do the highlighted letters represent?' : question.prompt==='高亮动词在这句里起什么作用？'?'What does the highlighted verb do in this sentence?':null);
     const option = value => {
       if (HAN.test(value)) {
-        const english = translation.en(value) || (window.WMVocabulary4?.words || []).flatMap(w=>(w.uses||[]).filter(u=>u.gloss===value||u.zh===value).map(()=>w.en));
+        const english = translation.en(value) || supplement[value] || (window.WMVocabulary4?.words || []).flatMap(w=>(w.uses||[]).filter(u=>u.gloss===value||u.zh===value).map(()=>w.en));
         if(Array.isArray(english)) {const unique=[...new Set(english)];return [unique.length===1?unique[0]:null,value];}
         return [english,value];
       }
@@ -334,8 +372,59 @@ window.WMMiniLessonLibrary = (() => {
     // Word-first model. One canonical sequence drives screen, English/Chinese audio and prewarming.
     const wordFirst=wordSections(word,target,original,missing);
     const originalSections=[0,1,3,2,4].map(index=>({title:sections[index],items:groups[index]})).filter(section=>section.items.length);
-    const reviewSections=[...wordFirst,...originalSections].map(section=>({...section,items:section.items.flatMap(([en,zh])=>window.WMReviewBilingual.align(en,zh,missing))}));
-    const lines=reviewSections.flatMap(section=>[section.title,...section.items]);
+    // Stable module identifiers and a single bilingual presentation / audio model.
+    const lessonNames={1:['Letters and phonemes','字母与音素'],2:['Three-letter words','三字母拼读'],3:['Word classes','词类'],4:['Countable and uncountable nouns','可数与不可数名词'],5:['Articles and nouns','冠词与名词搭配'],6:['Nouns','名词'],7:['Four uses of verbs','动词的四种用法'],8:['Adjectives','形容词的用法'],9:['Adverbs','副词的用法'],10:['One spelling, different word classes','同一拼写，不同词类'],201:['Phonics','自然拼读']};
+    const sourceName=lessonNames[e.course];
+    const catalogLesson=window.WMClassroomCatalog?.lessons?.find(item=>item.number===e.course);
+    const courseLabel=[(e.course===201?'Phonics lesson':('Lesson '+e.course))+(sourceName?' · '+sourceName[0]:''),catalogLesson?.titleZh||('第'+e.course+'课'+(sourceName?' · '+sourceName[1]:''))];
+    const titlePair=['Error Review: '+target+' · '+label,'错题小课堂：'+target+' · '+labelZh];
+    const focusPart=senseLabels[use?.part];
+    const focus=['Review focus: '+label+(focusPart?' · '+focusPart[0]:''),'复习重点：'+labelZh+(focusPart?' · '+focusPart[1]:'')];
+    const meanings=wordFirst.find(s=>s.title[0]==='Word Meaning')?.items||[];
+    const summary=meanings.filter(([en])=>en.startsWith(target+' — ')).map(([en,zh])=>{const gloss=zh.replace(/^[^：]+：/,'');const meaning=translation.en(gloss)||supplement[gloss];return [en.replace(target+' — ','')+(meaning?' · '+meaning:''),zh];});
+    if(target==='urge') {summary.splice(0,summary.length,['Noun · Strong desire','名词：冲动、强烈的欲望'],['Verb · Strongly encourage','动词：敦促、力劝']);}
+    if(!summary.length && word?.zh)summary.push([target,word.zh]);
+    const core=[];
+    if(e.aspect==='spelling'||e.aspect==='letters'){
+      const phoneme=original.phonicsRow?.ipa||sound?.ipa;
+      const source=wordFirst.find(s=>s.title[0]==='Phonics and Word Structure');
+      if(phoneme){const normalized=phoneme.startsWith('/')?phoneme:'/'+phoneme+'/';const known=window.WMA1Lesson?.sounds.find(row=>row.en===normalized);core.push(['Target sound: '+normalized,'目标音素：'+normalized]);if(known){core.push([normalized,normalized]);core.push(known.group==='vowel'?['Vowel phoneme','元音音素']:['Consonant phoneme','辅音音素']);}}
+      if(source?.items.length)core.push(source.items[0]);
+    }else if(e.course===5&&article){
+      const card=article;
+      const ruleEn=translation.en(card.rule)||supplement[card.rule];
+      if(ruleEn)core.push([ruleEn,card.rule]);
+      if(card.focus&&card.meaning){const focusZh=card.comparisons?.find(row=>row[0]===card.focus)?.[1]||card.meaning;core.push([card.focus,focusZh]);}
+      if(target==='urge')core.splice(0,core.length,['Use an before a vowel sound.','以元音音素开头时使用 an。'],['an urge','一种冲动']);
+    }else if(e.aspect==='countability'&&use?.countKind){
+      core.push(use.countKind==='count'?['Countable noun: it can be counted.','可数名词：可以计数。']:['Uncountable noun in this use.','此用法为不可数名词。']);
+    }else if(e.aspect==='class'&&focusPart){
+      const def=original.definition;const en=translation.en(def);
+      if(en&&def)core.push([en,def]);
+      else core.push(['Correct word class: '+focusPart[0],'正确词性：'+focusPart[1]]);
+    }
+    if(!core.length&&groups[0].length)core.push(groups[0][0]);
+    if(!core.length)missing.push('原课堂核心知识待补：'+target);
+    const ipa=target.toLowerCase()==='urge'?'/ɜːdʒ/':word?.ipa||'';
+    const headerItems=[courseLabel,focus,[target,target],...summary,['Key Classroom Knowledge','原课堂核心知识'],...core].flatMap(([en,zh])=>window.WMReviewBilingual.align(en,zh,missing));
+    const modules=[
+      {id:'meaning',title:['Word Meaning','单词释义'],items:wordFirst.find(s=>s.title[0]==='Word Meaning')?.items||[]},
+      {id:'phonics',title:['Phonics and Word Structure','拼读与单词结构'],items:wordFirst.find(s=>s.title[0]==='Phonics and Word Structure')?.items||[]},
+      {id:'related',title:['Related Words','相关单词'],items:wordFirst.find(s=>s.title[0]==='Related Words')?.items||[]},
+      {id:'expressions',title:['Common Expressions','常见搭配'],items:wordFirst.find(s=>s.title[0]==='Common Expressions')?.items||[]},
+      {id:'knowledge',title:['Original Knowledge','相关原课堂知识'],items:[...groups[0],...groups[1]]},
+      {id:'question',title:['Original Question','原题回顾与错误原因分析'],items:[...groups[3],...groups[2]]},
+      {id:'practice',title:['Practice Again','重新练习与举一反三'],items:groups[4]}
+    ];
+    const reviewSections=modules.map((section,index)=>({...section,title:[String(index+1).padStart(2,'0')+' · '+section.title[0],section.title[1]],items:section.items.flatMap(([en,zh])=>window.WMReviewBilingual.align(en,zh,missing))})).filter(section=>section.items.length);
+    const audioFor=rows=>rows.flatMap(([en,zh])=>{
+      const exactSound=window.WMA1Lesson?.sounds.find(row=>row.en===en && zh===en);
+      if(exactSound)return [{src:'audio/a1-lesson-1/'+exactSound.id+'.mp3'}];
+      return en===zh?[{text:en,locale:'en-GB'}]:[{text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'}];
+    });
+    const headerLines=[titlePair,...headerItems];
+    const lines=[...headerLines,...reviewSections.flatMap(section=>[section.title,...section.items])];
+    const reviewAudioModules={header:audioFor(headerLines),...Object.fromEntries(reviewSections.map(section=>[section.id,audioFor([section.title,...section.items])]))};
     if (!target || !answerEn || !reviewSections.length) return {missing:[...new Set(missing)]};
     const trainingPrompt = question.context && !HAN.test(question.context) ?
       question.context+' — '+promptEn : target+' — '+promptEn;
@@ -343,18 +432,14 @@ window.WMMiniLessonLibrary = (() => {
     const offset = (variant-1)%balanced.length;
     const order = [...balanced.slice(offset),...balanced.slice(0,offset)];
     return {missing:[...new Set(missing)],passage:{
-      title:'Personal Review · '+label+' · '+target, titleZh:'错题小课堂 · '+labelZh+' · '+target,
-      lines, reviewSections, reviewWord:target, reviewIpa:target.toLowerCase()==='urge'?'/ɜːdʒ/':word?.ipa||'',
+      title:titlePair[0], titleZh:titlePair[1],
+      reviewSchemaVersion:2, lines, reviewSections, reviewWord:target, reviewIpa:ipa, reviewHeader:{title:titlePair,items:headerItems}, reviewAudioModules,
       speaking:[{prompt:trainingPrompt,answer:answerEn}],
       reading:[{kind:'personal',prompt:trainingPrompt,options:order.map(i=>options[i][0]),correct:indices.map(i=>order.indexOf(i))}],
       writing:[[trainingPrompt,answerEn]],
       en:lines.map(line=>line[0]).join('\n'), zh:lines.map(line=>line[1]).join('\n'),
       audioSegments:lines.map(line=>line[0]),
-      reviewAudio:lines.flatMap(([en,zh])=>{
-        const exactSound=window.WMA1Lesson?.sounds.find(row=>row.en===en && zh===en);
-        return [exactSound?{src:'audio/a1-lesson-1/'+exactSound.id+'.mp3'}:{text:en,locale:'en-GB'},
-          exactSound?{src:'audio/a1-lesson-1/'+exactSound.id+'.mp3'}:{text:zh,locale:'zh-CN'}];
-      }),
+      reviewAudio:audioFor(lines),
       personalReview:true, miniLesson:{course:e.course,aspect:e.aspect,variant,kps:[entry.key]}
     }};
   }
