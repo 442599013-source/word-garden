@@ -19,3 +19,21 @@
 
 /* Lesson 6 supplementary examples and Chinese-only conclusion. */
 .l6-shell .l6-maybe{color:#755812}.l6-shell .l6-cn-summary .l6-cn-block{background:var(--l6-bg);padding:12px}.l6-shell .l6-cn-text{font-size:1rem;line-height:1.7;color:inherit;margin:8px 0;word-break:normal;overflow-wrap:break-word}.l6-shell .l6-cn-summary .l6-heading{margin-bottom:8px}.l6-shell .l6-extra-examples .l6-word{max-width:180px;margin:0 auto 8px}.l6-shell .l6-extra-examples .l6-table-row .l6-zh{font-size:.79rem!important}
+
+/* Lesson 6 overview follows the approved classroom and settings visual reference. */
+.l6-overview{--l6-purple:#8054a3;--l6-line:#e6e3e8;--l6-gray:#77747c;box-sizing:border-box;max-width:560px;margin:0 auto;padding:16px;border:1px solid #e6e3e8;border-radius:16px;background:#fff;color:#25232a;font-size:16px;line-height:1.55}
+.l6-overview .l6-overview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 14px;border-bottom:1px solid var(--l6-line)}
+.l6-overview .l6-heading{font-size:19px;line-height:1.35;font-weight:650;color:#8054a3;margin:0;overflow-wrap:anywhere}
+.l6-overview .l6-overview-head .l6-heading{font-size:19px;color:#25232a}
+.l6-overview .l6-zh{margin:3px 0 0;color:#77747c;font-size:13px!important;line-height:1.55;font-weight:400;word-break:normal;overflow-wrap:anywhere}
+.l6-overview .l6-unit{padding:14px 0;border-bottom:1px solid var(--l6-line)}
+.l6-overview .l6-en{margin:0;color:#25232a;font-size:16px;font-weight:550;line-height:1.6;overflow-wrap:anywhere}
+.l6-overview .l6-annotation{margin:6px 0 0;color:#8960ad;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.l6-overview .l6-overview-type{padding:15px 0 2px;border-bottom:1px solid var(--l6-line)}
+.l6-overview .l6-overview-typehead{padding:0 0 2px}
+.l6-overview .l6-wordgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;align-items:stretch}
+.l6-overview .l6-word{display:flex;flex-direction:column;justify-content:center;align-items:center;box-sizing:border-box;width:100%;min-width:0;min-height:60px;padding:9px 4px;border:0;border-radius:9px;background:#efe5f7;color:#8054a3;text-align:center;cursor:pointer;font:inherit;gap:2px}
+.l6-overview .l6-word .l6-en{font-size:16px;font-weight:650;line-height:1.25;color:#8054a3;overflow-wrap:anywhere}
+.l6-overview .l6-word .l6-zh{margin-top:2px;color:#71617e;font-size:12px!important;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.l6-overview .l6-overview-head .a1-speaker{min-width:40px;min-height:40px;flex:none;color:#8960ad}
+@media(max-width:390px){.l6-overview{padding:12px}.l6-overview .l6-unit{padding:12px 0}.l6-overview .l6-wordgrid{gap:6px}.l6-overview .l6-word{padding:8px 3px}}

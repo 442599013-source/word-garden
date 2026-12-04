@@ -144,6 +144,8 @@ window.WMMicrosoftVoice=class{
   this.nextAudio={key,controller,promise};
  }
  async play(text,locale='en-GB',rate=1,onStart=()=>{}){
+  rate=window.WMGlobalSettings?.getReadingSpeed?.()??rate;
+  this.isLearningNarration=true;
   text=WMMicrosoftVoice.speechText(text);if(!text.trim()){onStart();return;}
   locale=String(locale).startsWith('en')?'en-GB':locale;
   const key=this.audioKey(text,locale).key;
@@ -169,6 +171,7 @@ window.WMMicrosoftVoice=class{
   return this.playRecovering(this.url,rate,()=>{if(token===this.token)this.pendingPlayback=null;window.WMVoiceTiming={...window.WMVoiceTiming,playStartMs:performance.now()-playbackRequestedAt};onStart();},token,Math.max(90000,text.length*1200/rate));
  }
  async playFile(src,rate=1,onStart=()=>{}){
+  this.isLearningNarration=false;
   this.stop();
   const token=this.token;
   WMMicrosoftVoice.foreground.add(this);

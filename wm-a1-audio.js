@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const player = new Audio();
+  player.dataset.goldyReadingAudio='true';
+  window.addEventListener('goldy:reading-speedchange',event=>{if(!player.paused)player.playbackRate=event.detail?.speed||1;});
   const reader = new WMMicrosoftVoice(new Audio());
   const lesson = WMA1Lesson;
   const items = new Map(lesson.all.map(item => [item.id,item]));
@@ -96,6 +98,7 @@
     return lessonNarration.get(sectionId)||(section?section.lines.flatMap(narration):[task(id)]);
   }
   async function playQueue(rate,continueOnFailure,...ids){
+    rate=window.WMGlobalSettings?.getReadingSpeed?.()??rate;
     stop();const current=token,queues=ids.map(getQueue);let failed=false;
     for(let j=0;j<queues.length;j++){
       const queue=queues[j];
