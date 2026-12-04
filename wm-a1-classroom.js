@@ -6,6 +6,8 @@
   const available=WMClassroomCatalog.lessons.filter(item=>item.number===1||classes[item.number]);
   const parameters=new URLSearchParams(location.search);
   const requested=Number(parameters.get('level') || (location.hash==='#a1-assessment'?1:resumeLesson()));
+  const splitNav=window.WMNounCourseNav;
+  const nounPage=splitNav?.page(requested)||0;
   const practicePages={listening:'walkman',reading:'reading-study',speaking:'speaking-study',writing:'writing-study'};
   const practice=practicePages[parameters.get('practice')];
   if(([3,4,5,201].includes(requested))&&practice){
@@ -37,21 +39,21 @@
 
   const back=document.querySelector('.a1-nav a');
   if(back){
-    back.href='level-activities.html?level='+requested;
+    back.href=splitNav?splitNav.path('level-activities.html',requested,nounPage,requested===6&&!nounPage):'level-activities.html?level='+requested;
     const picker=element('select');
     picker.setAttribute('aria-label','课次');
     for (const group of ['A1 · 入门级','待分级']) {
       const options=element('optgroup');
       options.label=group;
-      for(const entry of available.filter(item=>(item.number>=1&&item.number<=5)===group.startsWith('A1'))){
+      for(const entry of (splitNav?splitNav.entries(available):available).filter(item=>(item.number>=1&&item.number<=5)===group.startsWith('A1'))){
         const option=element('option',entry.titleZh);
-        option.value=String(entry.number);
+        option.value=splitNav?splitNav.key(entry.number,entry.part):String(entry.number);
         options.append(option);
       }
       picker.append(options);
     }
-    picker.value=String(requested);
-    picker.onchange=()=>{location.href='sentence-game.html?level='+picker.value;};
+    picker.value=splitNav?splitNav.key(requested,nounPage):String(requested);
+    picker.onchange=()=>{if(splitNav){const [n,p]=splitNav.decode(picker.value);location.href=splitNav.path('sentence-game.html',n,p);}else location.href='sentence-game.html?level='+picker.value;};
     back.after(picker);
   }
   if (classes[requested]) {
