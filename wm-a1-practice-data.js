@@ -43,7 +43,10 @@
   const selected=search.get('level');
   const scope=Object.hasOwn(lessons,selected)?selected:'all';
   const number=Number(scope)||0;
-  const labels=Object.fromEntries(WMClassroomCatalog.lessons.map(c=>[c.number,WMCEFR.label(c.number)+' · '+(window.WMNounCourseNav?.title(c)||c.titleZh)]));
+  const labels=Object.fromEntries(WMClassroomCatalog.lessons.map(c=>{
+    const shown=window.WMNounCourseNav?.displayed(c.number)||c.number;
+    return [c.number,WMCEFR.label(c.number)+' · 第'+shown+'课 · '+(window.WMNounCourseNav?.title(c)||c.titleZh)];
+  }));
   labels.all='汇总';
   const stagesOf=key=>WMClassGroups.forLevel(Number(key));
   const confirmed = ['1001','1','2','3','4','5','6'];

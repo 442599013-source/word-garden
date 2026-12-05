@@ -146,6 +146,36 @@ window.WMMiniLessonLibrary = (() => {
     const e = entry.evidence;
     const matchEvidence = entry.matchEvidence || (e?.channel==='match'?e:null);
     if (!e) return {missing:['历史台账缺少原题或配对义项标识']};
+    // Intro reviews use the same listening transcript/controls as other mini-lessons.
+    if (Number(e.course) === 1001) {
+      const q=e.question, card=e.item;
+      const answer=q?.answers?.[0]||card?.zh;
+      if(!answer||(!q?.prompt&&!card?.en))return {missing:['第一课错题缺少原题或词卡释义']};
+      const topic=card?.en||(/^intro-quiz-1$/.test(e.sourceId)&&answer==='Growth'?'Growth':q.prompt.replace(/[?!.]+$/,''));
+      const prompt=q?.prompt||'Which Chinese meaning matches '+card.en+'?';
+      const promptZh=q?.context||'哪一个中文释义与 '+card.en+' 配对？';
+      const answerRow=card?[card.en+' means '+answer+'.',card.en+' 的正确释义是：'+answer+'。']:['The correct answer is '+answer+'.','正确答案是：'+answer+'。'];
+      const chosen=q?.chosen||e.drawnPair?.find(row=>row.side==='zh'&&row.wordId!==e.sourceId)?.text||'';
+      const choices=[...new Set(q?.choices?.length?q.choices:[answer,...(e.drawnPair||[]).filter(row=>row.side==='zh').map(row=>row.text)])].filter(Boolean);
+      if(!choices.includes(answer))choices.push(answer);
+      const focus=card?['Card meaning','词卡释义']:['App features and controls','功能与操作'];
+      const title=['Personalized Mistake Mini-Lesson: '+topic,'个性化错题小课堂：'+topic];
+      const items=[['Lesson 1 · Getting Started','第一课 · 开启英语魔法之旅'],focus];
+      const reviewSections=[
+        {id:'knowledge',title:['01 · Original Knowledge','原课堂知识'],items:[answerRow]},
+        {id:'question',title:['02 · Original Question','原题回顾'],items:[[prompt,promptZh],...(chosen?[['Your selected answer was '+chosen+'.','你当时选择的答案是：'+chosen+'。']]:[]),answerRow]},
+        {id:'practice',title:['03 · Practice Again','重新练习'],items:[[prompt,promptZh]]}
+      ];
+      const audioFor=rows=>rows.flatMap(([en,zh])=>en===zh?[{text:en,locale:'en-GB'}]:[{text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'}]);
+      const lines=[title,...items,...reviewSections.flatMap(section=>[section.title,...section.items])];
+      const reviewAudioModules={header:audioFor([title,...items]),...Object.fromEntries(reviewSections.map(s=>[s.id,audioFor([s.title,...s.items])]))};
+      return {missing:[],passage:{title:title[0],titleZh:title[1],reviewSchemaVersion:2,lines,reviewSections,
+        reviewWord:card?.en||topic,reviewHeader:{title,items},reviewAudioModules,reviewAudio:audioFor(lines),
+        en:lines.map(x=>x[0]).join('\n'),zh:lines.map(x=>x[1]).join('\n'),
+        reading:[{kind:'personal',prompt,options:choices,correct:[choices.indexOf(answer)]}],
+        speaking:[{prompt,answer}],writing:[[prompt,answer]],personalReview:true,
+        miniLesson:{course:1001,aspect:e.aspect||'meaning',variant,kps:[entry.key]}}};
+    }
     const original = e.course===201 ? phonicsSource(e) : e.course <= 2 ? basicSource(e) : vocabularySource(e);
     if (!original) return {missing:['原题与原课堂义项无法唯一对应：'+e.sourceId]};
     const translation = window.WMMiniLessonTranslations;

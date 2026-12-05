@@ -14,10 +14,13 @@ window.WMErrorLedger = (() => {
   function config() {
     let override = 0;
     try { override = Number(new URLSearchParams(location.search).get('miniThreshold')); } catch {}
-    return {threshold: Math.max(2, Math.min(6, override || Number(read(CFG).threshold) || 3))};
+    const stored=Number(read(CFG).threshold);
+    // 3 was the accidental pre-release default; migrate that untouched value to 5.
+    const effective=override||(!stored||stored===3?5:stored);
+    return {threshold: Math.max(2, Math.min(6, effective))};
   }
   function setThreshold(n) {
-    write(CFG, {threshold: Math.max(2, Math.min(6, Number(n) || 3))});
+    write(CFG, {threshold: Math.max(2, Math.min(6, Number(n) || 5))});
   }
 
   function resolveItem(lesson, item) {

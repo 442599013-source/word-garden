@@ -10,35 +10,36 @@ const sections=[
 ['The learning path uses six CEFR levels: A1, A2, B1, B2, C1 and C2.','学习路径采用六个 CEFR 等级：A1、A2、B1、B2、C1 和 C2。'],
 ['Start with the level and lesson shown on your learning path.','从学习路径上显示的等级和课程开始。']]],
 ['03 · Main Navigation','主导航及主要页面',[
-['Home opens the home page. Growth shows your learning progress.','Home 打开首页。Growth 显示你的学习进度。'],
-['Class opens lessons and practice. Me opens your account and settings.','Class 打开课程和练习。Me 打开账号与设置。']]],
+['Home opens the home page. Growth opens Magic Match.','Home 打开首页。Growth 打开魔法配对。'],
+['Class opens Magic Classroom. Me opens your personal page and settings.','Class 打开魔法课堂。Me 打开个人页面和设置。']]],
 ['04 · Magic Classroom','魔法课堂',[
 ['Magic Classroom teaches words, phrases, sentences and knowledge points.','魔法课堂讲解单词、词组、句子和知识点。'],
 ['Read each English line with its Chinese meaning, then listen and repeat.','对照每句英文和中文释义，然后听读并跟读。']]],
 ['05 · Classroom Practice','课堂练习',[
 ['Classroom Practice checks what you have learned in the lesson.','课堂练习检查你在课程中学到的内容。'],
 ['Choose an answer, check it and continue to the next question.','选择答案、查看结果，然后继续下一题。'],
-['Select Start to begin. Use Next to move forward and Previous to return. Tap Back to leave the page.','选择 Start 开始。用 Next 前进，用 Previous 返回。点击 Back 离开页面。'],
+['Use Next to move forward, Previous to return, Finish to complete the practice, and Back to leave the page.','用 Next 前进，用 Previous 返回，用 Finish 完成本次练习，用 Back 离开页面。'],
 ['A correct answer shows a check mark. Continue to the next question, or Try again after a mistake.','答对时会显示勾号。继续下一题，答错后可以再试一次。']]],
 ['06 · Magic Match','魔法配对',[
 ['Magic Match pairs English words with their Chinese meanings.','魔法配对将英文单词与中文释义配对。'],
-['Tap a card to hear it. If an answer is wrong, try the pair again.','点击卡片可以听读。答案错误时，可以重新尝试配对。']]],
+['Tap a card to hear it. If you make a mistake, the words will be added to your review queue.','点击卡片可以听读。如果配对错误，相关单词会被加入复习队列。']]],
 ['07 · Four English Skills','听说读写四大技能',[
 ['Listening, Speaking, Reading and Writing are Light of Wisdom, Blessed Voice, Magic Awakening and Guardian Halo.','听力、口语、阅读和写作分别对应“启蒙之光”“祝福之声”“魔法唤醒”和“守护之环”。'],
 ['Use the words, phrases and sentences from your current lesson.','使用当前课程中的单词、词组和句子进行练习。']]],
 ['08 · Personalised Review','个性化错题小课堂',[
-['Personalized Mistake Mini-Lesson revisits selected mistakes from practice and matching.','Personalized Mistake Mini-Lesson（个性化错题小课堂）会回顾课堂练习和配对中的指定错题。'],
+['Personalized Mistake Mini-Lessons appear in the Passages section of Listening and revisit mistakes from practice and matching.','个性化错题小课堂显示在听力训练的听短文模块中，用来回顾课堂练习和配对中的错题。'],
 ['Review the explanation, then try the related learning again.','阅读讲解，然后重新练习相关内容。']]],
 ['09 · Settings','设置及朗读操作',[
 ['Settings lets you adjust the reading voice and playback speed.','Settings 可以调整朗读音色和播放速度。'],
 ['The reading speed ranges from 0.5× to 1.5×. It changes playback, not your recording speed.','朗读语速范围为 0.5 倍至 1.5 倍。它只改变播放速度，不会改变你的录音速度。'],
-['Tap a speaker button to play. Tap it again or choose another passage to stop.','点击小喇叭开始播放。再次点击或选择其他段落即可停止当前播放。'],
-['Use Listen to hear the lesson. Use Stop to end playback.','使用 Listen 收听课程。使用 Stop 停止播放。']]],
+['Tap a speaker button to play. Tap it again or choose another passage to stop.','点击小喇叭开始播放。再次点击或选择其他段落即可停止当前播放。']]],
 ['10 · Learning Progress','学习记录与成长规则',[
 ['Your lesson progress and practice results are saved as you learn.','学习过程中，课程进度和练习结果会自动保存。'],
 ['Continue from your learning path and review mistakes when they appear.','从学习路径继续学习，并在错题出现时进行复习。']]]
 ];
 const cards=[
+// This exact legacy order is a storage contract for existing Magic Match cards.
+// Do not remove or reorder entries merely because a word is no longer used in a sentence.
 ['Goldy','金耀'],['Magic','魔法'],['English','英语'],['learn','学习'],['step','步骤'],['step by step','循序渐进地'],['listen','听'],['speak','说'],['read','读'],['write','写'],['level','等级'],['lesson','课程'],['start','开始'],['Home','首页'],['Growth','成长'],['progress','进度'],['Class','课程'],['Me','我的'],['account','账号'],['setting','设置'],['Magic Classroom','魔法课堂'],['word','单词'],['phrase','词组'],['sentence','句子'],['knowledge point','知识点'],['meaning','释义'],['repeat','重复；跟读'],['Classroom Practice','课堂练习'],['check','检查'],['continue','继续'],['question','问题；题目'],['answer','答案'],['Magic Match','魔法配对'],['pair','配对'],['card','卡片'],['tap','点击'],['try again','再试一次'],['Listening','听力'],['Speaking','口语'],['Reading','阅读'],['Writing','写作'],['practise','练习'],['Personalized Mistake Mini-Lesson','个性化错题小课堂'],['Light of Wisdom','启蒙之光'],['Blessed Voice','祝福之声'],['Magic Awakening','魔法唤醒'],['Guardian Halo','守护之环'],['mistake','错误'],['review','复习'],['explanation','讲解'],['voice','音色'],['playback speed','播放速度'],['speaker','小喇叭；扬声器'],['recording','录音'],['button','按钮'],['save','保存'],['result','结果'],['check mark','勾号'],['appear','出现'],['current','当前的'],['select','选择'],['choose','选择'],['Start','开始'],['Next','下一步'],['Previous','上一步'],['Back','返回'],['Listen','收听'],['Play','播放'],['Stop','停止'],['Correct','正确'],['Try again','再试一次'],['Continue','继续'],['Review','复习']
 ];
 const unique=[...new Map(cards.map(x=>[x[0].toLowerCase(),x])).values()];cards.splice(0,cards.length,...unique);
@@ -72,7 +73,7 @@ const practice={word:words.map(([en,zh],i)=>({id:'intro-word-'+i,en,zh,partOfSpe
 function renderPractice(root,mk){
  const questions=[
   ['What does Magic Classroom teach?','魔法课堂讲解什么？',['Words, phrases, sentences and knowledge points','Only account settings','Only exam results'],0],
-  ['Which page shows learning progress?','哪个页面显示学习进度？',['Growth','Me','Magic Match'],0],
+  ['Which page opens Magic Match?','哪个页面打开魔法配对？',['Growth','Me','Class'],0],
   ['What does Classroom Practice do?','课堂练习有什么作用？',['Checks what you learned','Changes recording speed','Opens account settings'],0],
   ['What does Magic Match pair?','魔法配对将什么配对？',['English words and Chinese meanings','Two audio voices','Two lesson levels'],0],
   ['Which four skills can you practise?','可以练习哪四项技能？',['Listening, Speaking, Reading and Writing','Home, Growth, Class and Me','Start, Next, Previous and Back'],0],
@@ -82,6 +83,9 @@ function renderPractice(root,mk){
   ['What happens when you answer correctly?','答对后会怎样？',['A check mark appears','The lesson restarts','The speed changes'],0],
   ['What does Personalised Mistake Mini-Lesson review?','个性化错题小课堂复习什么？',['Selected mistakes from practice and matching','All account settings','Only new CEFR levels'],0]
  ];
+ // Keep the correct answer from always appearing first; the answer index is
+ // rotated together with the options so the stored evidence remains accurate.
+ questions.forEach((q,index)=>{const shift=(index+1)%q[2].length;if(!shift)return;const options=q[2].slice();q[2].splice(0,q[2].length,...options.slice(shift),...options.slice(0,shift));q[3]=(q[3]-shift+options.length)%options.length;});
  const key=id+':assessment';let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{};
  let order=Array.isArray(saved.order)&&saved.order.length?saved.order:questions.map((_,i)=>i),pos=Math.max(0,Math.min(order.length-1,Number(saved.pos)||0)),answered=false;const correct=saved.correct&&typeof saved.correct==='object'?saved.correct:{};
  const save=()=>{try{localStorage.setItem(key,JSON.stringify({order,pos,correct}))}catch{}};

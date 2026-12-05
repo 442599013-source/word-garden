@@ -18,6 +18,7 @@ window.WMMiniLessons = (() => {
     } catch {}
   }
   function target(course) {
+    if (course===1001) return window.WMGettingStarted?.practice?.passage || [];
     if (course===1) return window.WMA1Lesson?.practice?.passage || window.WMA1Passages;
     if (course===201 && window.WMA1Phonics) return (window.WMA1Phonics.reviewPassages ||= []);
     if (course===2) return window.WMA1Lesson2?.practice?.passage || window.WMA1Lesson2?.passages;
