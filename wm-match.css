@@ -83,4 +83,4 @@
 .pair-showcase .match-tile{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;flex:0 0 auto;margin:0!important;z-index:33;transform-origin:center center}
 
 /* Course choices keep complete Chinese labels and remain readable on phones. */
-.match-dialog .level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.match-dialog .level-grid button{min-height:52px;padding:8px 6px;line-height:1.35;overflow-wrap:normal;word-break:normal}
+.match-dialog .level-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.match-dialog .level-grid button{min-height:52px;padding:8px 6px;line-height:1.35;overflow-wrap:normal;word-break:normal}
