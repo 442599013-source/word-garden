@@ -34,7 +34,6 @@
   const svg=(name)=>'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon[name]+'</svg>';
   function addTool(button,name,en,zh){if(!button)return;button.replaceChildren();button.classList.add('v48-tool');button.innerHTML='<span class="v48-tool-icon">'+svg(name)+'</span><span class="v48-tool-text">'+en+'<small>'+zh+'</small></span>';button.setAttribute('aria-label',en+' '+zh);}
   addTool($('scenes-button'),'scene','Change<br>Scene','切换场景');
-  addTool($('characters-button'),'baby','My Angel','我的天使');
   if($('wardrobe-button'))$('wardrobe-button').hidden=true;
   function decorateLock(node){if(!node)return;node.querySelectorAll('.pet-lock,.v47-lock,.v48-lock').forEach(n=>n.remove());let lock=document.createElement('span');lock.className='v48-lock';lock.setAttribute('aria-hidden','true');node.append(lock);}
   const cat=$('primary-cat');decorateLock(cat);
