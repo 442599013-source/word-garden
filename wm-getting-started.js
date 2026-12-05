@@ -44,6 +44,15 @@ const cards=[
 ];
 const unique=[...new Map(cards.map(x=>[x[0].toLowerCase(),x])).values()];cards.splice(0,cards.length,...unique);
 const phrases=[...new Set(cards.filter(x=>x[0].includes(' ')).map(x=>x[0]))];
+const additionalTermsBySection={
+  2:['account','setting'],
+  3:['word','phrase','sentence','knowledge point'],
+  4:['select'],
+  5:['pair'],
+  6:['practise'],
+  7:['Personalized Mistake Mini-Lesson'],
+  9:['save','result']
+};
 const words=cards.filter(x=>!x[0].includes(' '));
 function mount(root){
  const audio=window.WMA1Audio, icon=window.WMStudyIcons;
@@ -58,36 +67,54 @@ function mount(root){
  head.append(ht,speak('getting-started-all',courseOpening,'朗读第一课'));shell.append(head);
  sections.forEach(([title,zhTitle,rows],si)=>{
   const block=mk('section','l6-overview-type');const hh=mk('header','l6-overview-typehead');const titleWrap=mk('div','l6-overview-type-title');titleWrap.append(mk('h2','l6-heading',title),mk('p','l6-zh',zhTitle));hh.append(titleWrap);const spoken=[];const nodes=[];
-  rows.forEach(([en,zh])=>{const unit=mk('article','l6-unit');unit.append(mk('p','l6-en',en),mk('p','l6-zh',zh));const terms=cards.filter(([w])=>new RegExp('(^|[^A-Za-z])'+w.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')+'([^A-Za-z]|$)','i').test(en)&&!shownWords.has(w.toLowerCase()));terms.forEach(([w])=>shownWords.add(w.toLowerCase()));const grid=mk('div','l6-wordgrid');terms.forEach(([word,meaning])=>{const c=mk('button','l6-word');c.type='button';c.append(mk('span','l6-en',word),mk('span','l6-zh',meaning));c.addEventListener('click',()=>{stopActive();audio.registerNarration(id+'-card-'+word,[{text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}]);audio.play('section-'+id+'-card-'+word);});grid.append(c);});if(grid.childElementCount)unit.append(grid);nodes.push(unit);spoken.push({text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'});terms.forEach(([word,meaning])=>spoken.push({text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}));unit.dataset.learningUnit='true';});
-  const firstTitle=rows[0][0], sentenceCards=cards.filter(([w])=>new RegExp('(^|[^A-Za-z])'+w.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')+'([^A-Za-z]|$)','i').test(firstTitle));
-  // Keep every registered line available to the whole-lesson and section queues.
-  const full=[];rows.forEach(([en,zh])=>{full.push({text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'});cards.filter(([w])=>new RegExp('(^|[^A-Za-z])'+w.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')+'([^A-Za-z]|$)','i').test(en)).forEach(([w,m])=>full.push({text:w,locale:'en-GB'},{text:m,locale:'zh-CN'}));});
+  rows.forEach(([en,zh],ri)=>{const unit=mk('article','l6-unit');unit.append(mk('p','l6-en',en),mk('p','l6-zh',zh));const terms=cards.filter(([w])=>new RegExp('(^|[^A-Za-z])'+w.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')+'([^A-Za-z]|$)','i').test(en)&&!shownWords.has(w.toLowerCase()));if(ri===rows.length-1){
+   const extra=additionalTermsBySection[si]||[];
+   for(const row of cards)if(extra.includes(row[0])&&!shownWords.has(row[0].toLowerCase())&&!terms.includes(row))terms.push(row);
+  }terms.forEach(([w])=>shownWords.add(w.toLowerCase()));const grid=mk('div','l6-wordgrid');terms.forEach(([word,meaning])=>{const c=mk('button','l6-word');c.type='button';c.append(mk('span','l6-en',word),mk('span','l6-zh',meaning));c.addEventListener('click',()=>{stopActive();audio.registerNarration(id+'-card-'+word,[{text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}]);audio.play('section-'+id+'-card-'+word);});grid.append(c);});if(grid.childElementCount)unit.append(grid);nodes.push(unit);spoken.push({text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'});terms.forEach(([word,meaning])=>spoken.push({text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}));unit.dataset.learningUnit='true';});
+  // Use the exact rendered learning units. Re-scanning every row here used to
+  // read repeated word cards that were no longer visible on the page.
   const sectionOpening=[{text:title,locale:'en-GB'},{text:zhTitle,locale:'zh-CN'}];
-  audio.registerNarration('getting-started-section-'+si,[...sectionOpening,...full]);hh.append(speak('getting-started-section-'+si,[...sectionOpening,...full],'朗读'+zhTitle));block.append(hh,...nodes);shell.append(block);all.push(...sectionOpening,...full);
+  audio.registerNarration('getting-started-section-'+si,[...sectionOpening,...spoken]);hh.append(speak('getting-started-section-'+si,[...sectionOpening,...spoken],'朗读'+zhTitle));block.append(hh,...nodes);shell.append(block);all.push(...sectionOpening,...spoken);
  });
  audio.registerNarration('getting-started-all',[...courseOpening,...all]);
  const done=mk('p','l6-zh','本课为基础框架，后续会随软件功能更新继续补充。');shell.append(done);
 }
 const practice={word:words.map(([en,zh],i)=>({id:'intro-word-'+i,en,zh,partOfSpeech:'vocabulary'})),phrase:phrases.map((en,i)=>({id:'intro-phrase-'+i,en,zh:cards.find(x=>x[0]===en)?.[1]||''})),sentence:sections.flatMap(([, ,rows],si)=>rows.map(([en,zh],ri)=>({id:'intro-sentence-'+si+'-'+ri,en,zh}))),passage:[{id:'intro-passage-1',title:'Welcome to Goldy Magic English',titleZh:'欢迎来到金耀魔法英语',lines:[['Welcome to Goldy Magic English.','欢迎来到金耀魔法英语。'],['This app helps you learn English step by step.','这款软件帮助你循序渐进地学习英语。'],['You can listen, speak, read and write as you learn.','你可以在学习过程中练习听、说、读、写。']],speaking:[0,2],reading:[{kind:'meaning',prompt:'What can you practise in this app? · 你可以在这款软件中练习什么？',options:['Listening, speaking, reading and writing · 听、说、读、写','Only writing · 只有写作','Only pronunciation · 只有发音'],correct:[0]}]}]};
 
+const knowledgeQuestions=[
+ ['What does Magic Classroom teach?','魔法课堂讲解什么？',['Words, phrases, sentences and knowledge points','Only account settings','Only exam results'],0],
+ ['Which page opens Magic Match?','哪个页面打开魔法配对？',['Growth','Me','Class'],0],
+ ['What does Classroom Practice do?','课堂练习有什么作用？',['Checks what you learned','Changes recording speed','Opens account settings'],0],
+ ['What does Magic Match pair?','魔法配对将什么配对？',['English words and Chinese meanings','Two audio voices','Two lesson levels'],0],
+ ['Which four skills can you practise?','可以练习哪四项技能？',['Listening, Speaking, Reading and Writing','Home, Growth, Class and Me','Start, Next, Previous and Back'],0],
+ ['What is the reading-speed range?','朗读语速范围是多少？',['0.5× to 1.5×','1× to 5×','Recording speed only'],0],
+ ['Does reading speed change your recording speed?','朗读语速会改变录音速度吗？',['No','Yes','Only in Writing'],0],
+ ['What does a speaker button do?','小喇叭按钮有什么作用？',['Plays spoken audio','Deletes progress','Moves to another level'],0],
+ ['What happens when you answer correctly?','答对后会怎样？',['A check mark appears','The lesson restarts','The speed changes'],0],
+ ['What does Personalised Mistake Mini-Lesson review?','个性化错题小课堂复习什么？',['Selected mistakes from practice and matching','All account settings','Only new CEFR levels'],0]
+];
+function meaningQuestions(items,label){
+ const pool=[...new Set(items.map(item=>item.zh).filter(Boolean))];
+ return items.map(item=>{
+  const distractors=[];
+  for(let offset=1;distractors.length<2&&offset<=pool.length;offset++){
+   const value=pool[(pool.indexOf(item.zh)+offset*7)%pool.length];
+   if(value&&value!==item.zh&&!distractors.includes(value))distractors.push(value);
+  }
+  return ['What does "'+item.en+'" mean?','请选择这个'+label+'的正确中文释义。',[item.zh,...distractors],0];
+ });
+}
+const practiceQuestions=[...knowledgeQuestions,...meaningQuestions(practice.word,'单词'),...meaningQuestions(practice.phrase,'词组'),...meaningQuestions(practice.sentence,'短句')];
+
 function renderPractice(root,mk){
- const questions=[
-  ['What does Magic Classroom teach?','魔法课堂讲解什么？',['Words, phrases, sentences and knowledge points','Only account settings','Only exam results'],0],
-  ['Which page opens Magic Match?','哪个页面打开魔法配对？',['Growth','Me','Class'],0],
-  ['What does Classroom Practice do?','课堂练习有什么作用？',['Checks what you learned','Changes recording speed','Opens account settings'],0],
-  ['What does Magic Match pair?','魔法配对将什么配对？',['English words and Chinese meanings','Two audio voices','Two lesson levels'],0],
-  ['Which four skills can you practise?','可以练习哪四项技能？',['Listening, Speaking, Reading and Writing','Home, Growth, Class and Me','Start, Next, Previous and Back'],0],
-  ['What is the reading-speed range?','朗读语速范围是多少？',['0.5× to 1.5×','1× to 5×','Recording speed only'],0],
-  ['Does reading speed change your recording speed?','朗读语速会改变录音速度吗？',['No','Yes','Only in Writing'],0],
-  ['What does a speaker button do?','小喇叭按钮有什么作用？',['Plays spoken audio','Deletes progress','Moves to another level'],0],
-  ['What happens when you answer correctly?','答对后会怎样？',['A check mark appears','The lesson restarts','The speed changes'],0],
-  ['What does Personalised Mistake Mini-Lesson review?','个性化错题小课堂复习什么？',['Selected mistakes from practice and matching','All account settings','Only new CEFR levels'],0]
- ];
+ const questions=practiceQuestions.map(q=>[q[0],q[1],[...q[2]],q[3]]);
  // Keep the correct answer from always appearing first; the answer index is
  // rotated together with the options so the stored evidence remains accurate.
  questions.forEach((q,index)=>{const shift=(index+1)%q[2].length;if(!shift)return;const options=q[2].slice();q[2].splice(0,q[2].length,...options.slice(shift),...options.slice(0,shift));q[3]=(q[3]-shift+options.length)%options.length;});
  const key=id+':assessment';let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{};
- let order=Array.isArray(saved.order)&&saved.order.length?saved.order:questions.map((_,i)=>i),pos=Math.max(0,Math.min(order.length-1,Number(saved.pos)||0)),answered=false;const correct=saved.correct&&typeof saved.correct==='object'?saved.correct:{};
+ let order=Array.isArray(saved.order)&&saved.order.length?saved.order.filter(i=>Number.isInteger(i)&&i>=0&&i<questions.length):questions.map((_,i)=>i);
+ for(let i=0;i<questions.length;i++)if(!order.includes(i))order.push(i);
+ let pos=Math.max(0,Math.min(order.length-1,Number(saved.pos)||0)),answered=false;const correct=saved.correct&&typeof saved.correct==='object'?saved.correct:{};
  const save=()=>{try{localStorage.setItem(key,JSON.stringify({order,pos,correct}))}catch{}};
  const shell=mk('div','l6-shell l6-overview wm-intro wm-intro-practice');root.replaceChildren(shell);
  const head=mk('header','l6-overview-head'),titles=mk('div','l6-headtext');titles.append(mk('h1','l6-heading','Classroom Practice'),mk('p','l6-zh','第一课 · 软件介绍与学习指南'));head.append(titles);shell.append(head);
@@ -97,6 +124,14 @@ function renderPractice(root,mk){
  prev.onclick=()=>{if(pos>0){pos--;answered=false;save();draw();}};next.onclick=()=>{if(pos<order.length-1){pos++;answered=false;save();draw();}else if(questions.every((_,i)=>correct[i]===true)){status.textContent='Practice complete · 练习完成';try{localStorage.setItem(id+':complete','1')}catch{};}else{pos=order.findIndex(i=>correct[i]!==true);answered=false;save();draw();status.textContent='请完成所有题目后再结束练习。';}};draw();
 }
 
-function complete(){try{return Object.values(JSON.parse(localStorage.getItem(id+':assessment')||'{}').correct||{}).filter(v=>v===true).length===10 && localStorage.getItem(id+':complete')==='1'}catch{return false}}
-window.WMGettingStarted={id,number:1001,displayNumber:1,titleZh:'第一课 · 开启英语魔法之旅',sections,cards,practice,mount,complete};
+function completion(){
+ try{
+  const correct=JSON.parse(localStorage.getItem(id+':assessment')||'{}')?.correct||{};
+  const recorded=localStorage.getItem(id+':complete')==='1';
+  const all=practiceQuestions.every((_,i)=>correct[i]===true);
+  return {current:recorded&&all,legacy:recorded&&!all&&knowledgeQuestions.every((_,i)=>correct[i]===true)};
+ }catch{return {current:false,legacy:false};}
+}
+function complete(){return completion().current;}
+window.WMGettingStarted={id,number:1001,displayNumber:1,titleZh:'第一课 · 开启英语魔法之旅',sections,cards,practice,practiceQuestions,mount,complete,completion};
 })();

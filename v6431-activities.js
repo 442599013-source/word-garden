@@ -37,7 +37,7 @@
     const text=document.createElement('span'),title=document.createElement('strong'),sub=document.createElement('small');
     title.textContent=en;
     const done=isIntro&&((id==='match'&&introProgress.match>0)||(id==='assessment'&&introProgress.classroom>0));
-    sub.textContent=done?zh+' · ✓ 已完成':zh;
+    sub.textContent=done?zh+' · ✓ 已完成':isIntro&&id==='assessment'&&introProgress.legacyClassroom?zh+' · 旧版已完成，待补练':zh;
     text.append(title,sub);
     const arrow=document.createElement('span');
     arrow.className='advance-arrow';

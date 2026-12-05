@@ -32,13 +32,13 @@
   function progress(n) {
     n = integer(n);
     if(n===1001){
-      const intro=read('goldy-getting-started-1:assessment');
+      const state=window.WMGettingStarted?.completion?.();
       // Magic Match uses the stable A1 course storage bucket, not the unified
       // journey meta bucket. Reading the latter made a finished Lesson 1 look
       // incomplete on the learning path.
       const matchOnly=read('wm-wordmatch-v35::goldy-a1-letter-sounds-1');
       const matchDone=matchOnly.completed?.[1001]===true||matchOnly.completedRounds?.[1001]?.finished===true||matchOnly.rounds?.[1001]?.finished===true;
-      return {classroom:read('goldy-getting-started-1:complete')&&Object.values(intro.correct||{}).filter(v=>v===true).length===10?1:0,match:matchDone?level(1001).theme.questionCount:0};
+      return {classroom:state?.current?1:0,legacyClassroom:state?.legacy===true,match:matchDone?level(1001).theme.questionCount:0};
     }
     const i = n - 1;
     const game = read('wm-journey-game-progress-v21::' + meta.id);
