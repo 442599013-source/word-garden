@@ -777,3 +777,6 @@
 - 第一课逐题保存答对状态，跳过未答题不得完成；全部十题答对后才登记完成。
 - 第一课assessment/complete加入现有同步键清单，独立题目正确状态按并集合并；不改账号或服务器架构。
 - Node回归：连续跳题30次不完成、十题答对完成、同步白名单、两设备答案合并、新设备导入通过。浏览器包装器缺失实际Chromium，未做真实iPhone及在线双账号设备验收。
+## 20261205-2230｜第一课朗读与分组标题行修复
+- `wm-getting-started.js` 的整课 narration 首先播放 `Lesson 1 · Getting Started` 及中文标题；各 section narration 首先播放对应英文/中文分组标题。
+- section speaker 与标题区同排右对齐，使用 `.l6-overview-type-title` 包住英文标题和中文副标题。

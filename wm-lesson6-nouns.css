@@ -31,7 +31,8 @@
 .l6-overview .l6-annotation{box-sizing:border-box;max-width:100%;min-width:0;margin:6px 0 0;color:#8960ad;font-size:13px;line-height:1.6;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important}
 .l6-overview .l6-annotation :is(span,.wm-semantic-unit,.match-semantic){white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;max-width:100%;min-width:0}
 .l6-overview .l6-overview-type{padding:15px 0 2px;border-bottom:1px solid var(--l6-line)}
-.l6-overview .l6-overview-typehead{padding:0 0 2px}
+.l6-overview .l6-overview-typehead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 2px}
+.l6-overview .l6-overview-type-title{flex:1;min-width:0}
 .l6-overview .l6-wordgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;align-items:stretch}
 .l6-overview .l6-word{display:flex;flex-direction:column;justify-content:center;align-items:center;box-sizing:border-box;width:100%;min-width:0;min-height:60px;padding:9px 4px;border:0;border-radius:9px;background:#efe5f7;color:#8054a3;text-align:center;cursor:pointer;font:inherit;gap:2px}
 .l6-overview .l6-word .l6-en{font-size:16px;font-weight:650;line-height:1.25;color:#8054a3;overflow-wrap:anywhere}
@@ -39,3 +40,6 @@
 .l6-overview .l6-overview-head .a1-speaker{min-width:40px;min-height:40px;flex:none;color:#8960ad}
 .l6-overview .a1-speaker svg.wm-action-icon{display:block;width:19px;height:19px;min-width:19px;min-height:19px;overflow:visible}
 @media(max-width:390px){.l6-overview{padding:12px}.l6-overview .l6-unit{padding:12px 0}.l6-overview .l6-wordgrid{gap:6px}.l6-overview .l6-word{padding:8px 3px}}
+
+.wm-intro.l6-overview .l6-overview-typehead{align-items:flex-start}
+.wm-intro.l6-overview .l6-overview-typehead>.a1-speaker{flex:none}
