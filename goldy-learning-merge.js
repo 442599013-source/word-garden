@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const keys = /^(?:goldy-(?:quiz-review(?:-local-v1|-history-v1)?|error-ledger(?:-config)?-v1|mini-lessons-v1|a1-letter-sounds-1:classification|a1-first-sounds-2:onset-assessment|a1-phonics-3:word-sound-assessment|vocabulary-4:practice)|word-match-home-preview-v1|wordmatch-current-week-v2|wm-(?:wordmatch-v(?:32|35)|journey-(?:selection|game-progress)-v21|sentences-v9-progress|assessment-blocks-v21|match-(?:last-completed-rating-v1|review-words-v6451)|learning-(?:stats-v6453|activities)|stage-practice-v6430-(?:reading|speaking|writing)|practice-assessment-v17|shared-stage-library-v6430|listening-(?:progress-v13|learned-v6444|lessons)|study-(?:learned-v6446|favorites-v6447|order-v6460)-(?:listening|reading|speaking|writing)|v64-(?:learning|classroom-progress)|active-course-v23))(?:\:\:[\w.-]+)?$/;
+  const keys = /^(?:goldy-(?:getting-started-1:(?:assessment|complete)|quiz-review(?:-local-v1|-history-v1)?|error-ledger(?:-config)?-v1|mini-lessons-v1|a1-letter-sounds-1:classification|a1-first-sounds-2:onset-assessment|a1-phonics-3:word-sound-assessment|vocabulary-4:practice)|word-match-home-preview-v1|wordmatch-current-week-v2|wm-(?:wordmatch-v(?:32|35)|journey-(?:selection|game-progress)-v21|sentences-v9-progress|assessment-blocks-v21|match-(?:last-completed-rating-v1|review-words-v6451)|learning-(?:stats-v6453|activities)|stage-practice-v6430-(?:reading|speaking|writing)|practice-assessment-v17|shared-stage-library-v6430|listening-(?:progress-v13|learned-v6444|lessons)|study-(?:learned-v6446|favorites-v6447|order-v6460)-(?:listening|reading|speaking|writing)|v64-(?:learning|classroom-progress)|active-course-v23))(?:\:\:[\w.-]+)?$/;
   const isKey = key => typeof key === 'string' && keys.test(key);
   const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -73,6 +73,7 @@
 
     function merge(base, local, remote, path) {
       const label = path.at(-1);
+      if(key==='goldy-getting-started-1:assessment' && path[0]==='correct' && typeof local==='boolean' && typeof remote==='boolean') return local || remote;
       const matchesRound = match && path.length === 2 &&
         ['rounds', 'completedRounds'].includes(path[0]);
       const isCounter = ((ledger || reviewHistory || assessment) &&

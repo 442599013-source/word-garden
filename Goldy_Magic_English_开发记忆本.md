@@ -761,3 +761,19 @@
 - 检查：Node语法检查、`git diff --check`；真实设置/播放脚本VM测试默认值、11档输入、持久化、Azure播放速率以及playFile速率保持；第六课模拟DOM渲染30个学习单元、68个去重正式新词卡，521正式拼写及582词义数不变；`audit-error-review.cjs --report=...`通过既有结构/朗读/范围/后续课程路由审查，urge112无gap、课程3/4/6–10代表样本生成。该审计不代表词库全部资料完成。
 - 浏览器实测限制：当前环境找不到可运行的Chromium（系统包装器目标缺失，bundled browser也未安装），无法进行实际浏览器/iPhone/线上云TTS验收；本轮不得标记为实机测试通过。未更改Worker/OSS/云语音架构，未上传GitHub。交付 ZIP 为候选增量，需在线上按附参考件核对。
 - 0820 发布修补：听短文错题小课堂的标题及分段朗读读取共用语速，移除对旧速度控件的引用；原题、生成及播放队列不变。
+
+
+### 20261205-1628｜新增课程与训练同步候选改动
+- 用户确认新第1课与原第6课（显示第7课）全部七模块；不改教学内容之外的其他课程。已核对远端main为`39e6d013667d19f1e96a20cc1f9c3fe9d669ae3d`，本地仓库HEAD仍d85e090（含0820已发布工作树差异）。
+- 新第1课ID=`goldy-getting-started-1`、稳定训练level=`1001`，避免复用legacy course1的存档/配对进度。显示层只变课号：旧课程身份与存档key保持不动。course6（新第7课）补A1，旧course7～10显示17～20。
+- `wm-getting-started.js`正式课程框架：Welcome、English Levels、Main Navigation、Magic Classroom、Classroom Practice、Magic Match、Four English Skills、Personalised Review、Settings、Learning Progress。与当前导航对应；去重词汇55、词组13、短句25、听力/阅读材料1；另有10道软件使用练习，错误记录走已有ledger、独立source ID。
+- `wm-noun-overview-data.js`作为新第7课总览补充教学词汇/词组/短句，共享到classroom、practice和match。课程6正式底库原521 words保留；扩展训练VM验收：words581、phrases527、sentences531、match source IDs587（581种唯一拼写）；精确值会因原课程与补充内容去重而小于简单相加。原521词条/582名词释义卡未删改。
+- 仅CSS作用域修复注释包装及语义span不换行；字号/色值/卡片排版沿既定样式参考。新增第七课分类标题小喇叭，其播放沿用语音播放器。
+- 已跑脚本语法、数据载入与计数、lesson ID顺序、差异空白检查；无法做浏览器/iPhone宽度、真实云语音或真实账号同步和错题小课堂完整回溯。环境没有Chromium运行文件；交付需如实标记这些项未验收，不可把候选包称为线上完成。
+
+
+## 20261205-2206 三项验收修复
+- 1634未上线，本轮基于0820合并1634及修复。第七课课堂入口明确使用nounPart=6。
+- 第一课逐题保存答对状态，跳过未答题不得完成；全部十题答对后才登记完成。
+- 第一课assessment/complete加入现有同步键清单，独立题目正确状态按并集合并；不改账号或服务器架构。
+- Node回归：连续跳题30次不完成、十题答对完成、同步白名单、两设备答案合并、新设备导入通过。浏览器包装器缺失实际Chromium，未做真实iPhone及在线双账号设备验收。

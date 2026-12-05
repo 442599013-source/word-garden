@@ -32,6 +32,8 @@
   ['词类入门','可数名词与不可数名词','冠词与名词的搭配','名词','动词的四种用法','形容词的用法','副词的用法','同一拼写，不同词类'].forEach((title,i)=>catalog[i+2].titleZh+=' · '+title);
   catalog.push({id:'goldy-a1-phonics-3',type:'pronunciation',number:201,code:'3YY3',titleZh:'拼读课 · 音素在单词里的发音'});
   window.WMClassroomCatalog = {lessons:catalog, numberLessons};
+  // Stable legacy IDs stay untouched; presentation numbering is handled by the nav adapter.
+  if (window.WMGettingStarted) catalog.unshift({id:window.WMGettingStarted.id,number:1001,displayNumber:1,type:'pronunciation',code:'1YY1',titleZh:window.WMGettingStarted.titleZh});
   const letterNames = ('eɪ biː siː diː iː ef dʒiː eɪtʃ aɪ dʒeɪ keɪ el em en əʊ piː kjuː ɑː es tiː juː viː ˈdʌbəl.juː eks waɪ zed').split(' ');
   const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((en, i) => ({
     id: 'letter-' + en.toLowerCase(), en, lower: en.toLowerCase(), ipa: letterNames[i],

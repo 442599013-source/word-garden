@@ -2,7 +2,7 @@
   'use strict';
   const lesson = WMA1Lesson, audio = WMA1Audio;
   const root = document.getElementById('root');
-  const classes = {2:window.WMA1Lesson2Classroom,...window.WMVocabularyClassrooms,201:window.WMA1PhonicsClassroom};
+  const classes = {1001:window.WMGettingStarted,2:window.WMA1Lesson2Classroom,...window.WMVocabularyClassrooms,201:window.WMA1PhonicsClassroom};
   const available=WMClassroomCatalog.lessons.filter(item=>item.number===1||classes[item.number]);
   const parameters=new URLSearchParams(location.search);
   const requested=Number(parameters.get('level') || (location.hash==='#a1-assessment'?1:resumeLesson()));
@@ -45,7 +45,7 @@
     for (const group of ['A1 · 入门级','待分级']) {
       const options=element('optgroup');
       options.label=group;
-      for(const entry of (splitNav?splitNav.entries(available):available).filter(item=>(item.number>=1&&item.number<=5)===group.startsWith('A1'))){
+      for(const entry of (splitNav?splitNav.entries(available):available).filter(item=>((item.displayNumber??item.number)<=7)===group.startsWith('A1'))){
         const option=element('option',entry.titleZh);
         option.value=splitNav?splitNav.key(entry.number,entry.part):String(entry.number);
         options.append(option);

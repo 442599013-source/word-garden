@@ -22,6 +22,7 @@ window.WMErrorLedger = (() => {
 
   function resolveItem(lesson, item) {
     const id = String(item.baseId || item.id || '');
+    if(Number(lesson)===1001&&id.startsWith('intro-'))return {course:1001,aspect:'meaning',sourceId:id};
     const basic = /^l([12]):(.+)$/.exec(id);
     if (basic) {
       const course = Number(basic[1]);

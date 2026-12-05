@@ -60,6 +60,7 @@
     level:201,stage:'primary',group:'primary-2',lessons:[],meanings:{},classification:[],sourceWordIds:thirdIds
   }]:[];
   const vocabularyLevels=[];
+  if(window.WMGettingStarted){const ids=[];window.WMGettingStarted.practice.word.forEach((item,index)=>{const id='intro-match-'+index;words[id]={id,en:item.en,zh:item.zh,pairType:'meaning'};ids.push(id);});vocabularyLevels.push({level:1001,stage:'kindergarten',group:lesson.group,lessons:[],meanings:{},classification:[],sourceWordIds:ids});}
   for(const course of Object.values(WMVocabulary4.courses)){
   const fourthIds=[], meanings={}, wordOverrides=course.number===3?{}:null;
   for(const word of course.words){
@@ -80,6 +81,13 @@
         fourthIds.push(id+'-type');
       }
     }
+  }
+  if(course.number===6&&window.WMNounSplitVocabulary){
+    const known=new Set(fourthIds.map(id=>String(words[id]?.en||'').toLowerCase()));
+    window.WMNounSplitVocabulary['6'].forEach(([en,zh],index)=>{if(known.has(en.toLowerCase()))return;const id='noun-formal-match-'+index;words[id]={id,en,zh,pairType:'meaning'};fourthIds.push(id);known.add(en.toLowerCase());});
+  }
+  if(course.number===6&&window.WMNounOverviewData){
+    window.WMNounOverviewData.words.forEach(([en,zh],index)=>{const id='noun-overview-match-'+index;words[id]={id,en,zh,pairType:'meaning'};fourthIds.push(id);});
   }
   // V64.120 第四课：冠词 a / an 识别配对（左「___ 词」对应右「a/an」）
   if(course.number===4){

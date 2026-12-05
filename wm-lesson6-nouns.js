@@ -36,10 +36,10 @@ function renderOverview(root,api){
  const {node,speaker,en,zh,wordCard,words}=api;
  const rootNode=node('div','','l6-shell l6-overview');root.append(rootNode);
  const pair=(a,b,cls='')=>{const el=node('div','','l6-pair '+cls);el.append(node('p',a,'l6-en'),node('p',b,'l6-zh'));return el;};
- const splitTitles6=['Lesson 6 · Types of Nouns','第六课 · 名词分类与总览'];
- const speech=[],shown=new Set();
+ const splitTitles6=['Lesson 7 · Types of Nouns','第七课 · 名词分类与总览'];
+ const speech=[],shown=new Set();let activeSpeech=null;
  const vocab=[...(api.vocabulary?.[6]||[])];
- const extra=[['attribute','分类属性','n'],['criterion','分类依据','n'],['context','语境','n']];
+ const extra=window.WMNounOverviewData?.words||[['attribute','分类属性','n'],['criterion','分类依据','n'],['context','语境','n'],['classification','分类','n'],['different','不同的','a'],['belong','属于','v'],['change','变化；改变','v'],['vocabulary','词汇','n'],['verb','动词','n']];
  const known=new Set((words||[]).map(w=>String(w.en||'').toLowerCase()));
  const vocabularyWords=new Set(vocab.map(([word])=>String(word).toLowerCase()));
  for(const item of extra)if(!known.has(item[0])&&!vocabularyWords.has(item[0]))vocab.push(item);
@@ -53,8 +53,9 @@ function renderOverview(root,api){
  };
  function cardRows(text){
   const low=String(text).toLowerCase();
-  return vocab.filter(([word])=>!shown.has(word.toLowerCase())&&variants(word).some(form=>new RegExp('(^|[^a-z])'+form.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z]|$)','i').test(low)));
+  return vocab.map((item,index)=>({item,index,at:Math.min(...variants(item[0]).map(form=>{const escaped=form.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const m=new RegExp('(^|[^a-z])'+escaped+'([^a-z]|$)','i').exec(low);return m?m.index:Infinity;}))})).filter(({item,at})=>!shown.has(item[0].toLowerCase())&&Number.isFinite(at)).sort((a,b)=>a.at-b.at||a.index-b.index).map(({item})=>item);
  }
+
  function unit(enText,zhText,annotation='',matchText=''){
   const line=node('section','','l6-unit');
   line.append(node('p',enText,'l6-en'),node('p',zhText,'l6-zh'));
@@ -72,40 +73,34 @@ function renderOverview(root,api){
    }
    line.append(grid);
   }
-  line.dataset.learningUnit='true';rootNode.append(line);speech.push(audio);
+  line.dataset.learningUnit='true';rootNode.append(line);speech.push(audio);if(activeSpeech)activeSpeech.push(audio);
  }
  const top=node('div','','l6-overview-head');
  const heading=node('div','','l6-headtext');heading.append(node('h1',splitTitles6[0],'l6-heading'),node('p',splitTitles6[1],'l6-zh'));
  top.append(heading);
  rootNode.append(top);
- unit('We use seven teaching groups for this lesson.','本课采用七个教学分组。','seven teaching groups：teaching 和 groups 构成名词短语；groups 是 group 的复数形式。');
- unit('These groups help us study noun meanings and patterns.','这些分组帮助我们学习名词的词义和搭配。','groups、meanings、patterns：名词复数形式；noun 修饰 meanings，说明词义的类别。');
- unit('They are not seven mutually exclusive grammatical categories.','它们不是七个彼此完全互斥的语法类别。','categories：可数名词复数；mutually exclusive 修饰 categories。');
- unit('A noun can have more than one classification attribute.','同一个名词可以同时具有多个分类属性。','a noun：a 后接单数可数名词；attribute：此处为可数名词，one 后使用单数。');
- unit('Different categories use different classification criteria.','不同类别采用不同的分类依据。','categories、criteria：名词复数；criterion 的复数形式是 criteria。');
- unit('For example, a bowl is concrete and countable at the same time.','例如，bowl 可以同时属于具体名词和可数名词。','a bowl：a 后接单数可数名词；concrete 和 countable 是由 and 连接的表语形容词。');
- unit('The same noun spelling can belong to different categories when its meaning and context change.','同一个拼写的名词，在词义和语境发生变化时，可以属于不同类别。','noun spelling：noun 作前置修饰语；categories、meaning、context：分别表示类别、词义和语境。');
- unit('The noun fire has a countable meaning in “a fire” and an uncountable meaning in “fire”.','名词 fire 在 “a fire” 中表示可数词义，在 “fire” 中表示不可数词义。','a fire：冠词 a 表明这里使用可数词义；fire：没有冠词时表示泛指的不可数词义。');
+ for(const [enText,zhText,note] of (window.WMNounOverviewData?.units||[]))unit(enText,zhText,note);
  const series=['521 nouns covered in this noun series (not all English nouns or noun types) · 7 teaching groups · 12 patterns','本名词系列学习521个原有名词（仅为本系列学习范围，并非英语名词总量或名词类别总数） · 七个教学分组 · 十二种常见搭配'];
  unit(series[0],series[1],'nouns、groups、patterns：名词复数形式；521、7、12 是数量表达。');
 
  for(const [code,titleEn,titleZh,definition,translation,example,exampleZh] of types){
-  const rowsCount=rows.filter(r=>r.type===code).length;
+  const rowsCount=rows.filter(r=>r.type===code).length;const typeSpeech=[];activeSpeech=typeSpeech;
   const section=node('section','','l6-overview-type');
   const typeHead=node('header','','l6-overview-typehead');
   typeHead.append(node('h2',titleEn+' · '+rowsCount+' examples in the noun series','l6-heading'),node('p',titleZh+' · 本名词系列包含'+rowsCount+'个此类示例','l6-zh'));
   section.append(typeHead);rootNode.append(section);
   const aligned={
-   C:[['These nouns name people,','这类名词用来表示人，','nouns、people：复数名词。'],['animals, places or physical things','动物、地点或具体事物','animals、places、things：复数名词。'],['that can be counted.','这些事物可以被计数。','that can be counted 修饰前面的名词。']],
-   A:[['These nouns name countable ideas,','这类名词表示可以计数的想法，','nouns、ideas：复数名词；countable 修饰 ideas。'],['events, goals or other abstract concepts.','事件、目标或其他抽象概念。','events、goals、concepts：复数名词。']],
-   D:[[definition,translation,'spelling、meaning：单数名词；can be countable or uncountable 描述两种可能的可数性。']],
-   U:[['These nouns name materials, activities or concepts,','这类名词表示材料、活动或概念，','nouns、materials、activities、concepts：复数名词。'],['that are not normally counted directly.','这些内容通常不能直接计数。','are not normally counted：一般现在时的被动结构。']],
-   P:[['Some nouns normally appear in plural or collective forms,','有些名词通常以复数或集合形式出现，','nouns、forms：复数名词；plural、collective 修饰 forms。'],['and their number rules are special.','它们的数量规则比较特殊。','their 是物主限定词；rules 是复数名词。']],
-   N:[['These nouns are names of specific people, places or things,','这类名词是特定的人、地点或事物的名称，','nouns、names、people、places、things：复数名词。'],['including names of months.','其中包括月份名称。','names、months：复数名词；of 连接名词短语。']],
-   S:[['Some nouns are normally used in particular expressions,','一些名词通常用于特定表达，','nouns、expressions：复数名词；are used 是被动结构。'],['or with a limited set of determiners.','或者与有限的一组限定词搭配。','set、determiners：可数名词；with 引出名词短语。']]
+   C:[['These nouns name people,','这类名词用来表示人，','people：普通、具体、可数名词的复数形式。'],['animals, places or physical things','动物、地点或具体事物','animals、places、things：分别为普通、具体、可数名词的复数形式。'],['that can be counted.','这些事物可以被计数。','people、animals、places、physical things：此处均指可直接计数的具体名词。']],
+   A:[['These nouns name countable ideas,','这类名词表示可以计数的想法，','ideas：抽象可数名词；nouns：抽象可数名词复数。'],['events, goals or other abstract concepts.','事件、目标或其他抽象概念。','events、goals、concepts：抽象可数名词的复数形式。']],
+   D:[[definition,translation,'spelling、meaning：抽象可数名词；同一拼写可对应不同词义和可数性。']],
+   U:[['These nouns name materials, activities or concepts,','这类名词表示材料、活动或概念，','materials、activities、concepts：此处分别为不可数名词或抽象名词类别示例。'],['that are not normally counted directly.','这些内容通常不能直接计数。','are not normally counted：一般现在时的被动结构。']],
+   P:[['Some nouns normally appear in plural or collective forms,','有些名词通常以复数或集合形式出现，','nouns、forms：名词复数；本句说明特殊复数或集合形式名词。'],['and their number rules are special.','它们的数量规则比较特殊。','rules：抽象可数名词复数；此处讨论特殊名词的数量形式。']],
+   N:[['These nouns are names of specific people, places or things,','这类名词是特定的人、地点或事物的名称，','people、places、things：普通名词；具体名称可转为专有名词。'],['including names of months.','其中包括月份名称。','months：普通名词；月份具体名称如 June 属于专有名词。']],
+   S:[['Some nouns are normally used in particular expressions,','一些名词通常用于特定表达，','expressions：抽象可数名词复数；此处指出受限名词用法。'],['or with a limited set of determiners.','或者与有限的一组限定词搭配。','set：抽象可数名词；本句的名词类别仍依其具体词义判断。']]
   }[code];
   aligned.forEach(([text,meaning,note],i)=>unit(text,meaning,note,i===0?titleEn+' '+text:text));
-  unit(example+'.',exampleZh+'.',({C:'a bowl：a + 单数可数名词；two bowls：数词后使用复数名词。',A:'a task：a + 单数可数名词；two tasks：数词后使用复数名词。',D:'a fire：表示一次火灾的可数词义；fire：表示燃烧现象的不可数词义。',U:'gold：不可数名词；a piece of gold 中 piece 是可数单位名词。',P:'arms：复数名词；arms trade 中 arms 作前置名词修饰 trade。',N:'June：专有名词，月份名称前通常不加冠词；in 是介词。',S:'the best：the 限定特定对象；at noon 是介词短语。'})[code]||'');
+  unit(example+'.',exampleZh+'.',({C:'bowl：普通、具体、可数名词；此处单数与复数形式指同一具体名词。',A:'task：抽象可数名词，表示可逐项计数的一项任务。',D:'fire：表示一次火灾时为普通、具体、可数名词；表示燃烧现象时为普通、具体、不可数名词。',U:'gold：表示黄金这种材料时为普通、具体、不可数名词。',P:'arms：表示武器时为特殊复数名词；arms trade 中仍指武器这一类事物。',N:'June：月份专有名词；月份名称在此仍保持专有名词属性。',S:'noon：表示一天中的特定时段，属于受限名词性用法。'})[code]||'');
+  activeSpeech=null;typeHead.append(speaker('朗读'+titleZh,'noun-overview-type-'+code,typeSpeech.flat(),typeSpeech));
  }
  const segments=[[en(splitTitles6[0]),zh(splitTitles6[1])],...speech];
  top.append(speaker('朗读第六课','noun-overview-6',segments.flat(),segments));

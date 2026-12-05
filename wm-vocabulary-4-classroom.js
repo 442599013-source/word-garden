@@ -365,7 +365,7 @@
       }
     }else{
       intro.append(heading(introTitle,'4ch1-intro',[tip]),node('p',tip));
-      root.append(node('p',(number<=5?'A1':'待分级')+' · '+(window.WMNounCourseNav&&number>=7&&number<=10?'第'+window.WMNounCourseNav.displayed(number)+'课':course.code),'a1-kicker'),node('h1',window.WMNounCourseNav?.title(course)||course.titleZh),audioStatus,intro);
+      root.append(node('p',WMCEFR.label(number)+' · '+(window.WMNounCourseNav&&number>=7&&number<=10?'第'+window.WMNounCourseNav.displayed(number)+'课':course.code),'a1-kicker'),node('h1',window.WMNounCourseNav?.title(course)||course.titleZh),audioStatus,intro);
     }
 
     const bySpelling=(a,b)=>a.en.localeCompare(b.en,'en');
