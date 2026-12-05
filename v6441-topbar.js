@@ -45,7 +45,7 @@ function englishInterfaceLabels(){
  for(const [selector,text]of [['.score-label>span','Score'],['.combo-label>span','Combo']]){const n=stage.querySelector(selector);if(n&&n.textContent!==text)n.textContent=text}
  const dialog=stage.querySelector('#dialog');if(!dialog)return;
  const walker=document.createTreeWalker(dialog,NodeFilter.SHOW_TEXT);let n;
- while((n=walker.nextNode())){if(n.parentElement?.closest('script,style'))continue;const value=n.nodeValue;if(!/[\u3400-\u9fff]/.test(value))continue;
+ while((n=walker.nextNode())){if(n.parentElement?.closest('script,style,[data-preserve-course-label]'))continue;const value=n.nodeValue;if(!/[\u3400-\u9fff]/.test(value))continue;
  let next=value.replace(/Total game points\s*·\s*累计游戏积分：/g,'Total game points: ').replace(/Best combo\s*·\s*最高连消：/g,'Best combo: ').replace(/得分\s*·\s*最高连消\s*/g,'Best combo ').replace(/[\u3400-\u9fff]+/g,'').replace(/\s*[·/]\s*(?=$|[：:])/g,'').replace(/[：]/g,':').replace(/\s+/g,' ').trim();if(next!==value)n.nodeValue=next;
  }
 }
