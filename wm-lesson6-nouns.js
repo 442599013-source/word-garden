@@ -37,7 +37,7 @@ function renderOverview(root,api){
  const rootNode=node('div','','l6-shell l6-overview');root.append(rootNode);
  const pair=(a,b,cls='')=>{const el=node('div','','l6-pair '+cls);el.append(node('p',a,'l6-en'),node('p',b,'l6-zh'));return el;};
  const splitTitles6=['Lesson 7 · Types of Nouns','第七课 · 名词分类与总览'];
- const speech=[],shown=new Set();let activeSpeech=null;
+ const speech=[],shown=new Set();let activeSpeech=null,unitNumber=0;
  const vocab=[...(api.vocabulary?.[6]||[])];
  const extra=window.WMNounOverviewData?.words||[['attribute','分类属性','n'],['criterion','分类依据','n'],['context','语境','n'],['classification','分类','n'],['different','不同的','a'],['belong','属于','v'],['change','变化；改变','v'],['vocabulary','词汇','n'],['verb','动词','n']];
  const known=new Set((words||[]).map(w=>String(w.en||'').toLowerCase()));
@@ -58,9 +58,13 @@ function renderOverview(root,api){
 
  function unit(enText,zhText,annotation='',matchText=''){
   const line=node('section','','l6-unit');
-  line.append(node('p',enText,'l6-en'),node('p',zhText,'l6-zh'));
+  const head=node('div','','l6-unit-head'),copy=node('div','','l6-unit-copy');
+  copy.append(node('p',enText,'l6-en'),node('p',zhText,'l6-zh'));
   const audio=[en(enText),zh(zhText)];
-  if(annotation){line.append(node('p','（'+annotation+'）','l6-annotation'));audio.push(zh(annotation));}
+  if(annotation){copy.append(node('p','（'+annotation+'）','l6-annotation'));audio.push(zh(annotation));}
+  const paragraphAudio=audio.slice();
+  const paragraphSpeaker=speaker('朗读本段 '+(++unitNumber),'noun-overview-paragraph-'+unitNumber,paragraphAudio);
+  head.append(copy,paragraphSpeaker);line.append(head);
   const matching=matchText||enText;
   const matches=cardRows(matching);
   if(matches.length){
@@ -196,18 +200,12 @@ function render(root,api){
  const actual=page? (page<=7?['Teaching examples and words from this lesson','本课学习原有教学示例及原文中的词汇']:[rows.filter(includes).length+' original noun examples in this lesson','本课包含'+rows.filter(includes).length+'个原有名词示例（并非英语名词总量）']):count;
  shell.prepend(title(...courseHead,'l6-all',[segment(...courseHead),segment(...actual),...full],'h1'),pair(...actual,'l6-course-count'));
 }
-// These are already real playback buttons; add a visible cue without nesting a second button.
+// Fit the existing clickable noun cards without adding a second playback affordance.
 function renderWithWordPresentation(root,api){
  const labels=[];
  const wordCard=(word,meaning,id)=>{
   const card=api.wordCard(word,meaning,id);
-  card.classList.add('l6-audio-word');
-  card.setAttribute('aria-label','朗读 '+word+'，'+meaning);
-  const icon=api.node('span','','l6-word-audio');
-  icon.setAttribute('aria-hidden','true');
-  if(window.WMStudyIcons?.svg)icon.innerHTML=window.WMStudyIcons.svg('speaker');
-  else icon.textContent='🔊';
-  card.append(icon);
+  card.classList.add('l6-fit-word');
   const label=card.querySelector('.l6-en');
   if(label)labels.push(label);
   return card;
