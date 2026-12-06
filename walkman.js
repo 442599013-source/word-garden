@@ -2,7 +2,8 @@
 let reviewScope=[];
 const filters=saved.filters||{};
 const lib=window.WMStageLibrary;
-const lessonScope=lib.scope==='all'?':all':lib.number>1?':lesson-'+lib.number:'';
+if(lib.scopedPart)type='word';
+const lessonScope=lib.scope==='all'?':all':lib.scopedPart?':noun-'+lib.scope:lib.number>1?':lesson-'+lib.number:'';
 const progressCategory=()=>lib.byId[$('category').value]?.progressId||$('category').value;
 const filterKey=()=>progressCategory()+lessonScope+':'+type;
 function restoreFilter(){favoritesOnly=filters[filterKey()]===true}
@@ -165,7 +166,7 @@ async function listBooks(prefer,{review=false,target}={}){
   if(token===loadGeneration){loading=false;show()}
  }
 }
-function tabs(){C.types.forEach(t=>{const b=document.createElement('button');const zh=document.createElement('span'),en=document.createElement('small');zh.className='type-zh';zh.textContent=names[t][0];en.textContent=names[t][1];b.append(en,zh);b.dataset.type=t;b.setAttribute('aria-pressed',String(t===type));b.onclick=()=>{stop();type=t;$('spell-setting').hidden=type!=='word';restoreFilter();syncLessonView();document.querySelectorAll('#types button').forEach((x,i)=>x.setAttribute('aria-pressed',String(C.types[i]===type)));listBooks();persist()};$('types').append(b)})}
+function tabs(){C.types.forEach(t=>{const b=document.createElement('button');const zh=document.createElement('span'),en=document.createElement('small');zh.className='type-zh';zh.textContent=names[t][0];en.textContent=names[t][1];b.append(en,zh);b.dataset.type=t;b.setAttribute('aria-pressed',String(t===type));b.onclick=()=>{if(lib.scopedPart&&t!=='word'){lib.openScope('6','kindergarten-1',t);return;}stop();type=t;$('spell-setting').hidden=type!=='word';restoreFilter();syncLessonView();document.querySelectorAll('#types button').forEach((x,i)=>x.setAttribute('aria-pressed',String(C.types[i]===type)));listBooks();persist()};$('types').append(b)})}
 function audioParts(item){
  const passage=type==='passage'&&findPassage(item);
  if(passage?.reviewAudio)return passage.reviewAudio.map(({text,locale,src})=>({text,lang:locale,src}));

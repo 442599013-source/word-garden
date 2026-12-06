@@ -28,16 +28,56 @@
       })
     };
   }
+  const splitPlan=window.WMNounStudySplit;
+  const partKeys=[];
+  if(splitPlan&&lessons[6]){
+    const oldById=new Map(lessons[6].word.map(w=>[w.id,w]));
+    const have=new Set(lessons[6].word.map(w=>normalize(w.en)));
+    const scheduled=new Set();
+    for(const [id,en,zh] of splitPlan.overviewAdds){
+      oldById.set(id,WMStudyWordSenses.format({id,en,zh,kind:'word'},6));
+      scheduled.add(normalize(en));
+    }
+    for(const [part,ids] of Object.entries(splitPlan.parts)){
+      const key='6:'+part;
+      const word=ids.map(id=>{
+        const item=oldById.get(id);
+        if(!item)throw Error('Missing old noun study ID: '+id);
+        return item;
+      });
+      // Later lessons also retain their existing on-screen vocabulary cards.
+      // Only Lesson 7 is being expanded to every word in the teaching prose.
+      if(Number(part)>6)for(const [en,zh,partOfSpeech] of window.WMNounSplitVocabulary?.[part]||[]){
+        const spelling=normalize(en);
+        if(have.has(spelling)||scheduled.has(spelling))continue;
+        const earlier=[1001,1,2,3,4,5].some(num=>lessons[num]?.word.some(w=>normalize(w.en)===spelling));
+        if(earlier)continue;
+        scheduled.add(spelling);
+        word.push(WMStudyWordSenses.format({id:'noun-subcourse-word-'+encodeURIComponent(spelling),en,zh,partOfSpeech,kind:'word'},6));
+      }
+      lessons[key]={word,phrase:[],sentence:[],passage:[]};
+      partKeys.push(key);
+    }
+  }
   const search=new URLSearchParams(location.search);
   const selected=search.get('level');
-  const scope=Object.hasOwn(lessons,selected)?selected:'all';
-  const number=Number(scope)||0;
+  const requestedPart=selected==='6'&&search.has('nounPart')?'6:'+search.get('nounPart'):null;
+  const scopedPart=requestedPart!==null&&partKeys.includes(requestedPart);
+  const scope=scopedPart?requestedPart:Object.hasOwn(lessons,selected)?selected:'all';
+  const number=scopedPart?6:Number(scope)||0;
   const labels=Object.fromEntries(WMClassroomCatalog.lessons.map(c=>{
     return [c.number,WMCEFR.label(c.number)+' · '+(window.WMNounCourseNav?.title(c)||c.titleZh)];
   }));
+  if(partKeys.length){
+    labels[6]='名词系列旧总表（第7–16课）';
+    for(const key of partKeys){
+      const part=Number(key.split(':')[1]);
+      labels[key]='第'+(part+1)+'课：'+window.WMNounCourseNav.names[part];
+    }
+  }
   labels.all='汇总';
   const stagesOf=key=>WMClassGroups.forLevel(Number(key));
-  const confirmed = ['1001','1','2','3','4','5','6'];
+  const confirmed = ['1001','1','2','3','4','5',...(partKeys.length?['6:6','6']:['6'])];
   const remaining = Object.keys(lessons).filter(key=>!confirmed.includes(key));
   const groups=[
     {id:'all-stages',stage:'all',en:'All Levels',zh:'全部等级',keys:Object.keys(lessons)},
@@ -79,6 +119,10 @@
   const byId=Object.fromEntries(stages.map(stage=>[stage.id,stage]));
   function resolve(id,level){
     const numeric = Number(level);
+    if(scopedPart&&numeric===6){
+      if(id&&keysFor(id).includes(scope))return byId[id];
+      return byId[scope==='6:6'?'kindergarten-1':'unrated-classroom'];
+    }
     if (numeric >= 7 && numeric <= 10 && (!id || id==='kindergarten-1' || id==='kindergarten-summary')) return byId['unrated-classroom'];
     if (id && byId[id]) return byId[id];
     if (numeric === 1001 || (numeric >= 1 && numeric <= 6)) return byId['kindergarten-1'];
@@ -90,7 +134,10 @@
   })));
   function openScope(selection,stage,type,{review=false,target}={}){
     const url=new URL(window.location.href);
-    url.searchParams.set('level',selection);
+    const partScope=partKeys.includes(selection);
+    url.searchParams.set('level',partScope?'6':selection);
+    if(partScope)url.searchParams.set('nounPart',selection.split(':')[1]);
+    else url.searchParams.delete('nounPart');
     url.searchParams.set('stage',stage);
     if(type)url.searchParams.set('type',type);
     if(review)url.searchParams.set('review','1');else url.searchParams.delete('review');
@@ -101,12 +148,12 @@
     if(type!=='word')return {};
     return {
       options:[['all',labels.all],...keysFor(stage).map(id=>[id,labels[id]])],
-      initialScope:favoritesOnly?scope:'all',
+      initialScope:(scopedPart||favoritesOnly)?scope:'all',
       itemsForScope:selection=>itemsFor(stage,type,selection),
       itemLabel:lessonLabel
     };
   }
-  window.WMStageLibrary={stages,byId,types,books,resolve,passages:[],number,scope,lessonLabel,openScope,listScope,lessons};
+  window.WMStageLibrary={stages,byId,types,books,resolve,passages:[],number,scope,scopedPart,lessonLabel,openScope,listScope,lessons};
   window.WMKindergartenListening129={categories:stages,books};
 
   window.WMA1LessonNumber=function mount(category,host,isReview=()=>false){
