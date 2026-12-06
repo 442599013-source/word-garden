@@ -3199,7 +3199,7 @@
       '拿不准的时候看能不能直接跟数字：two milks 不通，two glasses of milk 才对。'
     ],
     bridge:[
-      '这一课是下一课的地基：只有单数可数名词才进得了 a 和 an。不可数的只能用 the 或者不加；复数的也是 the 或者不加。第五课就按这个前提讲 a、an、the 怎么选。'
+      '这一课是下一课的地基：只有单数可数名词才进得了 a 和 an。不可数的只能用 the 或者不加；复数的也是 the 或者不加。下一课就按这个前提讲 a、an、the 怎么选。'
     ],
     dual:[
       {en:'time',zh:'时间／次数',a:['We have time to eat.','我们有时间吃饭。','时间，不可数'],b:['I go there three times a week.','我一周去那里三次。','次数，可数']},
@@ -3207,7 +3207,7 @@
       {en:'room',zh:'房间／空间',a:['This room is nice.','这个房间很好。','房间，可数'],b:['There is room for one more.','还能再坐一个人。','空间，不可数']},
       {en:'work',zh:'作品／工作',a:['This is a fine work.','这是一件好作品。','作品，可数'],b:['I have a lot of work today.','我今天有很多工作。','工作，不可数']}
     ],
-    guardNote:'这一课的词只考「可数还是不可数」，不考 a 和 an 的读音；a/an 的规则留到第五课。'
+    guardNote:'这一课的词只考「可数还是不可数」，不考 a 和 an 的读音；a/an 的规则留到冠词课。'
   };
   /* 原四至九课整体后移一位 */
   var old4=C[4],old5=nouns,old6=C[6],old7=C[7],old8=C[8],old9=C[9],old10=C[10];

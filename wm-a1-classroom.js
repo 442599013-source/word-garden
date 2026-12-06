@@ -10,8 +10,8 @@
   const nounPage=splitNav?.page(requested)||0;
   const practicePages={listening:'walkman',reading:'reading-study',speaking:'speaking-study',writing:'writing-study'};
   const practice=practicePages[parameters.get('practice')];
-  if(([1001,1,2,3,4,5,201].includes(requested)||(requested===6&&(!nounPage||nounPage===6)))&&practice){
-    location.replace(practice+'.html?level='+requested+'&type=word');
+  if(([1001,1,2,3,4,5,7,8,9,10,201].includes(requested)||requested===6)&&practice){
+    location.replace((splitNav?splitNav.path(practice+'.html',requested,nounPage):practice+'.html?level='+requested)+'&type=word');
     return;
   }
 
@@ -45,19 +45,25 @@
     for (const group of ['A1 · 入门级','待分级']) {
       const options=element('optgroup');
       options.label=group;
-      for(const entry of (splitNav?splitNav.entries(available):available).filter(item=>((item.displayNumber??item.number)<=7)===group.startsWith('A1'))){
+      for(const entry of (splitNav?splitNav.entries(available):available).filter(item=>(splitNav?splitNav.isA1(item.number,item.part):(item.displayNumber??item.number)<=7)===group.startsWith('A1'))){
         const option=element('option',entry.titleZh);
         option.value=splitNav?splitNav.key(entry.number,entry.part):String(entry.number);
         options.append(option);
+        if(entry.number===1001&&splitNav)options.append(new Option(splitNav.guide.titleZh,splitNav.guide.key));
       }
       picker.append(options);
     }
     picker.value=splitNav?splitNav.key(requested,nounPage):String(requested);
-    picker.onchange=()=>{if(splitNav){const [n,p]=splitNav.decode(picker.value);location.href=splitNav.path('sentence-game.html',n,p);}else location.href='sentence-game.html?level='+picker.value;};
+    picker.onchange=()=>{if(splitNav){if(picker.value===splitNav.guide.key){location.href=splitNav.guide.href;return;}const [n,p]=splitNav.decode(picker.value);location.href=splitNav.path('sentence-game.html',n,p);}else location.href='sentence-game.html?level='+picker.value;};
     back.after(picker);
   }
   if (classes[requested]) {
     classes[requested].mount(root);
+    if(requested===1001&&splitNav){
+      const guide=element('a','第2课：课程指引','a1-button');
+      guide.href=splitNav.guide.href;
+      root.append(guide);
+    }
     window.WMClassroomTrainingFooter?.mount(root,{number:requested,part:nounPage,complete:()=>classes[requested]?.complete?.()});
     return;
   }

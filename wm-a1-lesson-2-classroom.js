@@ -127,9 +127,9 @@
     const up=WMA1Lesson.words.find(item=>item.en==='up'),use=words.get('use');
     if(up&&use){
       const detail=node('details','','a1-comparison');
-      const description='加一个跨课例子：use 和 up 都以字母 U 开头。use 的首音是 /j/，属于辅音。第一课的 up 先听到 /ʌ/，属于元音。';
+      const description='加一个跨课例子：use 和 up 都以字母 U 开头。use 的首音是 /j/，属于辅音。「字母与音素」课里的 up 先听到 /ʌ/，属于元音。';
       const id=narration('2yy2-letter-u',[chinese(description),{id:use.id},{id:sounds.get('j').id},{id:up.id},{id:sounds.get('ʌ').id}]);
-      detail.append(node('summary','U · 和第一课对比'),node('p',description),
+      detail.append(node('summary','U · 和字母与音素课对比'),node('p',description),
         example('use','j',use.id),example('up','ʌ',up.id));
       comparisonHeading(detail,id,detail.firstChild.textContent);
       compareIds.push(id);

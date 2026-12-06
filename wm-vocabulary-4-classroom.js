@@ -469,7 +469,7 @@
         root.append(dual);
 
         root.append(prose('一眼判：可数还是不可数','4ch3-rule',CC.rule));
-        const bridge=prose('接到第五课：冠词怎么选','4ch3-bridge',CC.bridge.concat([CC.guardNote]));
+        const bridge=prose('接到下一课：冠词怎么选','4ch3-bridge',CC.bridge.concat([CC.guardNote]));
         root.append(bridge);
       }
     }

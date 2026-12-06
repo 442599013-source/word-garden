@@ -11,10 +11,17 @@ if (cefrPage) {
  if (level?.id==='A1') {
   const list = make('article','level-card');
   list.append(make('h3','','基础学习'));
-  for (const lesson of WMClassroomCatalog.lessons.filter(entry=>WMCEFR.forLesson(entry.number))) {
+  const nav=window.WMNounCourseNav;
+  const lessons=WMClassroomCatalog.lessons.filter(entry=>WMCEFR.forLesson(entry.number));
+  const visible=nav?nav.entries(lessons).filter(entry=>nav.isA1(entry.number,entry.part)):lessons;
+  for (const lesson of visible) {
    const link = make('a','level-node',lesson.titleZh);
-   link.href = 'level-activities.html?level='+lesson.number;
+   link.href = nav?nav.path('level-activities.html',lesson.number,lesson.part):'level-activities.html?level='+lesson.number;
    list.append(link);
+   if(lesson.number===1001&&nav){
+    const reserved=make('a','level-node',nav.guide.titleZh);
+    reserved.href=nav.guide.href;list.append(reserved);
+   }
   }
   cards.append(list);
  } else {

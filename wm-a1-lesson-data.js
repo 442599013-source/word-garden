@@ -35,10 +35,10 @@
   // Stable legacy IDs stay untouched; presentation numbering is handled by the nav adapter.
   if (window.WMGettingStarted) catalog.unshift({id:window.WMGettingStarted.id,number:1001,displayNumber:1,type:'pronunciation',code:'1YY1',titleZh:window.WMGettingStarted.titleZh});
   // Presentation order is independent of the original stable course identifiers.
-  if (window.WMGettingStarted) for (const entry of catalog) {
+  if (window.WMGettingStarted && window.WMNounCourseNav) for (const entry of catalog) {
     if (entry.number === 1001) { entry.titleZh = '第1课：入门指南'; continue; }
     if (entry.number === 201) continue;
-    entry.displayNumber = entry.number <= 6 ? entry.number + 1 : entry.number + 10;
+    entry.displayNumber = window.WMNounCourseNav.displayed(entry.number);
     entry.titleZh = entry.titleZh.replace(/^第[一二三四五六七八九十百零\d]+课/, '第' + entry.displayNumber + '课');
   }
   const letterNames = ('eɪ biː siː diː iː ef dʒiː eɪtʃ aɪ dʒeɪ keɪ el em en əʊ piː kjuː ɑː es tiː juː viː ˈdʌbəl.juː eks waɪ zed').split(' ');

@@ -21,7 +21,7 @@ const params=new URLSearchParams(location.search),requested=Number(params.get('l
  store.v6493=true;
 }
 store=window.WMMatchSaveRecovery?.recover(KEY,store,localStorage,window.GoldyLearningMerge)||store;
-const displayOrder=n=>window.WMNounCourseNav?.displayed(n)|| (n===1001?1:n>=1&&n<=5?n+1:n===201?3.5:n===6?7:n>=7&&n<=10?n+10:n+20);const displayLabel=n=>n===201?'拼读':'第'+displayOrder(n)+'课';const choiceLabel=n=>n===1001?'第1课：入门指南':displayLabel(n);// Compact topics keyed by the existing match IDs, not the on-screen lesson numbers.
+const displayOrder=n=>window.WMNounCourseNav?.displayed(n)|| (n===1001?1:n>=1&&n<=5?n+2:n===201?4.5:n===6?8:n>=7&&n<=10?n+11:n+20);const displayLabel=n=>n===201?'拼读':'第'+displayOrder(n)+'课';const choiceLabel=n=>n===1001?'第1课：入门指南':displayLabel(n);// Compact topics keyed by the existing match IDs, not the on-screen lesson numbers.
 const levelTopics={1001:'入门指南',1:'字母与音素',2:'单词首音',3:'词类入门',4:'可数与不可数名词',5:'冠词与名词',6:'名词分类',7:'动词四种用法',8:'形容词用法',9:'副词用法',10:'一词多词类'};
 function levelTopic(n){
  const full=window.WMClassroomCatalog?.lessons.find(lesson=>lesson.number===n)?.titleZh||'';

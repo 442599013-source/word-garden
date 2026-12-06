@@ -69,10 +69,11 @@
     return [c.number,WMCEFR.label(c.number)+' · '+(window.WMNounCourseNav?.title(c)||c.titleZh)];
   }));
   if(partKeys.length){
-    labels[6]='名词系列旧总表（第7–16课）';
+    const nav=window.WMNounCourseNav;
+    labels[6]='名词系列旧总表（第'+nav.displayed(6,6)+'–'+nav.displayed(6,15)+'课）';
     for(const key of partKeys){
       const part=Number(key.split(':')[1]);
-      labels[key]='第'+(part+1)+'课：'+window.WMNounCourseNav.names[part];
+      labels[key]='第'+nav.displayed(6,part)+'课：'+nav.names[part];
     }
   }
   labels.all='汇总';
