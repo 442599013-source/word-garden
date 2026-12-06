@@ -80,7 +80,7 @@ function renderOverview(root,api){
  top.append(heading);
  rootNode.append(top);
  for(const [enText,zhText,note] of (window.WMNounOverviewData?.units||[]))unit(enText,zhText,note);
- const series=['521 nouns covered in this noun series (not all English nouns or noun types) · 7 teaching groups · 12 patterns','本名词系列学习521个原有名词（仅为本系列学习范围，并非英语名词总量或名词类别总数） · 七个教学分组 · 十二种常见搭配'];
+ const series=window.WMNounOverviewData.series;
  unit(series[0],series[1],'nouns、groups、patterns：名词复数形式；521、7、12 是数量表达。');
 
  for(const [code,titleEn,titleZh,definition,translation,example,exampleZh] of types){
@@ -89,21 +89,13 @@ function renderOverview(root,api){
   const typeHead=node('header','','l6-overview-typehead');
   typeHead.append(node('h2',titleEn+' · '+rowsCount+' examples in the noun series','l6-heading'),node('p',titleZh+' · 本名词系列包含'+rowsCount+'个此类示例','l6-zh'));
   section.append(typeHead);rootNode.append(section);
-  const aligned={
-   C:[['These nouns name people,','这类名词用来表示人，','people：普通、具体、可数名词的复数形式。'],['animals, places or physical things','动物、地点或具体事物','animals、places、things：分别为普通、具体、可数名词的复数形式。'],['that can be counted.','这些事物可以被计数。','people、animals、places、physical things：此处均指可直接计数的具体名词。']],
-   A:[['These nouns name countable ideas,','这类名词表示可以计数的想法，','ideas：抽象可数名词；nouns：抽象可数名词复数。'],['events, goals or other abstract concepts.','事件、目标或其他抽象概念。','events、goals、concepts：抽象可数名词的复数形式。']],
-   D:[[definition,translation,'spelling、meaning：抽象可数名词；同一拼写可对应不同词义和可数性。']],
-   U:[['These nouns name materials, activities or concepts,','这类名词表示材料、活动或概念，','materials、activities、concepts：此处分别为不可数名词或抽象名词类别示例。'],['that are not normally counted directly.','这些内容通常不能直接计数。','are not normally counted：一般现在时的被动结构。']],
-   P:[['Some nouns normally appear in plural or collective forms,','有些名词通常以复数或集合形式出现，','nouns、forms：名词复数；本句说明特殊复数或集合形式名词。'],['and their number rules are special.','它们的数量规则比较特殊。','rules：抽象可数名词复数；此处讨论特殊名词的数量形式。']],
-   N:[['These nouns are names of specific people, places or things,','这类名词是特定的人、地点或事物的名称，','people、places、things：普通名词；具体名称可转为专有名词。'],['including names of months.','其中包括月份名称。','months：普通名词；月份具体名称如 June 属于专有名词。']],
-   S:[['Some nouns are normally used in particular expressions,','一些名词通常用于特定表达，','expressions：抽象可数名词复数；此处指出受限名词用法。'],['or with a limited set of determiners.','或者与有限的一组限定词搭配。','set：抽象可数名词；本句的名词类别仍依其具体词义判断。']]
-  }[code];
+  const aligned=window.WMNounOverviewData.aligned[code];
   aligned.forEach(([text,meaning,note],i)=>unit(text,meaning,note,i===0?titleEn+' '+text:text));
   unit(example+'.',exampleZh+'.',({C:'bowl：普通、具体、可数名词；此处单数与复数形式指同一具体名词。',A:'task：抽象可数名词，表示可逐项计数的一项任务。',D:'fire：表示一次火灾时为普通、具体、可数名词；表示燃烧现象时为普通、具体、不可数名词。',U:'gold：表示黄金这种材料时为普通、具体、不可数名词。',P:'arms：表示武器时为特殊复数名词；arms trade 中仍指武器这一类事物。',N:'June：月份专有名词；月份名称在此仍保持专有名词属性。',S:'noon：表示一天中的特定时段，属于受限名词性用法。'})[code]||'');
   activeSpeech=null;typeHead.append(speaker('朗读'+titleZh,'noun-overview-type-'+code,typeSpeech.flat(),typeSpeech));
  }
  const segments=[[en(splitTitles6[0]),zh(splitTitles6[1])],...speech];
- top.append(speaker('朗读第六课','noun-overview-6',segments.flat(),segments));
+ top.append(speaker('朗读第七课','noun-overview-6',segments.flat(),segments));
 }
 
 function render(root,api){
@@ -127,7 +119,7 @@ function render(root,api){
  const p1title=page?['Types of Nouns','名词的分类']:['Part 1 · Types of Nouns','第一部分 · 名词的分类'];
  const intro=['We use seven teaching groups for this lesson. These groups help us study noun meanings and patterns. They are not seven mutually exclusive grammatical categories.','本课采用七个教学分组，帮助我们学习名词的词义和搭配。这七组是教学分类，并不是七个完全互斥的语法类别。'];
  const p1=[segment(...p1title),segment(...intro)];
- part1.append(pair(...intro));if(page){const series=['521 nouns covered in this noun series (not all English nouns or noun types) · 7 teaching groups · 12 patterns','本名词系列学习521个原有名词（仅为本系列学习范围，并非英语名词总量或名词类别总数） · 七个教学分组 · 十二种常见搭配'];part1.append(pair(...series));p1.push(segment(...series));}
+ part1.append(pair(...intro));if(page){const series=window.WMNounOverviewData.series;part1.append(pair(...series));p1.push(segment(...series));}
  for(const [k,a,b,c,d,e,f] of types){const n=rows.filter(r=>r.type===k).length;const block=box('l6-type');const h=[a+' · '+n+(page?' examples in the noun series':' examples in this lesson'),b+(page?' · 本名词系列包含':' · 本课包含')+n+'个此类名词示例'];const seg=[segment(...h),segment(c,d),segment(e,f)];block.append(title(...h,'l6-type-'+k,seg,'h3'),pair(c,d),pair(e,f,'l6-example'));part1.append(block);p1.push(...seg);}
  part1.prepend(title(...p1title,'l6-part1',p1));full.push(...p1);shell.append(part1);}
  if(!page||page===7){
@@ -196,7 +188,7 @@ function render(root,api){
  part3.prepend(title(...p3title,'l6-part3',p3));shell.append(part3);full.push(...p3);}
  if(!page||page===15){
  const closing=box('l6-part l6-cn-summary');const summaryLines=[["01 · 为什么有些名词能够覆盖全部12种搭配？", "普通可数名词通常可以直接计数，也可以被描述、限定，还可以与其他事物建立所属、位置、用途、动作等关系。", "例如 bowl 是一个可以独立存在、可以计数的事物，因此我们可以说一个碗、两个碗、我的碗、大碗、碗底、碗里面，也可以说清洗这个碗。", "这些不同的表达方式，就形成了不同的名词搭配结构。"], ["02 · 为什么不可数名词不能完全照搬这些搭配？", "不可数名词通常表示材料、物质、整体状态或某种抽象概念，不能直接按照一个、两个来计算。", "因此，它们可以搭配形容词、物主限定词、介词等，但是不能直接套用普通可数名词的计数方式。", "比如黄金可以说纯金、我的黄金、一些黄金，但要说两块黄金，就需要借助单位词。"], ["03 · 为什么同一个名词有时可以，有时又不可以？", "因为同一个名词在不同语境中可能表达不同的含义。", "例如 fire 表示一次火灾时可以计数；表示火这种现象时通常不可数。", "所以，我们不能只看单词的拼写，而要看它在当前语境中表达的具体意思。"], ["04 · 为什么特殊复数名词和专有名词存在限制？", "特殊复数名词具有固定或特殊的单复数使用习惯，专有名词则主要用于指代特定的人、地点、时间等。", "它们的语法特点与普通可数名词不同，因此部分搭配需要改变形式，或者只在特定语境中成立。"], ["05 · 遇到一个新的名词，应该怎么判断？", "第一步：理解名词的具体含义", "第二步：判断它所属的名词类别", "第三步：判断它能否直接计数", "第四步：判断搭配是否符合实际语义", "第五步：选择正确的搭配方式"], ["最终记住：", "名词的搭配方式由它的语法属性和实际含义共同决定。能够计数不代表一定能自然使用全部12种搭配，不能计数也不代表不能与其他词搭配。"]];summaryLines[0].push('十二种搭配并不是十二个必须全部满足的条件。第01至05种主要解决指的是谁、哪一个、多少；第06至09种主要补充特征、用途和所属等关系；第10至12种说明名词如何与介词、动词及后置修饰语结合。');summaryLines[1].push('特别注意：不可数名词可以用 the 特指，但通常不能直接用 a 或 an 表示一个，也不能直接加 two 等数词。能否使用某一种搭配，还要看限定词与词义是否相容。');const summarySegments=[[zh('课堂知识总结')],...summaryLines.map(lines=>lines.map(zh))];const sh=node('div','','l6-head');sh.append(node('h2','课堂知识总结','l6-heading'),speaker('朗读课堂知识总结','l6-cn-summary',summarySegments.flat(),summarySegments));closing.append(sh);for(const lines of summaryLines){const b=box('l6-cn-block');b.append(node('h3',lines[0],'l6-heading'),...lines.slice(1).map(t=>node('p',t,'l6-cn-text')));closing.append(b);}shell.append(closing);full.push(...summarySegments);}
- const courseHead=page?['Lesson '+page+' · '+splitTitles[page][0],'第'+page+'课 · '+splitTitles[page][1]]:['Lesson 6 · Nouns and Noun Patterns','第六课 · 名词与名词搭配'];
+ const courseHead=page?['Lesson '+(page+1)+' · '+splitTitles[page][0],'第'+(page+1)+'课 · '+splitTitles[page][1]]:['Lesson 7 · Nouns and Noun Patterns','第七课 · 名词与名词搭配'];
  const count=['521 nouns covered in this lesson (not all English nouns or noun types) · 7 teaching groups · 12 patterns','本课学习521个名词（仅为本课学习范围，并非英语名词总量或名词类别总数） · 七个教学分组 · 十二种常见搭配'];
  if(page&&api.vocabulary&&api.vocabulary[page]?.length){const vocab=api.vocabulary[page];const section=box('l6-part');const seg=[];const label=['New Vocabulary from This Lesson','本课原文中出现的新词'];seg.push(segment(...label));for(const [part,zhPart] of [['n','名词'],['v','动词'],['a','形容词'],['r','副词'],['o','代词'],['d','限定词'],['p','介词'],['c','连词'],['other','其他']]){const list=vocab.filter(r=>r[2]===part);if(!list.length)continue;const block=box('l6-subgroup'),grid=node('div','','l6-wordgrid'),groupSeg=[segment(part==='n'?'Nouns':part==='v'?'Verbs':part==='a'?'Adjectives':part==='r'?'Adverbs':part==='o'?'Pronouns':part==='d'?'Determiners':part==='p'?'Prepositions':part==='c'?'Conjunctions':'Other words',zhPart)];for(const [word,meaning] of list){const card=wordCard(word,meaning,'noun-new-'+page+'-'+word);card.classList.add('l6-word');card.dataset.newWord=word;grid.append(card);groupSeg.push(segment(word,meaning));}block.append(title(part==='n'?'Nouns':part==='v'?'Verbs':part==='a'?'Adjectives':part==='r'?'Adverbs':part==='o'?'Pronouns':part==='d'?'Determiners':part==='p'?'Prepositions':part==='c'?'Conjunctions':'Other words',zhPart,'noun-new-'+page+'-'+part,groupSeg,'h3'),grid);section.append(block);seg.push(...groupSeg);}section.prepend(title(...label,'noun-new-'+page,seg));shell.append(section);full.push(...seg);}
  const actual=page? (page<=7?['Teaching examples and words from this lesson','本课学习原有教学示例及原文中的词汇']:[rows.filter(includes).length+' original noun examples in this lesson','本课包含'+rows.filter(includes).length+'个原有名词示例（并非英语名词总量）']):count;

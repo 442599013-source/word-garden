@@ -33,17 +33,85 @@ function matchFavorites(items,stage='kindergarten',course=''){
  }
  changed();
 }
+// The introduction insertion temporarily redirected all four study stores to
+// the intro ID. Canonical storage is shared across the formal lessons, not
+// the selected lesson. Import only the known alias through account-scoped
+// localStorage; never touch native storage, unrelated courses or old records.
+const canonicalStudyScope='::goldy-a1-letter-sounds-1', introStudyScope='::goldy-getting-started-1';
+const importedKey='legacyIntroImportedV1';
+const validSkill=skill=>['listening','speaking','reading','writing'].includes(skill);
+const validItemKey=k=>/^(?:word|phrase|sentence|passage)\|.+$/.test(k);
+const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
+const validStamp=x=>Number.isFinite(x)&&x>0;
+const validDay=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
+function mergeLegacyIntroStudy(store){
+ if(!store.orderKey.endsWith(canonicalStudyScope)||!validSkill(store.skill))return;
+ const alias=key=>key.slice(0,-canonicalStudyScope.length)+introStudyScope;
+ const keys=[store.learnedKey,store.favoriteKey,store.orderKey];
+ const previous=new Map(keys.map(key=>[key,localStorage.getItem(key)]));
+ const parseSave=key=>{const raw=localStorage.getItem(key);if(raw===null)return {};const value=JSON.parse(raw);if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid study save: '+key);return value;};
+ let oldOrder,order,oldFlags,currentFlags;
+ try{oldOrder=parseSave(alias(store.orderKey));order=parseSave(store.orderKey);oldFlags=[parseSave(alias(store.learnedKey)),parseSave(alias(store.favoriteKey))];currentFlags=[parseSave(store.learnedKey),parseSave(store.favoriteKey)];}
+ catch(error){console.warn('Legacy study migration skipped invalid save.',error);return;}
+ const imported=obj(order[importedKey]),marks={...imported};
+ const changes=[];let dirty=false;
+ for(const [kind,key] of [['learned',store.learnedKey],['favorites',store.favoriteKey]]){
+  const index=kind==='learned'?0:1,old=oldFlags[index],current=currentFlags[index],seen={...obj(imported[kind])};
+  const times={...obj(order[kind])},days={...obj(order.learnedDays)};
+  const timeKey=kind+'TimePending',dayKey='learnedDayPending',timePending={...obj(imported[timeKey])},dayPending={...obj(imported[dayKey])};
+  let changedFlags=false,changedTimes=false,changedDays=false,changedSeen=false,changedTimePending=false,changedDayPending=false;
+  for(const [item,flag] of Object.entries(old)){
+   if(flag!==true||!validItemKey(item))continue;
+   const first=seen[item]!==true;
+   if(first){seen[item]=true;changedSeen=true;if(current[item]!==true){current[item]=true;changedFlags=true;}}
+   // Do not re-add a consumed old flag after the user has unlearned or
+   // removed a favorite. Late-arriving order metadata is merged only
+   // for still-active items whose legacy timestamp had not arrived.
+   if(current[item]!==true)continue;
+   const past=oldOrder[kind]?.[item],present=times[item];
+   if(validStamp(past)){
+    if(!validStamp(present)||((first||timePending[item]===true)&&(kind==='learned'?past<present:past>present))){times[item]=past;changedTimes=true;}
+    if(timePending[item]===true){timePending[item]=false;changedTimePending=true;}
+   }else if(first){timePending[item]=true;changedTimePending=true;}
+   if(kind==='learned'){
+    const oldDay=oldOrder.learnedDays?.[item],currentDay=days[item];
+    if(validDay(oldDay)){
+     if(!validDay(currentDay)||((first||dayPending[item]===true)&&oldDay<currentDay)){days[item]=oldDay;changedDays=true;}
+     if(dayPending[item]===true){dayPending[item]=false;changedDayPending=true;}
+    }else if(first){dayPending[item]=true;changedDayPending=true;}
+   }
+  }
+  if(changedFlags)changes.push([key,current]);
+  if(changedTimes){order[kind]=times;dirty=true;}
+  if(changedDays){order.learnedDays=days;dirty=true;}
+  if(changedSeen){marks[kind]=seen;dirty=true;}
+  if(changedTimePending){marks[timeKey]=timePending;dirty=true;}
+  if(changedDayPending){marks[dayKey]=dayPending;dirty=true;}
+ }
+ if(dirty){order[importedKey]=marks;changes.push([store.orderKey,order]);}
+ if(!changes.length)return;
+ // Persist flags before recording the migration marker. Restore the prior
+ // destination snapshot if storage refuses a write; the alias is untouched.
+ try{for(const [key,value] of changes)localStorage.setItem(key,JSON.stringify(value));}
+ catch(error){for(const [key,value] of previous){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch{}}console.warn('Legacy study records could not be restored; retry on next refresh.',error);}
+}
+function consumeLegacyStudyFlag(store,state,kind,key){
+ if(!store.orderKey.endsWith(canonicalStudyScope)||!validSkill(store.skill)||!validItemKey(key))return;
+ const marks=obj(state[importedKey]),timeKey=kind+'TimePending';
+ state[importedKey]={...marks,[kind]:{...obj(marks[kind]),[key]:true},[timeKey]:{...obj(marks[timeKey]),[key]:false}};
+ if(kind==='learned')state[importedKey].learnedDayPending={...obj(marks.learnedDayPending),[key]:false};
+}
 class Store{
- constructor(skill,course=''){this.skill=skill;const scope=course?'::'+course:'';this.orderKey='wm-study-order-v6460-'+skill+scope;this.learnedKey=(skill==='listening'?'wm-listening-learned-v6444':'wm-study-learned-v6446-'+skill)+scope;this.favoriteKey='wm-study-favorites-v6447-'+skill+scope;this.learned=read(this.learnedKey);this.favorites=read(this.favoriteKey)}
+ constructor(skill,course=''){this.skill=skill;const scope=course?'::'+course:'';this.orderKey='wm-study-order-v6460-'+skill+scope;this.learnedKey=(skill==='listening'?'wm-listening-learned-v6444':'wm-study-learned-v6446-'+skill)+scope;this.favoriteKey='wm-study-favorites-v6447-'+skill+scope;this.refresh()}
  key(type,item){return type+'|'+(type==='passage'&&item.miniLesson?item.id:normalize(item.en))}
  hasLearned(type,item){return !!this.learned[this.key(type,item)]}
  hasFavorite(type,item){return !!this.favorites[this.key(type,item)]}
- refresh(){this.learned=read(this.learnedKey);this.favorites=read(this.favoriteKey);return this}
- stamp(kind,key,added=true){try{const state=read(this.orderKey),map=state[kind]||{};if(added){const last=Math.max(0,...Object.values(map).filter(Number.isFinite));map[key]=Math.max(Date.now(),last+1)}else delete map[key];state[kind]=map;if(kind==='learned'&&window.GoldyLearningSync){state.learnedDays??={};if(added)state.learnedDays[key]=window.GoldyLearningSync.calendarDay(new Date(map[key]));else delete state.learnedDays[key]}localStorage.setItem(this.orderKey,JSON.stringify(state))}catch{}}
+ refresh(){mergeLegacyIntroStudy(this);this.learned=read(this.learnedKey);this.favorites=read(this.favoriteKey);return this}
+ stamp(kind,key,added=true){try{const state=read(this.orderKey),map=state[kind]||{};if(added){const last=Math.max(0,...Object.values(map).filter(Number.isFinite));map[key]=Math.max(Date.now(),last+1)}else {delete map[key];consumeLegacyStudyFlag(this,state,kind,key)}state[kind]=map;if(kind==='learned'&&window.GoldyLearningSync){state.learnedDays??={};if(added)state.learnedDays[key]=window.GoldyLearningSync.calendarDay(new Date(map[key]));else delete state.learnedDays[key]}localStorage.setItem(this.orderKey,JSON.stringify(state))}catch{}}
  sorted(type,items,kind){this.refresh();const data=kind==='learned'?this.learned:this.favorites,order=read(this.orderKey)[kind]||{},positions=new Map(Object.keys(data).map((k,i)=>[k,i]));return [...new Map(items.map(x=>[this.key(type,x),x])).values()].filter(x=>data[this.key(type,x)]).sort((a,b)=>{const ka=this.key(type,a),kb=this.key(type,b);return (Number(order[kb])||0)-(Number(order[ka])||0)||(positions.get(kb)??-1)-(positions.get(ka)??-1)})}
  mark(type,item){return this.graduate(type,item)}
- graduate(type,item){const oldLearned=localStorage.getItem(this.learnedKey),oldFavorites=localStorage.getItem(this.favoriteKey),known=read(this.learnedKey),nextLearned={...known,[this.key(type,item)]:true},nextFavorites={...read(this.favoriteKey)};delete nextFavorites[this.key(type,item)];try{localStorage.setItem(this.favoriteKey,JSON.stringify(nextFavorites));localStorage.setItem(this.learnedKey,JSON.stringify(nextLearned))}catch(error){for(const [key,value]of [[this.favoriteKey,oldFavorites],[this.learnedKey,oldLearned]]){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch{}}throw error}if(!known[this.key(type,item)])this.stamp('learned',this.key(type,item));this.stamp('favorites',this.key(type,item),false);this.learned=nextLearned;this.favorites=nextFavorites;changed()}
- unlearn(type,item){const next={...read(this.learnedKey)};delete next[this.key(type,item)];localStorage.setItem(this.learnedKey,JSON.stringify(next));this.learned=next;this.stamp('learned',this.key(type,item),false);changed()}
+ graduate(type,item){this.refresh();const oldLearned=localStorage.getItem(this.learnedKey),oldFavorites=localStorage.getItem(this.favoriteKey),known=read(this.learnedKey),nextLearned={...known,[this.key(type,item)]:true},nextFavorites={...read(this.favoriteKey)};delete nextFavorites[this.key(type,item)];try{localStorage.setItem(this.favoriteKey,JSON.stringify(nextFavorites));localStorage.setItem(this.learnedKey,JSON.stringify(nextLearned))}catch(error){for(const [key,value]of [[this.favoriteKey,oldFavorites],[this.learnedKey,oldLearned]]){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch{}}throw error}if(!known[this.key(type,item)])this.stamp('learned',this.key(type,item));this.stamp('favorites',this.key(type,item),false);this.learned=nextLearned;this.favorites=nextFavorites;changed()}
+ unlearn(type,item){this.refresh();const next={...read(this.learnedKey)};delete next[this.key(type,item)];localStorage.setItem(this.learnedKey,JSON.stringify(next));this.learned=next;this.stamp('learned',this.key(type,item),false);changed()}
  favorite(type,item){this.refresh();const next={...this.favorites,[this.key(type,item)]:true};localStorage.setItem(this.favoriteKey,JSON.stringify(next));if(!this.favorites[this.key(type,item)])this.stamp('favorites',this.key(type,item));this.favorites=next}
  toggle(type,item){this.refresh();const next={...this.favorites},key=this.key(type,item);if(next[key])delete next[key];else next[key]=true;localStorage.setItem(this.favoriteKey,JSON.stringify(next));this.favorites=next;this.stamp('favorites',key,!!next[key]);return !!next[key]}
  remaining(type,items,only=false){if(only)return this.sorted(type,items,'favorites').filter(x=>!this.hasLearned(type,x));this.refresh();return items.filter(x=>!this.hasLearned(type,x))}

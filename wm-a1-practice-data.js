@@ -12,22 +12,11 @@
   if(lesson2) lessons[2]=practiceOf(lesson2);
   if(window.WMA1Phonics) lessons[201]={word:WMA1Phonics.words,phrase:[],sentence:[],passage:WMA1Phonics.reviewPassages||[]};
   for(const course of Object.values(window.WMVocabulary4?.courses||{}))lessons[course.number]=course.number===6?{...course.practice,word:[...course.practice.word],phrase:[...course.practice.phrase],sentence:[...course.practice.sentence],passage:[...course.practice.passage]}:course.practice;
-  if(window.WMNounSplitVocabulary&&lessons[6]){
-    const row=lessons[6],known=new Set(row.word.map(x=>normalize(x.en)));
-    for(const [i,[en,zh,partOfSpeech]] of window.WMNounSplitVocabulary['6'].entries())if(!known.has(normalize(en))){row.word.push({id:'noun-formal-new-'+i,en,zh,partOfSpeech});known.add(normalize(en));}
-  }
-  if(window.WMNounOverviewData&&lessons[6]){
-    const row=lessons[6],knownWords=new Set(row.word.map(x=>normalize(x.en))),knownPhrases=new Set(row.phrase.map(x=>normalize(x.en))),knownSentences=new Set(row.sentence.map(x=>normalize(x.en)));
-    for(const [i,[en,zh,partOfSpeech]] of window.WMNounOverviewData.words.entries())if(!knownWords.has(normalize(en)))row.word.push({id:'noun-overview-word-'+i,en,zh,partOfSpeech});
-    for(const [i,[en,zh]] of window.WMNounOverviewData.phrases.entries())if(!knownPhrases.has(normalize(en)))row.phrase.push({id:'noun-overview-phrase-'+i,en,zh});
-    for(const item of window.WMNounOverviewData.sentences)if(!knownSentences.has(normalize(item.en)))row.sentence.push(item);
-  }
+  for(const [number,entry] of window.WMWordBank?.registry||[])lessons[number]=entry.practice;
   for (const number of [1,2,3,4,5]) {
     const bank = lessons[number];
     // 正式词表：第一课含 14 个音素例词，第四课含 9 个单位词（见 wm-wordbank.js）。
-    const taught = number === 1 ? [...lesson.words, ...(lesson.extraWords||[])]
-      : number === 2 ? lesson2.words
-      : [...WMVocabulary4.courses[number].words, ...(number === 4 ? (WMVocabulary4.courses[number].unitWords||[]) : [])];
+    const taught = window.WMWordBank?.registry.get(number)?.words || bank.word;
     const wordsById = new Map(bank.word.map(word => [word.id, word]));
     const cards = number === 5 ? WMLesson5Articles.cards : null;
     lessons[number] = {
@@ -44,8 +33,7 @@
   const scope=Object.hasOwn(lessons,selected)?selected:'all';
   const number=Number(scope)||0;
   const labels=Object.fromEntries(WMClassroomCatalog.lessons.map(c=>{
-    const shown=window.WMNounCourseNav?.displayed(c.number)||c.number;
-    return [c.number,WMCEFR.label(c.number)+' · 第'+shown+'课 · '+(window.WMNounCourseNav?.title(c)||c.titleZh)];
+    return [c.number,WMCEFR.label(c.number)+' · '+(window.WMNounCourseNav?.title(c)||c.titleZh)];
   }));
   labels.all='汇总';
   const stagesOf=key=>WMClassGroups.forLevel(Number(key));
@@ -93,7 +81,7 @@
     const numeric = Number(level);
     if (numeric >= 7 && numeric <= 10 && (!id || id==='kindergarten-1' || id==='kindergarten-summary')) return byId['unrated-classroom'];
     if (id && byId[id]) return byId[id];
-    if (numeric === 1001 || (numeric >= 1 && numeric <= 5)) return byId['kindergarten-1'];
+    if (numeric === 1001 || (numeric >= 1 && numeric <= 6)) return byId['kindergarten-1'];
     return byId[WMClassGroups.forLevel(numeric)?.id]||byId[id+'-summary'];
   }
   const books=stages.flatMap(group=>types.filter(type=>group[type].length).map(type=>({

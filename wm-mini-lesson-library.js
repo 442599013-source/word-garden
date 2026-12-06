@@ -146,35 +146,64 @@ window.WMMiniLessonLibrary = (() => {
     const e = entry.evidence;
     const matchEvidence = entry.matchEvidence || (e?.channel==='match'?e:null);
     if (!e) return {missing:['历史台账缺少原题或配对义项标识']};
-    // Intro reviews use the same listening transcript/controls as other mini-lessons.
-    if (Number(e.course) === 1001) {
-      const q=e.question, card=e.item;
+    // For confirmed new formal terms and the intro, use actual original evidence and
+    // the same fixed module IDs/numbering as all other courses. Missing source material is a gap, not a fabricated lesson.
+    const isIntro=Number(e.course)===1001;
+    const formal=window.WMWordBank?.registry.get(Number(e.course));
+    const extra=formal?.extraWords?.find(w=>e.sourceId==='formal:'+e.course+':word:'+w.id||e.item?.en?.toLowerCase()===w.en.toLowerCase());
+    if(isIntro||extra){
+      const q=e.question,card=e.item||matchEvidence?.item;
       const answer=q?.answers?.[0]||card?.zh;
-      if(!answer||(!q?.prompt&&!card?.en))return {missing:['第一课错题缺少原题或词卡释义']};
-      const topic=card?.en||(/^intro-quiz-1$/.test(e.sourceId)&&answer==='Growth'?'Growth':q.prompt.replace(/[?!.]+$/,''));
-      const prompt=q?.prompt||'Which Chinese meaning matches '+card.en+'?';
-      const promptZh=q?.context||'哪一个中文释义与 '+card.en+' 配对？';
-      const answerRow=card?[card.en+' means '+answer+'.',card.en+' 的正确释义是：'+answer+'。']:['The correct answer is '+answer+'.','正确答案是：'+answer+'。'];
+      if(!answer||(!q?.prompt&&!card?.en))return {missing:['错题缺少原题或词卡释义']};
+      const intro=window.WMGettingStarted;
+      const qi=isIntro?Number(/^intro-quiz-(\d+)$/.exec(e.sourceId)?.[1]):NaN;
+      const originalItem=isIntro&&qi>=10?[...intro.practice.word,...intro.practice.phrase,...intro.practice.sentence][qi-10]:null;
+      const item=extra||originalItem||(isIntro&&card?intro.cards.find(x=>x[0]===card.en&&x[1]===card.zh):null);
+      const term=Array.isArray(item)?item[0]:item?.en;
+      const meaning=Array.isArray(item)?item[1]:item?.zh||item?.main||item?.uses?.[0]?.zh;
+      const topic=term||card?.en||(/^intro-quiz-1$/.test(e.sourceId)&&answer==='Growth'?'Growth':q.prompt.replace(/[?!.]+$/,''));
+      const originalPrompt=q?.prompt;
+      const prompt=extra&&originalPrompt&&HAN.test(originalPrompt)?'What does “'+topic+'” mean?':originalPrompt||'Which Chinese meaning matches '+card.en+'?';
+      const promptZh=extra&&originalPrompt&&HAN.test(originalPrompt)?originalPrompt:q?.context&&HAN.test(q.context)?q.context:'请选择正确的中文释义：'+topic;
       const chosen=q?.chosen||e.drawnPair?.find(row=>row.side==='zh'&&row.wordId!==e.sourceId)?.text||'';
       const choices=[...new Set(q?.choices?.length?q.choices:[answer,...(e.drawnPair||[]).filter(row=>row.side==='zh').map(row=>row.text)])].filter(Boolean);
       if(!choices.includes(answer))choices.push(answer);
-      const focus=card?['Card meaning','词卡释义']:['App features and controls','功能与操作'];
-      const title=['Personalized Mistake Mini-Lesson: '+topic,'个性化错题小课堂：'+topic];
-      const items=[['Lesson 1 · Getting Started','第一课 · 开启英语魔法之旅'],focus];
+      const focus=term?['Meaning in context','语境词义']:['App features and controls','功能与操作'];
+      const title=['Error Review: '+topic+' · '+focus[0],'错题小课堂：'+topic+' · '+focus[1]];
+      const missing=[];
+      const core=term&&meaning?[[term,meaning]]:[];
+      const introRows=intro?.sections?.flatMap(section=>section[2])||[];
+      const knowledge=isIntro?introRows.filter(([en])=>term&&en.toLowerCase().includes(term.toLowerCase())).slice(0,3):[];
+      if(isIntro&&!knowledge.length&&Number.isInteger(qi)&&qi<10){const sectionByQuestion=[3,2,4,5,6,8,8,3,4,7];knowledge.push(...(intro?.sections?.[sectionByQuestion[qi]]?.[2]||[]));}
+      const support=extra?[...formal.practice.phrase,...formal.practice.sentence].filter(row=>row.id===extra.id+'-phrase'||row.id===extra.id+'-sentence').map(row=>[row.en,row.zh]):[];
+      if(extra&&!support.length)missing.push('原课堂配套词组短句待补：'+topic);
+      if(term&&!meaning)missing.push('原课堂释义待补：'+topic);
+      if(!core.length&&!knowledge.length)missing.push('原课堂知识定位待补：'+topic);
+      const answerRow=term&&meaning?[term,meaning]:['Correct answer','正确答案：'+answer];
+      const headerItems=[[isIntro?'Lesson 1 · Getting Started':'Lesson '+(Number(e.course)+1),isIntro?'第一课 · 软件介绍与学习指南':'第'+(Number(e.course)+1)+'课'],focus,['Key Classroom Knowledge','原课堂核心知识'],...core,...knowledge.slice(0,1)];
+      const combinedEvidence=[];
+      if(entry.quiz&&entry.match)combinedEvidence.push(['Classroom Practice: '+entry.quiz+' mistakes. Magic Match: '+entry.match+' mistakes. Total: '+entry.count+'.','课堂练习错 '+entry.quiz+' 次，魔法配对错 '+entry.match+' 次，累计 '+entry.count+' 次。']);
+      if(matchEvidence&&e.channel==='quiz'){
+        combinedEvidence.push(['Original matching card: '+matchEvidence.item.en,'原配对卡：'+matchEvidence.item.en+' ↔ '+matchEvidence.item.zh]);
+        if(matchEvidence.drawnPair?.length)combinedEvidence.push(['Cards selected in Magic Match','当时翻出的卡：'+matchEvidence.drawnPair.map(c=>c.text).join(' ↔ ')]);
+      }
       const reviewSections=[
-        {id:'knowledge',title:['01 · Original Knowledge','原课堂知识'],items:[answerRow]},
-        {id:'question',title:['02 · Original Question','原题回顾'],items:[[prompt,promptZh],...(chosen?[['Your selected answer was '+chosen+'.','你当时选择的答案是：'+chosen+'。']]:[]),answerRow]},
-        {id:'practice',title:['03 · Practice Again','重新练习'],items:[[prompt,promptZh]]}
-      ];
+        {id:'meaning',title:['01 · Word Meaning','单词释义'],items:core},
+        {id:'expressions',title:['04 · Common Expressions','常见搭配'],items:support},
+        {id:'knowledge',title:['05 · Original Knowledge','相关原课堂知识'],items:[...knowledge,...(core.length?core:[answerRow])]},
+        {id:'question',title:['06 · Original Question','原题回顾与错误原因分析'],items:[[prompt,promptZh],...(chosen?[['Your selected answer','你当时选择的答案：'+chosen]]:[]),['Correct answer','正确答案：'+answer],...combinedEvidence]},
+        {id:'practice',title:['07 · Practice Again','重新练习与举一反三'],items:[[prompt,promptZh]]}
+      ].filter(x=>x.items.length);
+      const items=headerItems;
       const audioFor=rows=>rows.flatMap(([en,zh])=>en===zh?[{text:en,locale:'en-GB'}]:[{text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'}]);
       const lines=[title,...items,...reviewSections.flatMap(section=>[section.title,...section.items])];
-      const reviewAudioModules={header:audioFor([title,...items]),...Object.fromEntries(reviewSections.map(s=>[s.id,audioFor([s.title,...s.items])]))};
-      return {missing:[],passage:{title:title[0],titleZh:title[1],reviewSchemaVersion:2,lines,reviewSections,
-        reviewWord:card?.en||topic,reviewHeader:{title,items},reviewAudioModules,reviewAudio:audioFor(lines),
+      const reviewAudioModules={header:audioFor([title,...items]),...Object.fromEntries(reviewSections.map(x=>[x.id,audioFor([x.title,...x.items])]))};
+      return {missing,passage:{title:title[0],titleZh:title[1],reviewSchemaVersion:2,lines,reviewSections,
+        reviewWord:topic,reviewHeader:{title,items},reviewAudioModules,reviewAudio:audioFor(lines),
         en:lines.map(x=>x[0]).join('\n'),zh:lines.map(x=>x[1]).join('\n'),
         reading:[{kind:'personal',prompt,options:choices,correct:[choices.indexOf(answer)]}],
         speaking:[{prompt,answer}],writing:[[prompt,answer]],personalReview:true,
-        miniLesson:{course:1001,aspect:e.aspect||'meaning',variant,kps:[entry.key]}}};
+        miniLesson:{course:Number(e.course),aspect:e.aspect||'meaning',variant,kps:[entry.key]}}};
     }
     const original = e.course===201 ? phonicsSource(e) : e.course <= 2 ? basicSource(e) : vocabularySource(e);
     if (!original) return {missing:['原题与原课堂义项无法唯一对应：'+e.sourceId]};

@@ -25,6 +25,11 @@
   for (const item of [...lesson.letters,...lesson.sounds]) words[item.id].pairType = 'classification';
   const categories = Object.values(lesson.labels).flatMap(group=>Object.values(group));
   const firstIds=Object.keys(words);
+  const firstSpellings=new Set(firstIds.filter(id=>words[id]?.kind==='word'&&words[id]?.pairType==='meaning').map(id=>words[id].en.toLowerCase()));
+  for(const item of lesson.extraWords||[]){
+    if(firstSpellings.has(item.en.toLowerCase()))continue;
+    words[item.id]={...item,pairType:'meaning'}; firstIds.push(item.id); firstSpellings.add(item.en.toLowerCase());
+  }
   const lesson2=window.WMA1Lesson2;
   const secondIds=[];
   for(const item of lesson2?.words||[]){
@@ -64,12 +69,12 @@
     const ids=[];
     const add=(item,id)=>{words[id]={...item,id,pairType:'meaning'};ids.push(id);};
     // Keep the original word IDs used by 2230 snapshots; only new phrase IDs are added.
-    window.WMGettingStarted.practice.word.forEach((item,index)=>add(item,'intro-match-'+index));
+    window.WMGettingStarted.practice.word.forEach((item,index)=>add({...item,kind:'word'},'intro-match-'+index));
     window.WMGettingStarted.practice.phrase.forEach((item,index)=>add(item,'intro-phrase-match-'+index));
     vocabularyLevels.push({level:1001,stage:'kindergarten',group:lesson.group,lessons:[],meanings:{},classification:[],sourceWordIds:ids});
   }
   for(const course of Object.values(WMVocabulary4.courses)){
-  const fourthIds=[], meanings={}, wordOverrides=course.number===3?{}:null;
+  const fourthIds=[], meanings={}, wordOverrides={};
   for(const word of course.words){
     for(const [index,use] of word.uses.entries()){
       // Brief exact excerpts from the classroom preserve phone card layout.
@@ -89,12 +94,20 @@
       }
     }
   }
+  if(course.number===4){
+    const known=new Set(fourthIds.filter(id=>words[id]?.pairType==='meaning').map(id=>words[id].en.toLowerCase()));
+    for(const item of course.unitWords||[]){
+      if(known.has(item.en.toLowerCase()))continue;
+      words[item.id]={...item,pairType:'meaning'};fourthIds.push(item.id);known.add(item.en.toLowerCase());
+      const countId=item.id+'-count';words[countId]={id:countId,en:item.en,zh:'可数',kind:'word',pairType:'countability'};fourthIds.push(countId);
+    }
+  }
   if(course.number===6&&window.WMNounSplitVocabulary){
     const known=new Set(fourthIds.map(id=>String(words[id]?.en||'').toLowerCase()));
-    window.WMNounSplitVocabulary['6'].forEach(([en,zh],index)=>{if(known.has(en.toLowerCase()))return;const id='noun-formal-match-'+index;words[id]={id,en,zh,pairType:'meaning'};fourthIds.push(id);known.add(en.toLowerCase());});
+    window.WMNounSplitVocabulary['6'].forEach(([en,zh],index)=>{if(known.has(en.toLowerCase()))return;const id='noun-formal-match-'+index;words[id]={id,en,zh,kind:'word',pairType:'meaning'};fourthIds.push(id);known.add(en.toLowerCase());});
   }
   if(course.number===6&&window.WMNounOverviewData){
-    window.WMNounOverviewData.words.forEach(([en,zh],index)=>{const id='noun-overview-match-'+index;words[id]={id,en,zh,pairType:'meaning'};fourthIds.push(id);});
+    window.WMNounOverviewData.words.forEach(([en,zh],index)=>{const id='noun-overview-match-'+index;words[id]={id,en,zh,kind:'word',pairType:'meaning'};fourthIds.push(id);});
   }
   // V64.120 第四课：冠词 a / an 识别配对（左「___ 词」对应右「a/an」）
   if(course.number===4){
@@ -141,4 +154,17 @@
       classification:categories.map(classificationLabel),sourceWordIds:firstIds
     },...secondLevel,...vocabularyLevels,...thirdLevel]
   };
+  const data=window.WMMatchData;
+  const norm=x=>String(x||'').trim().toLowerCase();
+  for(const [number,entry] of window.WMWordBank?.registry||[]){
+    const plan=data.levels.find(x=>x.level===number);if(!plan)throw Error('Missing match plan '+number);
+    const known=new Set(plan.sourceWordIds.map(id=>plan.wordOverrides?.[id]||data.words[id]).filter(x=>x?.pairType==='meaning').map(x=>norm(x.en)));
+    for(const w of entry.words){if(known.has(norm(w.en)))continue;
+      const zh=w.zh||w.main||w.uses?.[0]?.zh;if(!zh)throw Error('Missing formal match translation '+w.en);
+      const id='formal-match-'+number+'-'+w.id;
+      const item={...w,id,kind:'word',zh,pairType:'meaning'};data.words[id]=item;
+      if(plan.wordOverrides)plan.wordOverrides[id]=item;
+      plan.sourceWordIds.push(id);known.add(norm(w.en));
+    }
+  }
 })();

@@ -340,7 +340,7 @@
     const intro=node('section','','a1-block');
     const introTitle=number===3?'九大词类':number===4?'这一课讲什么：可数名词与不可数名词':number===5?'这一课讲什么：冠词与名词':number===6?'名词在句子里起什么作用？':number===7?'动词的四种用法':number===8?'形容词在句子里起什么作用？':number===9?'副词在句子里起什么作用？':'同一拼写，不同词类';
     if(number===6&&window.WMLesson6Nouns){
-      root.append(node('p','待分级 · '+(splitPage?'第'+splitPage+'课':course.code),'a1-kicker'),audioStatus);
+      root.append(node('p',(splitPage>6?'待分级':WMCEFR.label(number))+' · 第'+(splitPage?splitPage+1:7)+'课','a1-kicker'),audioStatus);
       function wordCard(word,meaning,id){
         const control=button('',async()=>{
           stop();const current=token;
@@ -359,13 +359,18 @@
       }
       window.WMLesson6Nouns.render(root,{node,speaker,en,zh,wordCard,words,page:splitPage,vocabulary:window.WMNounSplitVocabulary});
       if(splitPage){
+        if(splitPage===6){
+          const actions=node('div','','a1-assessment-actions');
+          const start=node('a','课堂练习','a1-button');start.dataset.classroomPractice='6';start.href='sentence-game.html?level=6&legacyNouns=1#a1-assessment';
+          actions.append(start);root.append(actions);
+        }
         audio.prewarmPage?.();
         window.addEventListener('pagehide',stop);
         return; // New classroom subdivisions only; old practice IDs and data remain available via legacyNouns=1.
       }
     }else{
       intro.append(heading(introTitle,'4ch1-intro',[tip]),node('p',tip));
-      root.append(node('p',WMCEFR.label(number)+' · '+(window.WMNounCourseNav&&number>=7&&number<=10?'第'+window.WMNounCourseNav.displayed(number)+'课':course.code),'a1-kicker'),node('h1',window.WMNounCourseNav?.title(course)||course.titleZh),audioStatus,intro);
+      root.append(node('p',WMCEFR.label(number)+' · '+('第'+(window.WMNounCourseNav?.displayed(number)||course.displayNumber||number)+'课'),'a1-kicker'),node('h1',window.WMNounCourseNav?.title(course)||course.titleZh),audioStatus,intro);
     }
 
     const bySpelling=(a,b)=>a.en.localeCompare(b.en,'en');

@@ -39,11 +39,15 @@ function mergeDate(map,word,date){
 }
 function skillEntries(skill,suffixes){
  const result=new Map();
+ const imported=read('wm-study-order-v6460-'+skill+'::'+course).legacyIntroImportedV1?.learned||{};
  for(const suffix of suffixes){
   const order=read('wm-study-order-v6460-'+skill+suffix);
   const stamps=order.learned||{};
   for(const [key,checked] of Object.entries(read(learnedKey(skill)+suffix))){
    if(checked!==true||!key.startsWith('word|'))continue;
+   // Imported intro-alias records remain as a non-destructive archive. Once
+   // consumed, their active status comes only from the canonical study store.
+   if(suffix==='::goldy-getting-started-1'&&imported[key]===true)continue;
    const word=normalize(key.slice(5));
    if(!word)continue;
    const stamp=stamps[key];

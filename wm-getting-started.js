@@ -78,6 +78,10 @@ function mount(root){
  });
  audio.registerNarration('getting-started-all',[...courseOpening,...all]);
  const done=mk('p','l6-zh','本课为基础框架，后续会随软件功能更新继续补充。');shell.append(done);
+ const actions=mk('div','a1-assessment-actions');
+ const start=mk('button','a1-button','课堂练习');start.type='button';start.dataset.classroomPractice='1001';
+ start.addEventListener('click',()=>{stopActive();history.replaceState(null,'','sentence-game.html?level=1001#a1-assessment');renderPractice(root,mk);root.scrollIntoView({block:'start'});});
+ actions.append(start);shell.append(actions);
 }
 const practice={word:words.map(([en,zh],i)=>({id:'intro-word-'+i,en,zh,partOfSpeech:'vocabulary'})),phrase:phrases.map((en,i)=>({id:'intro-phrase-'+i,en,zh:cards.find(x=>x[0]===en)?.[1]||''})),sentence:sections.flatMap(([, ,rows],si)=>rows.map(([en,zh],ri)=>({id:'intro-sentence-'+si+'-'+ri,en,zh}))),passage:[{id:'intro-passage-1',title:'Welcome to Goldy Magic English',titleZh:'欢迎来到金耀魔法英语',lines:[['Welcome to Goldy Magic English.','欢迎来到金耀魔法英语。'],['This app helps you learn English step by step.','这款软件帮助你循序渐进地学习英语。'],['You can listen, speak, read and write as you learn.','你可以在学习过程中练习听、说、读、写。']],speaking:[0,2],reading:[{kind:'meaning',prompt:'What can you practise in this app? · 你可以在这款软件中练习什么？',options:['Listening, speaking, reading and writing · 听、说、读、写','Only writing · 只有写作','Only pronunciation · 只有发音'],correct:[0]}]}]};
 
@@ -114,21 +118,28 @@ function renderPractice(root,mk){
  const key=id+':assessment';let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{};
  let order=Array.isArray(saved.order)&&saved.order.length?saved.order.filter(i=>Number.isInteger(i)&&i>=0&&i<questions.length):questions.map((_,i)=>i);
  for(let i=0;i<questions.length;i++)if(!order.includes(i))order.push(i);
+ const reviews=new Map((window.WMQuizReview?.take(1001)||[]).map(q=>[q.id,q]));
+ for(const qid of reviews.keys())order.push(qid);
  let pos=Math.max(0,Math.min(order.length-1,Number(saved.pos)||0)),answered=false;const correct=saved.correct&&typeof saved.correct==='object'?saved.correct:{};
  const save=()=>{try{localStorage.setItem(key,JSON.stringify({order,pos,correct}))}catch{}};
  const shell=mk('div','l6-shell l6-overview wm-intro wm-intro-practice');root.replaceChildren(shell);
  const head=mk('header','l6-overview-head'),titles=mk('div','l6-headtext');titles.append(mk('h1','l6-heading','Classroom Practice'),mk('p','l6-zh','第一课 · 软件介绍与学习指南'));head.append(titles);shell.append(head);
  const panel=mk('section','l6-unit');const progress=mk('p','l6-zh'),prompt=mk('p','l6-en'),choices=mk('div','wm-intro-choices'),status=mk('p','l6-annotation');panel.append(progress,prompt,choices,status);shell.append(panel);
  const nav=mk('div','wm-intro-practice-nav'),prev=mk('button','a1-button','‹ Previous'),next=mk('button','a1-button','Next ›');prev.type=next.type='button';nav.append(prev,next);shell.append(nav);
- function draw(){const qi=order[pos];const q=questions[qi];answered=correct[qi]===true;progress.textContent='Question '+(pos+1)+' of '+order.length+' · 第'+(pos+1)+'题，共'+order.length+'题';prompt.textContent=q[0]+'\n'+q[1];choices.replaceChildren();status.textContent=answered?'✅ Correct · 已答对':'';q[2].forEach((text,i)=>{const b=mk('button','l6-word',text);b.type='button';b.addEventListener('click',()=>{if(answered)return;const evidence={id:'intro-quiz-'+qi,baseId:'intro-quiz-'+qi,prompt:q[0],choices:q[2],answers:[q[2][q[3]]],extra:q[1],kind:'meaning'};if(i===q[3]){window.WMErrorLedger?.recordQuizCorrect(1001,evidence);answered=true;correct[qi]=true;b.setAttribute('aria-pressed','true');status.textContent='✅ Correct · 答对了';save();}else{window.WMErrorLedger?.recordQuiz(1001,evidence,q[2][i]);status.textContent='Try again · 再试一次';if(!order.slice(pos+1).includes(qi))order.push(qi);save();}});choices.append(b);});prev.disabled=pos===0;next.textContent=pos===order.length-1?'Finish · 完成':'Next ›';}
- prev.onclick=()=>{if(pos>0){pos--;answered=false;save();draw();}};next.onclick=()=>{if(pos<order.length-1){pos++;answered=false;save();draw();}else if(questions.every((_,i)=>correct[i]===true)){status.textContent='Practice complete · 练习完成';try{localStorage.setItem(id+':complete','1')}catch{};}else{pos=order.findIndex(i=>correct[i]!==true);answered=false;save();draw();status.textContent='请完成所有题目后再结束练习。';}};draw();
+ function draw(){const qi=order[pos];const q=questions[qi];
+ if(typeof qi==='string'){
+  const item=reviews.get(qi);progress.textContent='Question '+(pos+1)+' of '+order.length+' · 第'+(pos+1)+'题，共'+order.length+'题';prompt.textContent='';status.textContent=item.__done?'✅ Correct · 已答对':'';choices.replaceChildren(...window.WMQuizReview.question(item,{index:pos,total:order.length,onRight:r=>{window.WMQuizReview.resolve(1001,r);save();},onWrong:(r,chosen)=>{const pending=window.WMQuizReview.append(1001,r,null,r,chosen);reviews.set(pending.id,pending);if(!order.includes(pending.id))order.push(pending.id);save();}}).children);prev.disabled=pos===0;next.textContent=pos===order.length-1?'Finish · 完成':'Next ›';return;
+ }
+ answered=correct[qi]===true;progress.textContent='Question '+(pos+1)+' of '+order.length+' · 第'+(pos+1)+'题，共'+order.length+'题';prompt.textContent=q[0]+'\n'+q[1];choices.replaceChildren();status.textContent=answered?'✅ Correct · 已答对':'';q[2].forEach((text,i)=>{const b=mk('button','l6-word',text);b.type='button';b.addEventListener('click',()=>{if(answered)return;const evidence={id:'intro-quiz-'+qi,baseId:'intro-quiz-'+qi,prompt:q[0],choices:q[2],answers:[q[2][q[3]]],extra:q[1],kind:'meaning'};if(i===q[3]){window.WMErrorLedger?.recordQuizCorrect(1001,evidence);answered=true;correct[qi]=true;b.setAttribute('aria-pressed','true');status.textContent='✅ Correct · 答对了';save();}else{const pending=window.WMQuizReview?.append(1001,evidence,null,null,[q[2][i]]);if(pending){reviews.set(pending.id,pending);if(!order.includes(pending.id))order.push(pending.id);}status.textContent='Try again · 再试一次';save();}});choices.append(b);});prev.disabled=pos===0;next.textContent=pos===order.length-1?'Finish · 完成':'Next ›';}
+ prev.onclick=()=>{if(pos>0){pos--;answered=false;save();draw();}};next.onclick=()=>{if(pos<order.length-1){pos++;answered=false;save();draw();}else if(questions.every((_,i)=>correct[i]===true)&&!(window.WMQuizReview?.outstanding(1001)||0)){status.textContent='Practice complete · 练习完成';try{localStorage.setItem(id+':complete','1')}catch{};}else{pos=Math.max(0,order.findIndex(i=>typeof i==='string'?!reviews.get(i)?.__done:correct[i]!==true));answered=false;save();draw();status.textContent='请完成所有题目后再结束练习。';}};draw();
 }
 
 function completion(){
  try{
   const correct=JSON.parse(localStorage.getItem(id+':assessment')||'{}')?.correct||{};
   const recorded=localStorage.getItem(id+':complete')==='1';
-  const all=practiceQuestions.every((_,i)=>correct[i]===true);
+  const pending=window.WMQuizReview?.outstanding(1001)??['goldy-quiz-review','goldy-quiz-review-local-v1'].reduce((n,k)=>n+(JSON.parse(localStorage.getItem(k)||'{}')['1001']||[]).length,0);
+  const all=practiceQuestions.every((_,i)=>correct[i]===true)&&!pending;
   return {current:recorded&&all,legacy:recorded&&!all&&knowledgeQuestions.every((_,i)=>correct[i]===true)};
  }catch{return {current:false,legacy:false};}
 }

@@ -2,11 +2,11 @@
 window.WMQuizReview=(function(){
   'use strict';
   const KEY='goldy-quiz-review';
-  const NEXT={'1':'2','2':'201','201':'3','3':'4','4':'5','5':'6','6':'7','7':'8','8':'9','9':'10'};
+  const FLOW=window.WMFormalCourseFlow;
   const LOCAL='goldy-quiz-review-local-v1',HISTORY='goldy-quiz-review-history-v1';let serial=0;
-  function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');return v&&typeof v==='object'?v:{}}catch{return {}}}
+  function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(!v||typeof v!=='object')return {};if(FLOW.migrateQuiz(v))write(v);return v}catch{return {}}}
   function write(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}
-  function nextKey(lesson){return NEXT[String(lesson)]||null}
+  function nextKey(lesson){const n=FLOW.next(lesson);return n===null?null:String(n)}
   function record(lesson,item){
     if(!item||!item.id||!item.answers||!item.answers.length)return;
     const target=nextKey(lesson);
@@ -20,7 +20,7 @@ window.WMQuizReview=(function(){
   function localWrite(v){try{localStorage.setItem(LOCAL,JSON.stringify(v))}catch{}}
   function base(item){return item.baseId||item.id}
   function append(lesson,item,order,current=null,chosen){
-    const clean={...item,id:base(item),baseId:base(item)};delete clean.__review;delete clean.__local;delete clean.__done;
+    const clean={...item,id:base(item),baseId:base(item)};delete clean.__review;delete clean.__local;delete clean.__done;delete clean.__formal;
     record(lesson,clean);
     try{window.WMErrorLedger?.recordQuiz(lesson,item,chosen);}catch{}
     try{const history=JSON.parse(localStorage.getItem(HISTORY)||'{}');const h=history[String(lesson)]??={};const previous=h[clean.baseId];h[clean.baseId]={id:clean.baseId,attempts:(previous?.attempts||0)+1,lastWrongAt:new Date().toISOString(),firstWrongAt:previous?.firstWrongAt||new Date().toISOString()};localStorage.setItem(HISTORY,JSON.stringify(history));}catch{}
@@ -30,9 +30,26 @@ window.WMQuizReview=(function(){
     if(order&&!order.some(q=>q.id===pending.id))order.push({...pending});
     return pending;
   }
-  function take(lesson){return [...(read()[String(lesson)]||[]).map(x=>({...x,__review:true})),...(localRead()[String(lesson)]||[]).map(x=>({...x,__review:true,__local:true}))]}
+  // Extra taught terms have their own stable IDs/signatures in the existing synced practice record.
+  // Keep all prior core question types and signatures (including the 133 article questions).
+  const FORMAL='goldy-vocabulary-4:practice';
+  function formalQuestions(lesson){
+    const n=Number(lesson),entry=window.WMWordBank?.registry.get(n);if(!entry||n===1001)return [];
+    const extras=n===1||n===4||n===6?entry.extraWords:[];
+    const pool=[...new Set(entry.words.map(w=>w.zh||w.main||w.uses?.[0]?.zh).filter(Boolean))];
+    return extras.map(w=>{
+      const answer=w.zh||w.main||w.uses?.[0]?.zh;
+      const alternatives=pool.filter(x=>x!==answer).slice(0,3);
+      const id='formal:'+n+':word:'+w.id;
+      const choices=[answer,...alternatives];const shift=id.length%choices.length;choices.push(...choices.splice(0,shift));
+      return {id,baseId:id,prompt:'“'+w.en+'” 的中文意思是什么？',extra:w.en,audioText:w.en,choices,answers:[answer],multi:false,__formal:true,__review:true,signature:JSON.stringify([w.en,answer])};
+    });
+  }
+  function formalRecord(){try{return JSON.parse(localStorage.getItem(FORMAL)||'{}')||{}}catch{return {}}}
+  function take(lesson){return [...formalQuestions(lesson).filter(q=>formalRecord()[q.id]!==q.signature),...(read()[String(lesson)]||[]).map(x=>({...x,__review:true})),...(localRead()[String(lesson)]||[]).map(x=>({...x,__review:true,__local:true}))]}
   function resolve(lesson,item){
-    if(item.__local){const v=localRead(),key=String(lesson);v[key]=(v[key]||[]).filter(q=>q.id!==item.id);localWrite(v);}
+    if(item.__formal){try{localStorage.setItem(FORMAL,JSON.stringify({...formalRecord(),[item.id]:item.signature}));}catch{}}
+    else if(item.__local){const v=localRead(),key=String(lesson);v[key]=(v[key]||[]).filter(q=>q.id!==item.id);localWrite(v);}
     else clear(lesson,item.id);
     try{window.WMErrorLedger?.recordQuizCorrect(lesson,item);}catch{}
     item.__done=true;
@@ -117,5 +134,5 @@ window.WMQuizReview=(function(){
     parts.push(box,...(submit?[submit]:[]),feedback);
     return {children:parts,item:q};
   }
-  return {record,take,clear,count,nextKey,question,append,resolve,attach,outstanding};
+  return {formalQuestions,record,take,clear,count,nextKey,question,append,resolve,attach,outstanding};
 })();

@@ -34,6 +34,13 @@
   window.WMClassroomCatalog = {lessons:catalog, numberLessons};
   // Stable legacy IDs stay untouched; presentation numbering is handled by the nav adapter.
   if (window.WMGettingStarted) catalog.unshift({id:window.WMGettingStarted.id,number:1001,displayNumber:1,type:'pronunciation',code:'1YY1',titleZh:window.WMGettingStarted.titleZh});
+  // Presentation order is independent of the original stable course identifiers.
+  if (window.WMGettingStarted) for (const entry of catalog) {
+    if (entry.number === 1001) { entry.titleZh = '第1课：软件介绍与学习指南'; continue; }
+    if (entry.number === 201) continue;
+    entry.displayNumber = entry.number <= 6 ? entry.number + 1 : entry.number + 10;
+    entry.titleZh = entry.titleZh.replace(/^第[一二三四五六七八九十百零\d]+课/, '第' + entry.displayNumber + '课');
+  }
   const letterNames = ('eɪ biː siː diː iː ef dʒiː eɪtʃ aɪ dʒeɪ keɪ el em en əʊ piː kjuː ɑː es tiː juː viː ˈdʌbəl.juː eks waɪ zed').split(' ');
   const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((en, i) => ({
     id: 'letter-' + en.toLowerCase(), en, lower: en.toLowerCase(), ipa: letterNames[i],
@@ -332,7 +339,7 @@ It is the first sound in “ox”.|它是 ox 的首音。`;
   const vocabulary = [...letters,...sounds,...words];
   const all = [...vocabulary,...phrases,...sentences];
   const match = Object.fromEntries(vocabulary.map(item=>[item.id,{...item,zh:item.match||category(item)}]));
-  window.WMA1Lesson = {...catalog[0], group:'kindergarten-1', letters,sounds,words,themeWords,phrases,sentences,sections,all,match,category,labels};
+  window.WMA1Lesson = {...catalog.find(entry => entry.id === lessonId), group:'kindergarten-1', letters,sounds,words,themeWords,phrases,sentences,sections,all,match,category,labels};
 })();
 
 /* 20261202 第一课正式词表补充（音素例词）

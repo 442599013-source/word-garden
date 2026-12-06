@@ -10,7 +10,7 @@
  */
 (() => {
   'use strict';
-  const STAMP = '20261202-1025';
+  const STAMP = '20261206-course-sync';
   const normalize = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
   // 一个词条可能有多条用法（uses），也可能只有自带的词组/短句（第一、二课的平铺词条）。
@@ -32,6 +32,10 @@
   }
 
   const registry = new Map();
+  const addRows=(base,extra)=>{
+    const seen=new Set(base.map(x=>normalize(x.en)+'\0'+normalize(x.zh)));
+    return [...base,...extra.filter(x=>{const k=normalize(x.en)+'\0'+normalize(x.zh);if(!x.en||!x.zh||seen.has(k))return false;seen.add(k);return true;})];
+  };
 
   function register(number, {words, extraWords = [], base = {}, target} = {}) {
     const formal = [...words, ...extraWords].filter(word => word && word.en);
@@ -79,14 +83,46 @@
     target: L2
   });
 
-  // ---- 第三、四、五课：词类课；第四课另含 9 个单位词（glass / bowl / piece …）----
-  const V = window.WMVocabulary4;
-  if (V && V.courses) {
-    for (const number of [3, 4, 5]) {
-      const course = V.courses[number];
-      if (!course) continue;
-      const extraWords = number === 4 ? (course.unitWords || V.unitWords || []) : [];
-      register(number, {words: course.words || [], extraWords, target: course});
+  const intro=window.WMGettingStarted;
+  if(intro){const practice=intro.practice;registry.set(1001,{number:1001,words:practice.word,extraWords:[],practice,target:intro});}
+  // Stable 3–5: keep former generated rows and restore any original teaching examples not present.
+  const V=window.WMVocabulary4;
+  if(V?.courses){
+    for(const number of [3,4,5]){
+      const course=V.courses[number];if(!course)continue;
+      const previous=course.practice||{};
+      const extraWords=number===4?(course.unitWords||V.unitWords||[]):[];
+      const entry=register(number,{words:course.words||[],extraWords,target:course,base:{passage:previous.passage||[]}});
+      for(const type of ['phrase','sentence'])entry.practice[type]=addRows(entry.practice[type],previous[type]||[]);
+      if(number===5&&window.WMLesson5Articles){
+        // Use the actual approved article cards; never invent example sentences.
+        const cards=window.WMLesson5Articles.cards;
+        const examples=course.words.flatMap(w=>{const c=cards[w.en];return c?[{id:'article-formal-'+w.id,en:c.sentence,zh:c.translation}]:[];});
+        entry.practice.sentence=addRows(entry.practice.sentence,examples);
+      }
+    }
+    const course=V.courses[6];
+    if(course){
+      const original=course.practice;
+      const words=[...original.word],phrase=[...original.phrase],sentence=[...original.sentence];
+      const known=new Set(words.map(x=>normalize(x.en)));
+      const extraWords=[];
+      const addWord=(en,zh,partOfSpeech,id)=>{if(known.has(normalize(en)))return;const item={id,en,zh,partOfSpeech,kind:'word'};words.push(item);extraWords.push(item);known.add(normalize(en));};
+      (window.WMNounSplitVocabulary?.['6']||[]).forEach(([en,zh,pos],i)=>addWord(en,zh,pos,'noun-formal-new-'+i));
+      const overview=window.WMNounOverviewData;
+      (overview?.words||[]).forEach(([en,zh,pos],i)=>addWord(en,zh,pos,'noun-overview-word-'+i));
+      const append=(target,items)=>{const seen=new Set(target.map(x=>normalize(x.en)));for(const item of items)if(!seen.has(normalize(item.en))){target.push(item);seen.add(normalize(item.en));}};
+      append(phrase,(overview?.phrases||[]).map(([en,zh],i)=>({id:'noun-overview-phrase-'+i,en,zh,kind:'phrase'})));
+      append(sentence,overview?.sentences||[]);
+      append(phrase,overview?.extraPhrases||[]);append(sentence,overview?.extraSentences||[]);
+      for(const w of extraWords){
+        const pair=overview?.wordExamples?.[w.en];if(!pair)continue;
+        // Each new term retains its own linked pair of verified examples, even if another word uses the same phrase.
+        phrase.push({id:w.id+'-phrase',en:pair[0],zh:pair[1],kind:'phrase'});
+        sentence.push({id:w.id+'-sentence',en:pair[2],zh:pair[3],kind:'sentence'});
+      }
+      const practice={word:words,phrase,sentence,passage:[...original.passage]};
+      registry.set(6,{number:6,words,extraWords,practice,target:null});
     }
   }
 
@@ -121,7 +157,7 @@
         console.warn('[WMWordBank] 第' + row.lesson + '课词库不同步', row);
       }
     }
-    if (pass) console.info('[WMWordBank] 第1–5课正式词表与听说读写词库一致（' + STAMP + '）');
+    if (pass) console.info('[WMWordBank] 正式词表与训练词库单词集合一致（' + STAMP + '）；独立覆盖审查仍须运行');
     return pass;
   }
 

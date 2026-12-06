@@ -25,7 +25,8 @@ window.WMErrorLedger = (() => {
 
   function resolveItem(lesson, item) {
     const id = String(item.baseId || item.id || '');
-    if(Number(lesson)===1001&&id.startsWith('intro-'))return {course:1001,aspect:'meaning',sourceId:id};
+    if(id.startsWith('intro-'))return {course:1001,aspect:'meaning',sourceId:id};
+    const formal=/^formal:(\d+):word:(.+)$/.exec(id);if(formal)return {course:Number(formal[1]),aspect:'meaning',sourceId:id};
     const basic = /^l([12]):(.+)$/.exec(id);
     if (basic) {
       const course = Number(basic[1]);
@@ -69,12 +70,18 @@ window.WMErrorLedger = (() => {
   function matchEvidence(course, item, details) {
     if (!Number.isInteger(course) || course < 1 || !item || !details?.wordId) return null;
     const aspect = matchAspects[item.pairType];
-    const sourceId = String(details.wordId);
+    // Cross-course repeats retain the source course and original card ID. Do not
+    // guess these for historical cards that never recorded provenance.
+    const originalCourse=Number(item.reviewSourceCourse);
+    const provenOrigin=Number.isInteger(originalCourse)&&originalCourse>0&&!!item.reviewSourceId;
+    if(provenOrigin)course=originalCourse;
+    const sourceId = String(provenOrigin?item.reviewSourceId:details.wordId);
     if (!aspect) return null;
     const source={course,aspect:course===2&&aspect==='letters'?'spelling':aspect,sourceId};
     return {...source,key:keyFor(source,'match',item.context),
       channel: 'match', drawnPair: details.cards, item: {id: item.id, en: item.en, zh: item.zh,
-        context: item.context, pairType: item.pairType, reviewOrigin: item.reviewOrigin}};
+        context: item.context, pairType: item.pairType, reviewOrigin: provenOrigin?undefined:item.reviewOrigin,
+        reviewSourceCourse:provenOrigin?course:undefined,reviewSourceId:provenOrigin?sourceId:undefined}};
   }
 
   function record(evidence, correct = false) {
@@ -102,6 +109,64 @@ window.WMErrorLedger = (() => {
     return next;
   }
 
+  // Never change the raw ledger keys: older devices still sync them. Merge views only
+  // when stable classroom evidence proves the same course, item, and knowledge point.
+  function learningPoint(e) {
+    if(!e)return null;
+    const course=Number(e.course),source=String(e.sourceId||''),q=e.question,card=e.item;
+    const norm=s=>String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+    const bank=window.WMWordBank?.registry.get(course);
+    const point=(aspect,id)=>JSON.stringify(['learning-point-v1',course,aspect,id]);
+    if(e.aspect==='meaning'){
+      if(course===1001){
+        const data=window.WMGettingStarted?.practice;
+        if(!data)return null;
+        const all=[...data.word,...data.phrase,...data.sentence];
+        const qi=/^intro-quiz-(\d+)$/.exec(source);
+        const mi=/^intro-match-(\d+)$/.exec(source),pi=/^intro-phrase-match-(\d+)$/.exec(source);
+        const item=qi&&Number(qi[1])>=10?all[Number(qi[1])-10]:mi?data.word[Number(mi[1])]:pi?data.phrase[Number(pi[1])]:null;
+        if(item&&norm(q?.answers?.[0]||card?.zh)===norm(item.zh)&&(!card||norm(card.en)===norm(item.en)))return point('meaning',item.id);
+      }
+      const formal=/^formal:(\d+):word:(.+)$/.exec(source);
+      if(formal&&Number(formal[1])===course){
+        const item=bank?.words.find(w=>w.id===formal[2]);
+        if(item&&norm(q?.answers?.[0])===norm(item.zh||item.main||item.uses?.[0]?.zh))return point('meaning',item.id);
+      }
+      if(card&&bank){
+        // A matching card may use a legacy or supplemental card ID. Verify the exact
+        // displayed English + Chinese against one unambiguous formal extra word.
+        const hits=bank.extraWords.filter(w=>norm(w.en)===norm(card.en)&&norm(w.zh||w.main||w.uses?.[0]?.zh)===norm(card.zh));
+        if(hits.length===1)return point('meaning',hits[0].id);
+      }
+    }
+    // Existing vocabulary questions and pair cards share a verified use ID, not
+    // just a spelling. Different meanings, word classes and grammar stay distinct.
+    if(course>=3&&course<=10&&['meaning','class'].includes(e.aspect)){
+      const id=source.replace(/-(?:meaning|class|type)$/,'');
+      const hits=(window.WMVocabulary4?.courses?.[course]?.words||[]).flatMap(w=>(w.uses||[]).filter(u=>q?u.id===id&&u.sentence===q.context:u.id.replace('-use-','-')===id&&(!card||norm(w.en)===norm(card.en))).map(u=>({w,u})));
+      if(hits.length===1)return point(e.aspect,hits[0].u.id);
+    }
+    return null;
+  }
+  function aggregate(raw){
+    const groups=new Map();
+    for(const row of raw){
+      const key=learningPoint(row.evidence)||learningPoint(row.matchEvidence)||row.key;
+      const previous=groups.get(key);
+      if(!previous){groups.set(key,{...row,key,aliases:[row.key],wrongs:[...(row.wrongs||[])]});continue;}
+      const later=String(row.lastAt||'')>=String(previous.lastAt||'');
+      const oldest=[previous.firstAt,row.firstAt].filter(Boolean).sort()[0];
+      const quizEvidence=[previous.evidence,row.evidence].filter(e=>e?.question).sort((a,b)=>String(a===row.evidence?row.lastAt:previous.lastAt).localeCompare(String(b===row.evidence?row.lastAt:previous.lastAt))).at(-1);
+      groups.set(key,{...previous,key,aliases:[...previous.aliases,row.key],
+        count:(previous.count||0)+(row.count||0),quiz:(previous.quiz||0)+(row.quiz||0),match:(previous.match||0)+(row.match||0),correct:(previous.correct||0)+(row.correct||0),
+        // A per-channel correct streak cannot establish a combined chronological streak.
+        streak:0,firstAt:oldest,lastAt:later?row.lastAt:previous.lastAt,
+        evidence:quizEvidence||(later?row.evidence:previous.evidence)||previous.evidence||row.evidence,
+        matchEvidence:(later?row.matchEvidence:previous.matchEvidence)||previous.matchEvidence||row.matchEvidence,
+        wrongs:[...previous.wrongs,...(row.wrongs||[])].sort((a,b)=>String(a.at).localeCompare(String(b.at))).slice(-5)});
+    }
+    return [...groups.values()];
+  }
   function entries() {
     // Reuse historical quiz counts only where the exact question still survives
     // in a review queue. Keep all unattributable legacy entries in their own keys.
@@ -128,7 +193,7 @@ window.WMErrorLedger = (() => {
         quiz:count, match:0, correct:0, streak:0, recovered:true, evidence,
         lastAt:rows.map(row=>row.lastWrongAt).sort().at(-1)};
     }
-    return Object.values(db).filter(entry => Number.isInteger(entry?.course) && entry.course >= 1);
+    return aggregate(Object.values(db).filter(entry => Number.isInteger(entry?.course) && entry.course >= 1));
   }
 
   return {config, setThreshold, resolveItem, entries,

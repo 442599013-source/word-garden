@@ -10,7 +10,7 @@
   const nounPage=splitNav?.page(requested)||0;
   const practicePages={listening:'walkman',reading:'reading-study',speaking:'speaking-study',writing:'writing-study'};
   const practice=practicePages[parameters.get('practice')];
-  if(([3,4,5,201].includes(requested))&&practice){
+  if(([1001,1,2,3,4,5,201].includes(requested)||(requested===6&&(!nounPage||nounPage===6)))&&practice){
     location.replace(practice+'.html?level='+requested+'&type=word');
     return;
   }
@@ -645,7 +645,7 @@
   const quizActions = element('div','','a1-assessment-actions');
   quizActions.append(quizButton,quizStatus);
   updateQuizStatus();
-  root.append(element('p','A1 · ' + lesson.code,'a1-kicker'),
+  root.append(element('p','A1 · 第' + (lesson.displayNumber||lesson.number) + '课','a1-kicker'),
     element('h1',lesson.titleZh),element('p','认识 44 个英语音素'),status,sections,quizActions,quiz);
   if (location.hash === '#a1-assessment') startQuiz();
 })();
