@@ -21,7 +21,12 @@ const params=new URLSearchParams(location.search),requested=Number(params.get('l
  store.v6493=true;
 }
 store=window.WMMatchSaveRecovery?.recover(KEY,store,localStorage,window.GoldyLearningMerge)||store;
-const displayOrder=n=>window.WMNounCourseNav?.displayed(n)|| (n===1001?1:n>=1&&n<=5?n+1:n===201?3.5:n===6?7:n>=7&&n<=10?n+10:n+20);const displayLabel=n=>n===201?'拼读':'第'+displayOrder(n)+'课';const choiceLabel=n=>n===1001?'第1课：入门指南':displayLabel(n);const matchCefr=n=>window.WMCEFR?.label(n)||'待分级';const FLOW=window.WMFormalCourseFlow,lessonOrder=FLOW.formal.filter(n=>DATA.levels.some(p=>p.level===n));
+const displayOrder=n=>window.WMNounCourseNav?.displayed(n)|| (n===1001?1:n>=1&&n<=5?n+1:n===201?3.5:n===6?7:n>=7&&n<=10?n+10:n+20);const displayLabel=n=>n===201?'拼读':'第'+displayOrder(n)+'课';const choiceLabel=n=>n===1001?'第1课：入门指南':displayLabel(n);// Compact topics keyed by the existing match IDs, not the on-screen lesson numbers.
+const levelTopics={1001:'入门指南',1:'字母与音素',2:'单词首音',3:'词类入门',4:'可数与不可数名词',5:'冠词与名词',6:'名词分类',7:'动词四种用法',8:'形容词用法',9:'副词用法',10:'一词多词类'};
+function levelTopic(n){
+ const full=window.WMClassroomCatalog?.lessons.find(lesson=>lesson.number===n)?.titleZh||'';
+ return levelTopics[n]||full.split(' · ').at(-1).replace(/^第[一二三四五六七八九十百零\d]+课[：:]?\s*/, '')||'课堂词汇';
+}const FLOW=window.WMFormalCourseFlow,lessonOrder=FLOW.formal.filter(n=>DATA.levels.some(p=>p.level===n));
 const nextLevel=n=>{const next=FLOW.next(n);return lessonOrder.includes(next)?next:undefined};
 const previousLevel=n=>FLOW.previous(n);
 const validLevel=n=>DATA.levels.some(p=>p.level===n),explicitLevel=params.has('level')||params.get('from')==='journey'||params.get('choose')==='1';function levelCompleted(n){const snap=store.completedRounds?.[n]||(store.rounds[n]?.finished?store.rounds[n]:null);if(n===1001){const official=DATA.levels.find(p=>p.level===n)?.sourceWordIds||[];return !!snap?.finished&&Array.isArray(snap.levelWords)&&official.every(id=>snap.levelWords.includes(id));}return store.completed[n]===true||store.rounds[n]?.finished===true;}
@@ -89,7 +94,24 @@ function tileCaption(t){
  if(item.kind==='word'&&item.pairType)return item.pairType==='word-class'?'词类':'First sound';
  return '';
 }
-function tileDisplay(t){const item=entry(t.word),value=tileText(t);return t.lang==='zh'&&item.kind==='word'&&item.pairType==='meaning'?WMStudyWordSenses.answerText(item,value,game.level):value;}
+function plainMatchGloss(value){
+ // Old snapshots and some source rows include part-of-speech prefixes. Clean the presentation only.
+ const tag=window.WMStudyWordSenses?.tag;
+ if(!tag||typeof value!=='string')return value;
+ const row=[];let part='',depth=0;
+ for(const ch of value){
+  if('（([【'.includes(ch))depth++;
+  if('）)]】'.includes(ch))depth=Math.max(0,depth-1);
+  if(!depth&&'；;'.includes(ch)){row.push(part);part='';}else part+=ch;
+ }
+ row.push(part);
+ if(!row.some(text=>tag.test(text.trim())))return value;
+ return row.map(text=>text.trim().replace(tag,'').trim()).filter(Boolean).join('；')||value;
+}
+function tileDisplay(t){
+ const value=tileText(t);
+ return t.lang==='zh'&&entry(t.word).pairType==='meaning'?plainMatchGloss(value):value;
+}
 function tileLabel(t){
  const caption=tileCaption(t);
  return caption?tileDisplay(t)+' · '+caption:tileDisplay(t);
@@ -116,6 +138,26 @@ function fitTile(node,t,cw,ch){
  const item=entry(t.word),title=tileDisplay(t),caption=tileCaption(t),width=Math.max(1,cw-8);
  const minSize=6.5,initial=Math.min(20,cw*.25,ch*.47);
  const overflow=()=>node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1;
+ node.classList.remove('match-tile-meaning-en','match-tile-meaning-compact');
+ if(t.lang==='en'&&item.pairType==='meaning'&&!item.context){
+  node.style.whiteSpace='';node.style.lineHeight='';node.style.letterSpacing='';
+  node.classList.remove('match-tile-wrapped','match-tile-fixed-zh');
+  node.classList.add('match-tile-stacked','match-tile-meaning-en');
+  const main=el('span','match-tile-main',title),hint=el('small','match-tile-caption',caption);
+  node.replaceChildren(main,hint);
+  const clipped=()=>overflow()||main.scrollWidth>main.clientWidth+1;
+  const best=Math.min(25,cw*.30,ch*.63);
+  let size=best;
+  for(;size>minSize;size-=.4){node.style.fontSize=size+'px';if(!clipped())break;}
+  node.style.fontSize=Math.max(minSize,size)+'px';
+  if(size<10||clipped()){
+   // A long phrase keeps all its words; the generic badge need not compete for space.
+   hint.hidden=true;
+   for(size=best;size>minSize;size-=.4){node.style.fontSize=size+'px';if(!clipped())break;}
+   node.style.fontSize=Math.max(minSize,size)+'px';
+  }
+  return;
+ }
  const build=(size)=>{
   node.style.fontSize=size+'px';node.style.whiteSpace='';node.style.lineHeight='';node.style.letterSpacing='';node.classList.remove('match-tile-stacked','match-tile-wrapped','match-tile-fixed-zh');
   if(t.lang==='en'&&item.context){
@@ -124,7 +166,7 @@ function fitTile(node,t,cw,ch){
    if(found)label.append(item.context.slice(0,found.index),el('strong','',found[0]),item.context.slice(found.index+found[0].length));
    else label.textContent=item.context;
    node.classList.add('match-tile-stacked');
-   node.replaceChildren(el('span','match-tile-main',caption?title+' · '+caption:title),label);
+   node.replaceChildren(el('span','match-tile-main',caption&&item.pairType!=='meaning'?title+' · '+caption:title),label);
    return;
   }
   if(t.lang==='zh'&&item.kind==='sound-spelling'){node.classList.add('match-tile-wrapped');node.textContent=title;return;}
@@ -158,6 +200,14 @@ function fitTile(node,t,cw,ch){
  while(size>minSize&&overflow()){
   size=Math.max(minSize,size-.4);
   build(size);
+ }
+ if(overflow()&&t.lang==='zh'&&item.pairType==='meaning'){
+  // Only relax the semantic wrapping for long glosses that still cannot fit.
+  node.classList.add('match-tile-meaning-compact');
+  node.style.lineHeight='1.08';
+  for(size=initial;size>5.5;size-=.4){node.style.fontSize=size+'px';if(!overflow())break;}
+  node.style.fontSize=Math.max(5.5,size)+'px';
+  return;
  }
  if(overflow()){
   node.style.lineHeight='1.02';node.style.letterSpacing='-.02em';
@@ -331,7 +381,24 @@ async function tap(id){const t=game.s.board.find(x=>x.id===id);if(!t||dialogOpen
 if(result.kind!=='match')return;const matched=game.item(result.word);try{if(matched?.pairType)window.WMErrorLedger?.recordMatch(game.level,matched,'correct',{wordId:result.word});}catch{}if(matched?.kind==='word'&&matched.pairType==='meaning')window.WMLearningStats?.recordWord('match',matched.en);locked=true;const token=session;const rects=result.ids.map(id=>{const r=tileNodes.get(id).getBoundingClientRect(),t=result.previous.find(t=>t.id===id);return {left:r.left,top:r.top,width:r.width,height:r.height,lang:t.lang};});result.ids.forEach(id=>{const n=tileNodes.get(id);n.classList.remove('selected');if(result.firstTarget)n.style.opacity='.12';});tone('match');matchedWord(result,t);cheer(result);void pumpSpeech();void showcasePair(result.ids,rects,result.ids.map(id=>result.previous.find(x=>x.id===id)));const scoreAnimation=scoreFlight(result,rects);await wordFlight(result,rects);if(token!==session)return;save();renderTargets();await renderBoard(old,{newIds:result.newIds});await scoreAnimation;if(token!==session)return;renderNumbers();locked=false;announce('Matched · 配对成功'+' +'+score(result.base+result.bonus));if(result.finished)showFinish();else if(!game.availablePairs())await doNewBatch(true);}
 function closeDialog(){if(game.s.finished&&$('dialog').dataset.kind==='finish')return;$('dialog').hidden=true;dialogOpen=false;lastFocus?.focus?.({preventScroll:true});}
 function openDialog(title,kind){if(kind!=='finish')stopSpeech();lastFocus=document.activeElement;dialogOpen=true;$('dialog-title').textContent=title;$('dialog-content').replaceChildren();$('dialog').dataset.kind=kind;$('dialog').hidden=false;$('close-dialog').hidden=kind==='finish';$('close-dialog').focus?.({preventScroll:true});return $('dialog-content');}
-function chooseLevel(){if(locked)return;const host=openDialog('Choose a level · 选择关卡','levels'),grid=el('div','level-grid');for(const i of lessonOrder.filter(level=>level!==201)){const b=btn(choiceLabel(i)+' · '+matchCefr(i)+((levelCompleted(i))?' ✓':''),()=>{load(i);});b.dataset.preserveCourseLabel='true';b.dataset.completed=String(levelCompleted(i));b.classList.toggle('current',i===game.level);b.setAttribute('aria-label',matchCefr(i)+' · '+choiceLabel(i));grid.append(b);}host.append(grid);}
+function chooseLevel(){
+ if(locked)return;
+ const host=openDialog('Choose a level · 选择关卡','levels'),grid=el('div','level-grid');
+ for(const i of lessonOrder.filter(level=>level!==201)){
+  const label=displayLabel(i),topic=levelTopic(i),done=levelCompleted(i),current=i===game.level;
+  const b=btn(undefined,()=>{load(i);},'match-level-choice');
+  b.dataset.preserveCourseLabel='true';b.dataset.completed=String(done);
+  b.classList.toggle('current',current);
+  if(current)b.setAttribute('aria-current','true');
+  const line=el('span','match-level-name',label);
+  if(done){const tick=el('span','match-level-check','✓');tick.setAttribute('aria-hidden','true');line.append(tick);}
+  b.append(line,el('span','match-level-topic',topic));
+  b.setAttribute('aria-label',label+'，'+topic+(done?'，已完成':''));
+  b.title=topic;
+  grid.append(b);
+ }
+ host.append(grid);
+}
 function settings(){if(locked)return;const host=openDialog('Settings · 设置','settings');for(const [key,en,zh]of [['pronunciation','Pronunciation','单词朗读'],['effects','Sound effects','游戏音效']]){const row=el('div','setting-row');row.append(el('span','',en+' · '+zh));const b=btn(store[key]?'On 开':'Off 关',()=>{store[key]=!store[key];if(!store[key]&&key==='pronunciation')stopSpeech();if(!store[key]&&key==='effects'){speechQueue=speechQueue.filter(x=>!['recording','applause'].includes(x.kind));stopApplause();}b.textContent=store[key]?'On 开':'Off 关';b.setAttribute('aria-pressed',String(store[key]));save();});b.setAttribute('aria-pressed',String(store[key]));row.append(b);host.append(row);}const total=el('p','','Total game points · 累计游戏积分：'+score(store.total)),best=el('p','','Best combo · 最高连消：'+store.bestCombo);total.style.fontSize=best.style.fontSize='14px';host.append(total,best);}
 function showFinish(revisited=false){
  const stars=Engine.stars(game.s.bestCombo),host=openDialog(nextLevel(game.level)&&game.level%window.WMClassGroups?.classSize===0?'Learning Stage Complete · 学习阶段完成':'Level Complete! · 本关完成','finish'),summary=el('div','finish-compact'),top=el('div','finish-top'),title=el('div','finish-copy'),headline=el('div','finish-headline');

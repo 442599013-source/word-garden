@@ -87,7 +87,9 @@ function renderOverview(root,api){
   const rowsCount=rows.filter(r=>r.type===code).length;const typeSpeech=[];activeSpeech=typeSpeech;
   const section=node('section','','l6-overview-type');
   const typeHead=node('header','','l6-overview-typehead');
-  typeHead.append(node('h2',titleEn+' · '+rowsCount+' examples in the noun series','l6-heading'),node('p',titleZh+' · 本名词系列包含'+rowsCount+'个此类示例','l6-zh'));
+  const title=node('div','','l6-overview-type-title');
+  title.append(node('h2',titleEn+' · '+rowsCount+' examples in the noun series','l6-heading'),node('p',titleZh+' · 本名词系列包含'+rowsCount+'个此类示例','l6-zh'));
+  typeHead.append(title);
   section.append(typeHead);rootNode.append(section);
   const aligned=window.WMNounOverviewData.aligned[code];
   aligned.forEach(([text,meaning,note],i)=>unit(text,meaning,note,i===0?titleEn+' '+text:text));
@@ -194,5 +196,45 @@ function render(root,api){
  const actual=page? (page<=7?['Teaching examples and words from this lesson','本课学习原有教学示例及原文中的词汇']:[rows.filter(includes).length+' original noun examples in this lesson','本课包含'+rows.filter(includes).length+'个原有名词示例（并非英语名词总量）']):count;
  shell.prepend(title(...courseHead,'l6-all',[segment(...courseHead),segment(...actual),...full],'h1'),pair(...actual,'l6-course-count'));
 }
-window.WMLesson6Nouns={render,rows,names,bowl,types,gold,assignment,splitTitles};
+// These are already real playback buttons; add a visible cue without nesting a second button.
+function renderWithWordPresentation(root,api){
+ const labels=[];
+ const wordCard=(word,meaning,id)=>{
+  const card=api.wordCard(word,meaning,id);
+  card.classList.add('l6-audio-word');
+  card.setAttribute('aria-label','朗读 '+word+'，'+meaning);
+  const icon=api.node('span','','l6-word-audio');
+  icon.setAttribute('aria-hidden','true');
+  if(window.WMStudyIcons?.svg)icon.innerHTML=window.WMStudyIcons.svg('speaker');
+  else icon.textContent='🔊';
+  card.append(icon);
+  const label=card.querySelector('.l6-en');
+  if(label)labels.push(label);
+  return card;
+ };
+ render(root,{...api,wordCard});
+ if(!labels.length)return;
+ const range=document.createRange();
+ const widths=new WeakMap();
+ function fit(items,force=false){
+  const pending=items.map(label=>[label,label.clientWidth]).filter(([label,width])=>width&&(force||widths.get(label)!==width));
+  for(const [label,width] of pending){widths.set(label,width);label.style.removeProperty('--l6-fit-size');}
+  const sizes=pending.map(([label,width])=>{
+   range.selectNodeContents(label);
+   const actual=range.getBoundingClientRect().width;
+   const base=parseFloat(getComputedStyle(label).fontSize);
+   return actual>width-2?Math.floor(base*(width-2)/actual*10)/10:null;
+  });
+  pending.forEach(([label],i)=>{if(sizes[i])label.style.setProperty('--l6-fit-size',sizes[i]+'px');});
+ }
+ fit(labels);
+ const measure=()=>fit(labels,true);
+ document.fonts?.ready.then(measure);
+ if(window.ResizeObserver){
+  const observer=new ResizeObserver(entries=>fit(entries.map(entry=>entry.target)));
+  labels.forEach(label=>observer.observe(label));
+  window.addEventListener('pagehide',ev=>{if(!ev.persisted)observer.disconnect();});
+ }else window.addEventListener('resize',measure);
+}
+window.WMLesson6Nouns={render:renderWithWordPresentation,rows,names,bowl,types,gold,assignment,splitTitles};
 })();

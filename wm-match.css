@@ -84,3 +84,9 @@
 
 /* Course choices keep complete Chinese labels and remain readable on phones. */
 .match-dialog .level-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.match-dialog .level-grid button{min-height:52px;padding:8px 6px;line-height:1.35;overflow-wrap:normal;word-break:normal}
+
+/* Only the Magic Match lesson picker: number first, compact topic underneath. */
+.match-dialog .level-grid .match-level-choice {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:62px;padding:5px 4px}
+.match-level-name {display:block;font-size:.94rem;line-height:1.15;white-space:nowrap}
+.match-level-check {margin-inline-start:.18em;font-size:.82em}
+.match-level-topic {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;max-width:100%;max-height:2.5em;margin:0;font-size:.74rem;font-weight:520;line-height:1.25;color:inherit;text-align:center;white-space:normal}

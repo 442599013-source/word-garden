@@ -70,3 +70,15 @@
 @media(max-width:340px){
  .l6-wordgrid .l6-word[data-word="land"][data-kind="DU"]{grid-column:span 2}
 }
+
+/* Noun classroom: bilingual headings stack; the full vocabulary card plays both lines. */
+.l6-overview .l6-overview-typehead {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.l6-overview .l6-overview-type-title>.l6-heading,
+.l6-overview .l6-overview-type-title>.l6-zh {display:block;white-space:normal;overflow-wrap:break-word}
+.l6-overview .l6-overview-typehead>.a1-speaker {width:44px;height:44px;min-width:44px;min-height:44px;margin:0}
+.l6-shell .l6-word.l6-audio-word {position:relative;padding-top:20px;min-height:67px}
+.l6-shell .l6-audio-word>.l6-en {display:block;width:100%;min-width:0;max-width:100%;font-size:var(--l6-fit-size,clamp(.82rem,3.6vw,1.05rem));white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
+.l6-overview .l6-audio-word>.l6-en {font-size:var(--l6-fit-size,16px)}
+.l6-shell .l6-audio-word>.l6-en * {white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
+.l6-shell .l6-word-audio {position:absolute;top:5px;right:6px;display:grid;place-items:center;width:14px;height:14px;color:var(--l6-purple);pointer-events:none}
+.l6-shell .l6-word-audio .wm-action-icon {display:block;width:14px;height:14px;min-width:0;min-height:0;overflow:visible}
