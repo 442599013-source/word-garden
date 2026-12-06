@@ -78,7 +78,8 @@
         spoken.setAttribute('aria-expanded',String(open));
       }
       show(false);
-      turn.append(make('strong', i % 2 ? 'Answer' : 'Question'), spoken, meaning);
+      if(passage.format!=='narrative')turn.append(make('strong', i % 2 ? 'Answer' : 'Question'));
+      turn.append(spoken, meaning);
       element.append(turn);
       return show;
     });
@@ -158,6 +159,12 @@
     }
 
     function drawSpeaking(lineIndex) {
+      if(passage.format==='narrative'){
+        expected=passage.lines[lineIndex][0];
+        question.textContent=expected;
+        answerArea.append(make('p','Read the sentence aloud or type it.'));
+        return;
+      }
       question.textContent = passage.personalReview ? lineIndex.prompt : passage.lines[lineIndex][0];
       expected = passage.personalReview ? lineIndex.answer : passage.lines[lineIndex + 1][0];
       answerArea.append(make('p','Say or type the answer from the passage.'));
@@ -184,6 +191,11 @@
     function drawWriting([prompt, answer]) {
       question.textContent = prompt;
       expected = answer;
+      if(passage.format==='narrative'){
+        question.lang='zh-CN';
+        answerArea.append(make('p','Write the sentence in English.'));
+        return;
+      }
       answerArea.append(make('p', index === 0 && passage.id?.startsWith('a1-passage-') ? 'Write the vowel letters.' : 'Write the full answer from the passage.'));
     }
 

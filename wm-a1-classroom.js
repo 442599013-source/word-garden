@@ -58,6 +58,7 @@
   }
   if (classes[requested]) {
     classes[requested].mount(root);
+    window.WMClassroomTrainingFooter?.mount(root,{number:requested,part:nounPage,complete:()=>classes[requested]?.complete?.()});
     return;
   }
   if (requested !== lesson.number) {
@@ -121,7 +122,8 @@
   function tile(label, id) {
     return button(label, () => void play([id]), 'a1-tile');
   }
-  const showWord = item => item.en + '（' + item.zh + '）';
+  const wordMeaning = item => WMStudyWordSenses.describe(item,1);
+  const showWord = item => item.en + '（' + wordMeaning(item) + '）';
   const words = new Map(lesson.words.map(item=>[item.en,item]));
   const am = words.get('am');
   const sections = element('div');
@@ -217,7 +219,7 @@
       const name = names[group[0].group];
       const heading = element('header', '', 'a1-block-heading');
       const parts = [name, ...group.flatMap(item => item.kind === 'word' ?
-        [audioItem(item.id), item.zh] : [audioItem(item.id)])];
+        [audioItem(item.id), wordMeaning(item)] : [audioItem(item.id)])];
       narration.push(...parts);
       heading.append(element('h3', name),
         narrationSpeaker('summary-' + group[0].kind + '-' + group[0].group, parts, '只听' + name));
@@ -236,8 +238,9 @@
     if (section.id === 'intro') {
       const examples = element('div', '', 'a1-pool');
       const sounds = ['æ','m','s'].map(ipa => soundsBySymbol.get(ipa));
-      examples.append(tile(showWord(am),am.id), ...sounds.map(sound => tile(sound.en,sound.id)));
-      narration.push(audioItem(am.id), am.zh, ...sounds.map(sound => audioItem(sound.id)));
+      audio.registerNarration('pos-intro-am',[audioItem(am.id),wordMeaning(am)]);
+      examples.append(tile(showWord(am),'section-pos-intro-am'), ...sounds.map(sound => tile(sound.en,sound.id)));
+      narration.push(audioItem(am.id), wordMeaning(am), ...sounds.map(sound => audioItem(sound.id)));
       block.append(examples);
     } else {
       for (const sound of lesson.sounds.filter(item => item.group + 's' === section.id)) {
@@ -260,18 +263,18 @@
         const wordCards = [];
         if (sound.ipa === 'j') {
           const my = words.get('my');
-          wordCards.push([showWord(my), my.id, my.zh]);
+          wordCards.push([showWord(my), my.id, wordMeaning(my)]);
         }
-        if (!example) wordCards.push([sound.example + '（' + sound.exampleZh + '）', sound.id + '-example', sound.exampleZh]);
+        if (!example) { const meaning=wordMeaning({en:sound.example,zh:sound.exampleZh});wordCards.push([sound.example+'（'+meaning+'）',sound.id+'-example',meaning]); }
         for (const word of examples) {
           const id = word.en === 'a' && sound.ipa === 'ə' ? 'weak-a' :
             word.en === 'a' && sound.ipa === 'eɪ' ? 'strong-a' : word.id;
-          wordCards.push([showWord(word), id, word.zh]);
+          wordCards.push([showWord(word), id, wordMeaning(word)]);
         }
         groupNarration.push(...wordCards.flatMap(([, id, meaning]) => [audioItem(id), meaning]));
         controls.append(tile(sound.en, sound.id),
           narrationSpeaker(sound.id, groupNarration, '朗读 ' + sound.en + ' 整组'));
-        cards.append(...wordCards.map(([label, id]) => tile(label, id)));
+        cards.append(...wordCards.map(([label,id,meaning])=>{const narr='pos-'+id;audio.registerNarration(narr,[audioItem(id),meaning]);return tile(label,'section-'+narr);}));
         narration.push(...groupNarration);
         group.append(cards);
         block.append(group);
@@ -561,7 +564,7 @@
         },order,null,[labels[group]||group]);
         return;
       }
-      const label = selection.kind === 'word' ? showWord(selection) : selection.en;
+      const label = selection.kind === 'word' ? selection.en+'（'+selection.zh+'）' : selection.en;
       buckets.get(group).append(tile(label,selection.id));
       classified.add(selection.id);
       save();
@@ -587,7 +590,7 @@
       groups.append(frame);
     }
     for (const item of shuffle(question.items)) {
-      const label = item.kind === 'word' ? showWord(item) : item.en;
+      const label = item.kind === 'word' ? item.en+'（'+item.zh+'）' : item.en;
       if (classified.has(item.id)) {
         buckets.get(item.group).append(tile(label,item.id));
         continue;
@@ -647,5 +650,6 @@
   updateQuizStatus();
   root.append(element('p','A1 · 第' + (lesson.displayNumber||lesson.number) + '课','a1-kicker'),
     element('h1',lesson.titleZh),element('p','认识 44 个英语音素'),status,sections,quizActions,quiz);
+  window.WMClassroomTrainingFooter?.mount(root,{number:requested,part:nounPage});
   if (location.hash === '#a1-assessment') startQuiz();
 })();

@@ -24,7 +24,8 @@ store=window.WMMatchSaveRecovery?.recover(KEY,store,localStorage,window.GoldyLea
 const displayOrder=n=>window.WMNounCourseNav?.displayed(n)|| (n===1001?1:n>=1&&n<=5?n+1:n===201?3.5:n===6?7:n>=7&&n<=10?n+10:n+20);const displayLabel=n=>n===201?'拼读':'第'+displayOrder(n)+'课';const choiceLabel=n=>n===1001?'第1课：软件介绍与学习指南':displayLabel(n);const matchCefr=n=>window.WMCEFR?.label(n)||'待分级';const FLOW=window.WMFormalCourseFlow,lessonOrder=FLOW.formal.filter(n=>DATA.levels.some(p=>p.level===n));
 const nextLevel=n=>{const next=FLOW.next(n);return lessonOrder.includes(next)?next:undefined};
 const previousLevel=n=>FLOW.previous(n);
-const validLevel=n=>DATA.levels.some(p=>p.level===n),explicitLevel=params.has('level')||params.get('from')==='journey'||params.get('choose')==='1';let initial=explicitLevel&&validLevel(requested)?requested:(validLevel(store.level)&&store.level!==201)?store.level:validLevel(requested)?requested:validLevel(1001)?1001:1;if(!explicitLevel)while(nextLevel(initial)&&store.rounds[initial]?.finished)initial=nextLevel(initial);
+const validLevel=n=>DATA.levels.some(p=>p.level===n),explicitLevel=params.has('level')||params.get('from')==='journey'||params.get('choose')==='1';function levelCompleted(n){const snap=store.completedRounds?.[n]||(store.rounds[n]?.finished?store.rounds[n]:null);if(n===1001){const official=DATA.levels.find(p=>p.level===n)?.sourceWordIds||[];return !!snap?.finished&&Array.isArray(snap.levelWords)&&official.every(id=>snap.levelWords.includes(id));}return store.completed[n]===true||store.rounds[n]?.finished===true;}
+let initial=explicitLevel&&validLevel(requested)?requested:(validLevel(store.level)&&store.level!==201)?store.level:validLevel(requested)?requested:validLevel(1001)?1001:1;if(!explicitLevel)while(nextLevel(initial)&&store.rounds[initial]?.finished&&levelCompleted(initial))initial=nextLevel(initial);
 let accountedScore=0;let game,locked=false,session=0,lastFocus=null,dialogOpen=false;const tileNodes=new Map();const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;const score=v=>(v/10).toFixed(1);
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function btn(text,action,cls=''){const b=el('button',cls,text);b.type='button';b.onclick=action;return b;}
@@ -88,9 +89,10 @@ function tileCaption(t){
  if(item.kind==='word'&&item.pairType)return item.pairType==='word-class'?'词类':'First sound';
  return '';
 }
+function tileDisplay(t){const item=entry(t.word),value=tileText(t);return t.lang==='zh'&&item.kind==='word'&&item.pairType==='meaning'?WMStudyWordSenses.answerText(item,value,game.level):value;}
 function tileLabel(t){
  const caption=tileCaption(t);
- return caption?tileText(t)+' · '+caption:tileText(t);
+ return caption?tileDisplay(t)+' · '+caption:tileDisplay(t);
 }
 function motion(n,frames,options={}){if(!n)return Promise.resolve();if(reduced||!n.animate)return Promise.resolve();try{return n.animate(frames,{duration:450,easing:'cubic-bezier(.2,.7,.3,1)',...options}).finished.catch(()=>{});}catch{return Promise.resolve();}}
 function capture(){return new Map([...tileNodes].map(([id,n])=>[id,{x:parseFloat(n.style.left)||0,y:parseFloat(n.style.top)||0}]));}
@@ -111,7 +113,7 @@ function zhSoft(text){
  return text?text.replace(/；/g,'；\u200b').replace(/、/g,'、\u200b'):text;
 }
 function fitTile(node,t,cw,ch){
- const item=entry(t.word),title=tileText(t),caption=tileCaption(t),width=Math.max(1,cw-8);
+ const item=entry(t.word),title=tileDisplay(t),caption=tileCaption(t),width=Math.max(1,cw-8);
  const minSize=6.5,initial=Math.min(20,cw*.25,ch*.47);
  const overflow=()=>node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1;
  const build=(size)=>{
@@ -275,7 +277,7 @@ async function pumpSpeech(){
 // A new click replaces stale card speech; complete articles are spoken once.
 function tileSpeech(t){
  const item=entry(t.word);
- const title=WMMicrosoftVoice.speechText(tileText(t)).replace(/（[^）]*）|\([^)]*\)/gu,'').trim();
+ const title=WMMicrosoftVoice.speechText(tileDisplay(t)).replace(/（[^）]*）|\([^)]*\)/gu,'').trim();
  if(!title)return [];
  const isolated=t.lang==='en'&&['sound','letter'].includes(item.kind);
  return [{text:title,lang:/\p{Script=Han}/u.test(title)?'zh-CN':'en-GB',kind:'tile',...(isolated?{audioId:item.id}:{})}];
@@ -329,7 +331,7 @@ async function tap(id){const t=game.s.board.find(x=>x.id===id);if(!t||dialogOpen
 if(result.kind!=='match')return;const matched=game.item(result.word);try{if(matched?.pairType)window.WMErrorLedger?.recordMatch(game.level,matched,'correct',{wordId:result.word});}catch{}if(matched?.kind==='word'&&matched.pairType==='meaning')window.WMLearningStats?.recordWord('match',matched.en);locked=true;const token=session;const rects=result.ids.map(id=>{const r=tileNodes.get(id).getBoundingClientRect(),t=result.previous.find(t=>t.id===id);return {left:r.left,top:r.top,width:r.width,height:r.height,lang:t.lang};});result.ids.forEach(id=>{const n=tileNodes.get(id);n.classList.remove('selected');if(result.firstTarget)n.style.opacity='.12';});tone('match');matchedWord(result,t);cheer(result);void pumpSpeech();void showcasePair(result.ids,rects,result.ids.map(id=>result.previous.find(x=>x.id===id)));const scoreAnimation=scoreFlight(result,rects);await wordFlight(result,rects);if(token!==session)return;save();renderTargets();await renderBoard(old,{newIds:result.newIds});await scoreAnimation;if(token!==session)return;renderNumbers();locked=false;announce('Matched · 配对成功'+' +'+score(result.base+result.bonus));if(result.finished)showFinish();else if(!game.availablePairs())await doNewBatch(true);}
 function closeDialog(){if(game.s.finished&&$('dialog').dataset.kind==='finish')return;$('dialog').hidden=true;dialogOpen=false;lastFocus?.focus?.({preventScroll:true});}
 function openDialog(title,kind){if(kind!=='finish')stopSpeech();lastFocus=document.activeElement;dialogOpen=true;$('dialog-title').textContent=title;$('dialog-content').replaceChildren();$('dialog').dataset.kind=kind;$('dialog').hidden=false;$('close-dialog').hidden=kind==='finish';$('close-dialog').focus?.({preventScroll:true});return $('dialog-content');}
-function chooseLevel(){if(locked)return;const host=openDialog('Choose a level · 选择关卡','levels'),grid=el('div','level-grid');for(const i of lessonOrder.filter(level=>level!==201)){const b=btn(choiceLabel(i)+' · '+matchCefr(i)+((store.completed[i]===true||store.rounds[i]?.finished===true)?' ✓':''),()=>{load(i);});b.dataset.preserveCourseLabel='true';b.dataset.completed=String(store.completed[i]===true||store.rounds[i]?.finished===true);b.classList.toggle('current',i===game.level);b.setAttribute('aria-label',matchCefr(i)+' · '+choiceLabel(i));grid.append(b);}host.append(grid);}
+function chooseLevel(){if(locked)return;const host=openDialog('Choose a level · 选择关卡','levels'),grid=el('div','level-grid');for(const i of lessonOrder.filter(level=>level!==201)){const b=btn(choiceLabel(i)+' · '+matchCefr(i)+((levelCompleted(i))?' ✓':''),()=>{load(i);});b.dataset.preserveCourseLabel='true';b.dataset.completed=String(levelCompleted(i));b.classList.toggle('current',i===game.level);b.setAttribute('aria-label',matchCefr(i)+' · '+choiceLabel(i));grid.append(b);}host.append(grid);}
 function settings(){if(locked)return;const host=openDialog('Settings · 设置','settings');for(const [key,en,zh]of [['pronunciation','Pronunciation','单词朗读'],['effects','Sound effects','游戏音效']]){const row=el('div','setting-row');row.append(el('span','',en+' · '+zh));const b=btn(store[key]?'On 开':'Off 关',()=>{store[key]=!store[key];if(!store[key]&&key==='pronunciation')stopSpeech();if(!store[key]&&key==='effects'){speechQueue=speechQueue.filter(x=>!['recording','applause'].includes(x.kind));stopApplause();}b.textContent=store[key]?'On 开':'Off 关';b.setAttribute('aria-pressed',String(store[key]));save();});b.setAttribute('aria-pressed',String(store[key]));row.append(b);host.append(row);}const total=el('p','','Total game points · 累计游戏积分：'+score(store.total)),best=el('p','','Best combo · 最高连消：'+store.bestCombo);total.style.fontSize=best.style.fontSize='14px';host.append(total,best);}
 function showFinish(revisited=false){
  const stars=Engine.stars(game.s.bestCombo),host=openDialog(nextLevel(game.level)&&game.level%window.WMClassGroups?.classSize===0?'Learning Stage Complete · 学习阶段完成':'Level Complete! · 本关完成','finish'),summary=el('div','finish-compact'),top=el('div','finish-top'),title=el('div','finish-copy'),headline=el('div','finish-headline');
@@ -345,7 +347,7 @@ function load(level,restart=false){
  const hasNewReview=Object.keys(store.crossReviews[level]||{}).length>0;
  const official=DATA.levels.find(p=>p.level===level)?.sourceWordIds||[];
  const needsAdded=!!savedComplete?.finished&&Array.isArray(savedComplete.levelWords)&&official.some(id=>!savedComplete.levelWords.includes(id));
- const revisited=!needsAdded&&!restart&&!hasNewReview&&!store.replaying[level]&&(!!savedComplete||store.completed[level]===true);
+ const revisited=!needsAdded&&!restart&&!hasNewReview&&!store.replaying[level]&&(level===1001?levelCompleted(level):(!!savedComplete||store.completed[level]===true));
  let prior=restart||(hasNewReview&&previousRound?.finished)?null:revisited?savedComplete:previousRound;
  if(!restart&&needsAdded&&(!previousRound||previousRound.finished)){
    prior={...savedComplete,finished:false,batchFormat:0,completedAt:null};store.replaying[level]=true;

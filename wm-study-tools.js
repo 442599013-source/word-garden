@@ -40,7 +40,12 @@ function matchFavorites(items,stage='kindergarten',course=''){
 const canonicalStudyScope='::goldy-a1-letter-sounds-1', introStudyScope='::goldy-getting-started-1';
 const importedKey='legacyIntroImportedV1';
 const validSkill=skill=>['listening','speaking','reading','writing'].includes(skill);
-const validItemKey=k=>/^(?:word|phrase|sentence|passage)\|.+$/.test(k);
+// Only these two historically shipped empty keys are supported. Other blank
+// keys remain invalid. phrase| is a single ambiguous record, never a mastery key
+// for either repaired phrase; passage| belongs to the one verified intro ID.
+const legacyPhraseKey='phrase|';
+const legacyPhraseIds=new Set(['4ch1-word-lead-use-2-phrase','4ch1-word-mate-use-0-phrase']);
+const validItemKey=k=>k===legacyPhraseKey||k==='passage|'||/^(?:word|phrase|sentence|passage)\|.+$/.test(k);
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 const validStamp=x=>Number.isFinite(x)&&x>0;
 const validDay=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
@@ -103,7 +108,15 @@ function consumeLegacyStudyFlag(store,state,kind,key){
 }
 class Store{
  constructor(skill,course=''){this.skill=skill;const scope=course?'::'+course:'';this.orderKey='wm-study-order-v6460-'+skill+scope;this.learnedKey=(skill==='listening'?'wm-listening-learned-v6444':'wm-study-learned-v6446-'+skill)+scope;this.favoriteKey='wm-study-favorites-v6447-'+skill+scope;this.refresh()}
- key(type,item){return type+'|'+(type==='passage'&&item.miniLesson?item.id:normalize(item.en))}
+ key(type,item){
+  // 1304 shipped intro-passage-1 without en. Its established study key is
+  // exactly 'passage|'. Bind this reserved legacy key to the stable ID,
+  // not to the repaired text. All four skills and all read/write actions
+  // keep the same learned/favorite/order keys (including removals and dates).
+  if(type==='passage'&&item.id==='intro-passage-1')return 'passage|';
+  if(type==='sentence'&&item.id==='intro-sentence-2-0')return 'sentence|home opens the home page. growth opens magic match.';
+  return type+'|'+(type==='passage'&&item.miniLesson?item.id:normalize(item.en));
+ }
  hasLearned(type,item){return !!this.learned[this.key(type,item)]}
  hasFavorite(type,item){return !!this.favorites[this.key(type,item)]}
  refresh(){mergeLegacyIntroStudy(this);this.learned=read(this.learnedKey);this.favorites=read(this.favoriteKey);return this}
@@ -115,10 +128,36 @@ class Store{
  favorite(type,item){this.refresh();const next={...this.favorites,[this.key(type,item)]:true};localStorage.setItem(this.favoriteKey,JSON.stringify(next));if(!this.favorites[this.key(type,item)])this.stamp('favorites',this.key(type,item));this.favorites=next}
  toggle(type,item){this.refresh();const next={...this.favorites},key=this.key(type,item);if(next[key])delete next[key];else next[key]=true;localStorage.setItem(this.favoriteKey,JSON.stringify(next));this.favorites=next;this.stamp('favorites',key,!!next[key]);return !!next[key]}
  remaining(type,items,only=false){if(only)return this.sorted(type,items,'favorites').filter(x=>!this.hasLearned(type,x));this.refresh();return items.filter(x=>!this.hasLearned(type,x))}
- counts(type,items){this.refresh();const unique=[...new Map(items.map(x=>[this.key(type,x),x])).values()];return {learned:unique.filter(x=>this.hasLearned(type,x)).length,favorites:unique.filter(x=>this.hasFavorite(type,x)&&!this.hasLearned(type,x)).length}}
+ // A legacy blank phrase mark cannot identify either repaired phrase. Show it
+ // exactly once in the existing record list/count, never in a practice queue.
+ legacyPhraseRecord(type,items,kind){
+  if(type!=='phrase'||!this.orderKey.endsWith(canonicalStudyScope)||!items.some(x=>legacyPhraseIds.has(x.id)))return null;
+  this.refresh();
+  const data=kind==='learned'?this.learned:this.favorites;
+  if(data[legacyPhraseKey]!==true)return null;
+  const order=read(this.orderKey);
+  return {key:legacyPhraseKey,kind,stamp:order[kind]?.[legacyPhraseKey],day:kind==='learned'?order.learnedDays?.[legacyPhraseKey]:undefined};
+ }
+ removeLegacyPhraseRecord(kind){
+  if(!['learned','favorites'].includes(kind)||!this.orderKey.endsWith(canonicalStudyScope))return;
+  this.refresh();const key=kind==='learned'?this.learnedKey:this.favoriteKey,flags=read(key),state=read(this.orderKey);
+  if(flags[legacyPhraseKey]!==true)return;
+  const oldFlags=localStorage.getItem(key),oldOrder=localStorage.getItem(this.orderKey);
+  delete flags[legacyPhraseKey];
+  if(state[kind])delete state[kind][legacyPhraseKey];
+  if(kind==='learned'&&state.learnedDays)delete state.learnedDays[legacyPhraseKey];
+  consumeLegacyStudyFlag(this,state,kind,legacyPhraseKey);
+  try{localStorage.setItem(key,JSON.stringify(flags));localStorage.setItem(this.orderKey,JSON.stringify(state));}
+  catch(error){for(const [k,v] of [[key,oldFlags],[this.orderKey,oldOrder]]){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}throw error;}
+  this.refresh();changed();
+ }
+ counts(type,items){this.refresh();const unique=[...new Map(items.map(x=>[this.key(type,x),x])).values()];const learned=unique.filter(x=>this.hasLearned(type,x)).length,favorites=unique.filter(x=>this.hasFavorite(type,x)&&!this.hasLearned(type,x)).length;
+  const historicalLearned=Number(!!this.legacyPhraseRecord(type,items,'learned')),historicalFavorites=Number(!!this.legacyPhraseRecord(type,items,'favorites'));
+  return {learned:learned+historicalLearned,favorites:favorites+historicalFavorites,...(historicalLearned?{historicalLearned}:{}),...(historicalFavorites?{historicalFavorites}:{})};
+ }
 }
 
-function splitControl(button,onCount){const box=document.createElement('div');box.className='wm-study-split';button.before(box);const count=document.createElement('button');count.type='button';count.className='wm-study-count';box.append(button,count);count.onclick=onCount;return {update(label,n,disabled=false){const parts=label.trim().split(/\s+/),symbol=document.createElement('span'),word=document.createElement('span');symbol.className='wm-study-label-icon';symbol.textContent=parts.shift();word.textContent=parts.join(' ');button.replaceChildren(symbol,word);button.disabled=disabled;count.textContent=Number(n).toLocaleString('en-US');count.setAttribute('aria-label','View '+label.replace(/[❤️⭐☆]/gu,'').trim()+' '+n)},count}}
+function splitControl(button,onCount){const box=document.createElement('div');box.className='wm-study-split';button.before(box);const count=document.createElement('button');count.type='button';count.className='wm-study-count';box.append(button,count);count.onclick=onCount;return {update(label,n,disabled=false,historical=0){const parts=label.trim().split(/\s+/),symbol=document.createElement('span'),word=document.createElement('span');symbol.className='wm-study-label-icon';symbol.textContent=parts.shift();word.textContent=parts.join(' ');button.replaceChildren(symbol,word);button.disabled=disabled;count.textContent=historical?Number(n-historical).toLocaleString('en-US')+' + '+historical:Number(n).toLocaleString('en-US');count.title=historical?'Includes one unresolved historical record · 含一条未确认归属的旧记录':'';count.setAttribute('aria-label','View '+label.replace(/[❤️⭐☆]/gu,'').trim()+' '+n+(historical?' (includes '+historical+' historical record)':''))},count}}
 function listDialog({store,type,items,kind,onReview,onAll,onChanged,options,initialScope,itemsForScope,itemLabel}){
  const overlay=document.createElement('div'),panel=document.createElement('section');
  overlay.className='wm-study-list-overlay';panel.className='wm-study-list';
@@ -153,12 +192,30 @@ function listDialog({store,type,items,kind,onReview,onAll,onChanged,options,init
  function paint(){
   const scope=select?.value, pool=scope?itemsForScope(scope):items;
   const rows=kind==='favorites'?store.remaining(type,pool,true):store.sorted(type,pool,kind);
+  const historical=store.legacyPhraseRecord(type,pool,kind);
+  const entries=rows.map(item=>({item}));
+  if(historical){
+   const order=read(store.orderKey)[kind]||{};
+   const flags=kind==='learned'?store.learned:store.favorites;
+   const positions=new Map(Object.keys(flags).map((key,i)=>[key,i]));
+   const before=entries.findIndex(({item})=>{const key=store.key(type,item);return (Number(historical.stamp)||0)>(Number(order[key])||0)||((Number(historical.stamp)||0)===(Number(order[key])||0)&&(positions.get(historical.key)??-1)>(positions.get(key)??-1));});
+   entries.splice(before<0?entries.length:before,0,{historical});
+  }
   list.replaceChildren();
   all.disabled=kind==='favorites'&&!rows.length;
-  if(!rows.length){
+  if(!entries.length){
    const empty=document.createElement('p');empty.textContent='No items · 暂无单词';list.append(empty);
   }
-  for(const item of rows){
+  for(const entry of entries){
+   if(entry.historical){
+    const record=entry.historical,row=document.createElement('div'),label=document.createElement('span'),note=document.createElement('small');
+    row.className='wm-study-list-row';row.dataset.legacySharedPhrase='true';
+    label.textContent='Historical record · 历史'+(kind==='learned'?'已学':'收藏')+'记录（1条）';
+    note.className='study-lesson-source';note.textContent='traces of lead（微量的铅） / an old mate（一位老朋友）：旧版共用一条记录，无法确定属于哪一个。这条历史记录不计入强化训练完成。'+(record.day?' 原学习日期：'+record.day:'');label.append(note);
+    const remove=button(kind==='learned'?'移回练习':'移出收藏',()=>{try{store.removeLegacyPhraseRecord(kind);onChanged?.();paint()}catch{remove.textContent='保存失败，请重试'}});
+    row.append(label,remove);list.append(row);continue;
+   }
+   const item=entry.item;
    const row=document.createElement('div'), label=document.createElement('span');
    row.className='wm-study-list-row';label.textContent=item.en+' · '+(item.zh||'');
    const source=itemLabel?.(item);

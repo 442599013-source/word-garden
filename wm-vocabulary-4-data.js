@@ -3700,3 +3700,6 @@
   V.unitWords = words;
   V.courses[4].unitWords = words;
 })();
+
+/* 20261206 lexical accuracy: be forms are not automatically lexical/action verbs. Stable IDs, examples and answers retained. */
+;(()=>{const V=window.WMVocabulary4;if(!V)return;const seen=new Set();const groups=[V.words,...Object.values(V.courses||{}).flatMap(c=>[c.words,c.practice?.word])];for(const list of groups){for(const word of list||[]){if(seen.has(word))continue;seen.add(word);if(!['been','were'].includes(word.en))continue;for(const u of word.uses||[]){if(u.part!=='v'||u.sub==='助动词')continue;u.sub='系动词';if(u.label==='实义动词')u.label='系动词';if(word.en==='been'){u.note='been 是 be 的过去分词。这里 have 是构成完成时的助动词，been 是 be 的主要动词形式，后面的地点说明主语去过或曾在何处；不能把 been 一律当成实义动作动词。';}else{u.note='were 是 be 的过去式。这句中 were 连接主语和后面的状态说明，所以是系动词；were 加现在分词或过去分词也可构成进行时或被动语态。';}}}}})();

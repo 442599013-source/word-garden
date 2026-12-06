@@ -46,7 +46,29 @@ window.WMQuizReview=(function(){
     });
   }
   function formalRecord(){try{return JSON.parse(localStorage.getItem(FORMAL)||'{}')||{}}catch{return {}}}
-  function take(lesson){return [...formalQuestions(lesson).filter(q=>formalRecord()[q.id]!==q.signature),...(read()[String(lesson)]||[]).map(x=>({...x,__review:true})),...(localRead()[String(lesson)]||[]).map(x=>({...x,__review:true,__local:true}))]}
+  function currentIntroNavigation(q){
+    const id=String(q.baseId||q.id||'');
+    const intro=window.WMGettingStarted;
+    const qi=Number(/^intro-quiz-(\d+)$/.exec(id)?.[1]);
+    if(!intro||!Number.isInteger(qi))return q;
+    const sentence=qi>=10?intro.questionItems?.[qi-10]:null;
+    // 1625 was not released. If a test save contains an old coverage-question copy,
+    // refresh only the rendered question. Keep IDs, attempts, dates and raw evidence.
+    if(sentence?.introCoverage){
+      const current=intro.displayedPracticeQuestion?.(qi);
+      return current?{...q,prompt:current[0],extra:current[1],choices:[...current[2]],answers:[current[2][current[3]]],multi:false}:q;
+    }
+    if(qi!==1&&qi!==4&&sentence?.id!=='intro-sentence-2-0')return q;
+    const current=intro.practiceQuestions[qi];if(!current)return q;
+    const replaceLabel=x=>typeof x==='string'?x.replace(/\bGrowth\b/g,'Match').replace('Growth 打开魔法配对','Match（配对）打开魔法配对'):x;
+    const choices=(q.choices||[]).map(replaceLabel),answers=(q.answers||[]).map(replaceLabel);
+    if(sentence?.id==='intro-sentence-2-0'){
+      const old=q.answers?.[0];const newAnswer=current[2][current[3]];
+      return {...q,prompt:current[0],choices:(q.choices||[]).map(x=>x===old?newAnswer:replaceLabel(x)),answers:[newAnswer],extra:current[1]};
+    }
+    return {...q,choices,answers};
+  }
+  function take(lesson){return [...formalQuestions(lesson).filter(q=>formalRecord()[q.id]!==q.signature),...(read()[String(lesson)]||[]).map(x=>currentIntroNavigation({...x,__review:true})),...(localRead()[String(lesson)]||[]).map(x=>currentIntroNavigation({...x,__review:true,__local:true}))]}
   function resolve(lesson,item){
     if(item.__formal){try{localStorage.setItem(FORMAL,JSON.stringify({...formalRecord(),[item.id]:item.signature}));}catch{}}
     else if(item.__local){const v=localRead(),key=String(lesson);v[key]=(v[key]||[]).filter(q=>q.id!==item.id);localWrite(v);}

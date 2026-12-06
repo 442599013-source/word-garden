@@ -148,7 +148,7 @@
         const list=spellings.split(' ').map(word=>words.get(word));
         count+=list.length;
         const id=narration('2yy2-onset-'+sound.id,[chinese(guidance[ipa]),{id:sound.id},
-          ...list.flatMap(item=>[{id:item.id},chinese(item.zh)])]);
+          ...list.flatMap(item=>[{id:item.id},chinese(WMStudyWordSenses.describe(item,2))])]);
         groupIds.push(id);
         const group=node('section','','a1-onset-group');
         const header=node('div','','a1-onset-heading');
@@ -160,9 +160,9 @@
         for(const item of list){
           const card=node('div','','a1-item a1-onset-card');
           card.dataset.word=item.en;
-          const listen=control('听 '+item.en,[item.id],{text:item.en,className:'a1-word-touch'});
+          const meaning=WMStudyWordSenses.describe(item,2);const listen=control('听 '+item.en,[narration('pos-'+item.id,[{id:item.id},chinese(meaning)])],{text:item.en,className:'a1-word-touch'});
           listen.lang='en';
-          listen.append(node('small',item.zh));
+          listen.append(node('small',WMStudyWordSenses.describe(item,2)));
           card.append(listen,control('听 '+item.en+' 的首音 /'+ipa+'/',[sound.id],{text:'/'+ipa+'/',className:'a1-ipa-touch'}));
           grid.append(card);
         }

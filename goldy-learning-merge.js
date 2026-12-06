@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const keys = /^(?:goldy-(?:getting-started-1:(?:assessment|complete)|quiz-review(?:-local-v1|-history-v1)?|error-ledger(?:-config)?-v1|mini-lessons-v1|a1-letter-sounds-1:classification|a1-first-sounds-2:onset-assessment|a1-phonics-3:word-sound-assessment|vocabulary-4:practice)|word-match-home-preview-v1|wordmatch-current-week-v2|wm-(?:wordmatch-v(?:32|35)|journey-(?:selection|game-progress)-v21|sentences-v9-progress|assessment-blocks-v21|match-(?:last-completed-rating-v1|review-words-v6451)|learning-(?:stats-v6453|activities)|stage-practice-v6430-(?:reading|speaking|writing)|practice-assessment-v17|shared-stage-library-v6430|listening-(?:progress-v13|learned-v6444|lessons)|study-(?:learned-v6446|favorites-v6447|order-v6460)-(?:listening|reading|speaking|writing)|v64-(?:learning|classroom-progress)|active-course-v23))(?:\:\:[\w.-]+)?$/;
+  const keys = /^(?:goldy-(?:getting-started-1:(?:assessment|complete)|quiz-review(?:-local-v1|-history-v1)?|error-ledger(?:-config)?-v1|mini-lessons-v1|a1-letter-sounds-1:classification|a1-first-sounds-2:onset-assessment|a1-phonics-3:word-sound-assessment|vocabulary-4:practice)|word-match-home-preview-v1|wordmatch-current-week-v2|wm-wordmatch-catalog-v2|wm-(?:wordmatch-v(?:32|35)|journey-(?:selection|game-progress)-v21|sentences-v9-progress|assessment-blocks-v21|match-(?:last-completed-rating-v1|review-words-v6451)|learning-(?:stats-v6453|activities)|stage-practice-v6430-(?:reading|speaking|writing)|practice-assessment-v17|shared-stage-library-v6430|listening-(?:progress-v13|learned-v6444|lessons)|study-(?:learned-v6446|favorites-v6447|order-v6460)-(?:listening|reading|speaking|writing)|v64-(?:learning|classroom-progress)|active-course-v23))(?:\:\:[\w.-]+)?$/;
   const isKey = key => typeof key === 'string' && keys.test(key);
   const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -22,9 +22,86 @@
     try { return JSON.parse(raw); } catch { return raw; }
   }
 
+  // An older course's finish flag cannot complete an expanded catalog.
+  const playableIDs = round => new Set(round?.levelWords || []);
+  function widerCatalog(a, b) {
+    if (!a || !b || a.schema !== b.schema || a.courseId !== b.courseId || a.level !== b.level) return 0;
+    const aa = playableIDs(a), bb = playableIDs(b);
+    const official = id => typeof id === 'string' && !id.startsWith('review:');
+    const aOnly = [...aa].some(id => official(id) && !bb.has(id));
+    const bOnly = [...bb].some(id => official(id) && !aa.has(id));
+    return aOnly === bOnly ? 0 : aOnly ? 1 : -1;
+  }
+  function combineRounds(a, b) {
+    const wider = widerCatalog(a, b);
+    if (!wider && a.finished && b.finished) return rank(a,b,['completedAt','pairs','score']);
+    if (!wider && (a.finished || b.finished)) return a.finished ? a : b;
+    const keep = wider ? (wider > 0 ? a : b) : rank(a,b,['pairs','attempts','score']);
+    const extra = keep === a ? b : a;
+    if (keep.finished) return keep;
+    const allowed = playableIDs(keep);
+    const done = [...new Set([...(keep.done || []), ...(extra.done || [])])].filter(id=>allowed.has(id));
+    if (done.length <= (keep.done || []).length && !keep.catalogCheckpoint) return keep;
+    const carriedReviews=keep.catalogCheckpoint ? {
+      reviewOut:(extra.reviewOut||[]).filter(id=>allowed.has(id)),
+      reviewItems:{...extra.reviewItems,...keep.reviewItems}
+    } : {};
+    return {...keep,...carriedReviews,done,pairs:done.length,finished:false,completedAt:null,batchFormat:0};
+  }
+  const matchKey = key => /^wm-wordmatch-v35(?:::|$)/.test(key);
+  const catalogKey = key => key.replace(/^wm-wordmatch-v35/,'wm-wordmatch-catalog-v2');
+  function protectCatalog(primary, other) {
+    if (!isObject(primary) || !isObject(other) || !isObject(primary.rounds)) return primary;
+    let out = primary;
+    for (const [level, olderOrNewer] of Object.entries(other.rounds || {})) {
+      const own = primary.rounds[level];
+      if (widerCatalog(own,olderOrNewer) !== -1) continue;
+      const value = combineRounds(own,olderOrNewer);
+      if (out === primary) out = {...primary,rounds:{...primary.rounds}};
+      out.rounds[level]=value;
+    }
+    return out;
+  }
+  function protectCatalogRaw(primary, other) {
+    const p=decode(primary), result=protectCatalog(p,decode(other));
+    return result===p ? primary : JSON.stringify(result);
+  }
+  function catalogCheckpoint(current, previous) {
+    const a=decode(current), b=decode(previous);
+    if (!isObject(a?.rounds)) return previous;
+    const rounds={...b?.rounds}; let changed=false;
+    for(const [level,round] of Object.entries(a.rounds)){
+      if (!Array.isArray(round?.levelWords) || !Array.isArray(round.done) || !round.done.length) continue;
+      const {schema,courseId,levelWords,done,score,rng,serial,attempts,correct,ordinary,bestCombo}=round;
+      let copy={schema,courseId,level:round.level,levelWords,done,score,rng,serial,attempts,correct,ordinary,bestCombo,
+        pairs:done.length,batchFormat:0,finished:false,catalogCheckpoint:true};
+      const prior=rounds[level];
+      if (prior && widerCatalog(prior,copy)===1) continue;
+      if (prior && widerCatalog(prior,copy)===-1 && (round.done?.length||0) < (prior.done?.length||0)) copy=combineRounds(copy,prior);
+      if (!same(prior,copy)){rounds[level]=copy;changed=true;}
+    }
+    return changed ? JSON.stringify({rounds}) : previous;
+  }
+
   function mergeSave(key, baseRaw, localRaw, remoteRaw, importing = false) {
-    if (localRaw === baseRaw && !importing) return remoteRaw;
-    if (remoteRaw === null || (!importing && remoteRaw === baseRaw)) return localRaw;
+    const protect = matchKey(key)
+      ? value => protectCatalogRaw(protectCatalogRaw(value,localRaw),remoteRaw)
+      : value => {
+        if(value===null || (key!=='goldy-getting-started-1:assessment' && !key.startsWith('wm-stage-practice-v6430-')))return value;
+        const target=decode(value), copies=[decode(localRaw),decode(remoteRaw)].filter(isObject);
+        if(!isObject(target))return value;
+        if(key==='goldy-getting-started-1:assessment'){
+          const correct={...target.correct};let changed=false;
+          for(const copy of copies)for(const [id,passed] of Object.entries(copy?.correct||{})){
+            if(/^\d+$/.test(id)&&passed===true&&correct[id]!==true){correct[id]=true;changed=true;}
+          }
+          return changed?JSON.stringify({...target,correct}):value;
+        }
+        const best=Math.max(...[target,...copies].map(item=>item.correct).filter(Number.isFinite));
+        return Number.isFinite(best)&&best!==target.correct?JSON.stringify({...target,correct:best}):value;
+      };
+    if (localRaw === baseRaw && !importing) return protect(remoteRaw);
+    if (remoteRaw === null || (!importing && remoteRaw === baseRaw)) return protect(localRaw);
     const previousSave = baseRaw === null ? undefined : decode(baseRaw);
     const localSave = localRaw === null ? undefined : decode(localRaw);
     const remoteSave = decode(remoteRaw);
@@ -37,6 +114,7 @@
     const order = key.startsWith('wm-study-order-');
     const home = key === 'word-match-home-preview-v1';
     const stats = key === 'wm-learning-stats-v6453';
+    const skillProgress=key.startsWith('wm-stage-practice-v6430-');
     const simpleProgress = key.startsWith('wm-listening-progress-') ||
       key.startsWith('wm-journey-game-progress') || key.startsWith('wm-sentences-');
     const matchWeight = save => Object.values(save?.completed || {}).filter(Boolean).length * 100000 +
@@ -81,6 +159,7 @@
         (match && label === 'total') ||
         (key === 'wm-shared-stage-library-v6430' && path[0] === 'stats' &&
           ['plays', 'wordPlays'].includes(label));
+      if (matchesRound && widerCatalog(local,remote)) return combineRounds(local,remote);
       if (!importing && same(local, base)) return remote;
       if (remote === undefined || (!importing && same(remote, base))) return local;
       if (local === undefined) {
@@ -95,20 +174,7 @@
         return importing ? Math.max(local, remote) : Math.max(0, remote + local - previous);
       }
       if (!isObject(local) && !(home && label === 'examScores') && same(local, remote)) return remote;
-      if (matchesRound && isObject(local) && isObject(remote)) {
-        if (local.finished && remote.finished) return rank(local, remote, ['completedAt', 'pairs', 'score']);
-        if (local.finished || remote.finished) return local.finished ? local : remote;
-        const preferred = rank(local, remote, ['pairs', 'attempts', 'score']);
-        const done = [...new Set([...(remote.done || []), ...(local.done || [])])];
-        const levelWords = new Set(preferred.levelWords || []);
-        const retained = done.filter(id => levelWords.has(id));
-        // A card board is indivisible. Rebuild it through the original engine only if
-        // independent play finished additional words in the same compatible round.
-        if (retained.length > (preferred.done || []).length) {
-          return {...preferred, done: retained, pairs: retained.length, batchFormat: 0};
-        }
-        return preferred;
-      }
+      if (matchesRound && isObject(local) && isObject(remote)) return combineRounds(local, remote);
       if (exam && ['active', 'latest'].includes(label) && isObject(local) && isObject(remote)) {
         if (label === 'latest') return rank(local, remote, ['at']);
         return (local.answers?.length || 0) > (remote.answers?.length || 0) ? local : remote;
@@ -126,6 +192,9 @@
       }
       if (importing && match && path.length === 1 && label === 'level') {
         return matchWeight(localSave) > matchWeight(remoteSave) ? local : remote;
+      }
+      if (skillProgress && path.length===1 && label==='correct' && Number.isFinite(local) && Number.isFinite(remote)) {
+        return Math.max(local,remote);
       }
       if (simpleProgress && Number.isFinite(local) && Number.isFinite(remote)) {
         return Math.max(local, remote);
@@ -171,8 +240,8 @@
     const result = merge(previousSave, localSave, remoteSave, []);
     if (result === undefined) return null;
     if (typeof result === 'string' && [localRaw, remoteRaw].includes(result)) return result;
-    return JSON.stringify(result);
+    return protect(JSON.stringify(result));
   }
 
-  root.GoldyLearningMerge = {isKey, mergeSave, same};
+  root.GoldyLearningMerge = {isKey, mergeSave, same, matchKey, catalogKey, catalogCheckpoint, protectCatalogRaw};
 })(globalThis);

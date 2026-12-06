@@ -3,7 +3,7 @@
 /* V64.18: one navigation and bilingual presentation across game pages. */
 (()=>{'use strict';
 const paths={home:'<path d="M6 17L20 5l14 12v17H6Z"/><path d="M15 34V23h10v11"/><path d="M20 14c-3-4-8 0-4 4l4 4 4-4c4-4-1-8-4-4Z"/>',growth:'<path d="M20 35V18"/><path d="M20 22C10 22 7 17 8 9c8-1 13 3 12 13Z"/><path d="M20 20c0-9 5-13 13-12 0 8-4 13-13 12Z"/>',class:'<rect x="5" y="6" width="12" height="12" rx="3"/><rect x="23" y="6" width="12" height="12" rx="3"/><rect x="5" y="24" width="12" height="12" rx="3"/><rect x="23" y="24" width="12" height="12" rx="3"/>',me:'<circle cx="20" cy="13" r="7"/><path d="M8 35v-3c0-8 5-13 12-13s12 5 12 13v3"/>'};
-const entries=[['home','Home','首页','index.html'],['growth','Growth','成长','word-match.html'],['class','Class','课堂','sentence-game.html'],['me','Me','我的','legacy-home.html']];
+const entries=[['home','Home','首页','index.html'],['growth','Match','配对','word-match.html'],['class','Class','课堂','sentence-game.html'],['me','Me','我的','legacy-home.html']];
 const file=location.pathname.split('/').pop()||'index.html';
 const active=file==='index.html'?'home':file==='word-match.html'?'growth':['sentence-game.html','magic-classroom.html','level-road.html','level-activities.html','growth-road.html','assessment.html'].includes(file)?'class':'me';
 let nav;

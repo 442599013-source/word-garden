@@ -121,7 +121,7 @@ window.WMErrorLedger = (() => {
       if(course===1001){
         const data=window.WMGettingStarted?.practice;
         if(!data)return null;
-        const all=[...data.word,...data.phrase,...data.sentence];
+        const all=window.WMGettingStarted.questionItems||[...data.word,...data.phrase,...data.sentence];
         const qi=/^intro-quiz-(\d+)$/.exec(source);
         const mi=/^intro-match-(\d+)$/.exec(source),pi=/^intro-phrase-match-(\d+)$/.exec(source);
         const item=qi&&Number(qi[1])>=10?all[Number(qi[1])-10]:mi?data.word[Number(mi[1])]:pi?data.phrase[Number(pi[1])]:null;

@@ -81,7 +81,7 @@
   function card(item,ipa,soundId,id){
     const el=node('div','','a1-item a1-onset-card');
     const word=wordButton(item,id);
-    word.append(node('small',item.main));
+    word.append(node('small',WMStudyWordSenses.describe({...item,zh:item.zh||item.main},201)));
     el.append(word,soundButton(ipa,soundId));
     return el;
   }
@@ -90,7 +90,7 @@
     audioStatus=node('p','','a1-status');
     audioStatus.setAttribute('role','status');
     root.append(node('h1',catalog.titleZh+' · 自然拼读'),audioStatus);
-    const intro='先听整词，再听彩色字母在这个词里对应的音素。词卡下方显示一个本课用到的释义。';
+    const intro='先听整词，再听彩色字母在这个词里对应的音素。词卡下方按词性展示已核实的释义。';
     const firstSoundTip='判断单词以元音音素还是辅音音素开头，只听它的第一个音。第一个音是哪一类，单词就以哪一类音素开头。词中或词尾的音素不影响这个判断。';
     const introBlock=block('课堂介绍',[register('intro',[{text:intro,locale:'zh-CN'},{text:firstSoundTip,locale:'zh-CN'}])]);
     introBlock.append(node('p',intro),node('p',firstSoundTip));
@@ -103,8 +103,8 @@
     root.append(overview);
 
     for(const row of rows){
-      const ids=row.examples.map((item,index)=>register(row.id+'-'+index,[wordPart(item)]));
-      const sections=row.examples.flatMap(item=>[wordPart(item),soundPart(row.id)]);
+      const ids=row.examples.map((item,index)=>register(row.id+'-'+index,[wordPart(item),{text:WMStudyWordSenses.describe({...item,zh:item.zh||item.main},201),locale:'zh-CN'}]));
+      const sections=row.examples.flatMap(item=>[wordPart(item),{text:WMStudyWordSenses.describe({...item,zh:item.zh||item.main},201),locale:'zh-CN'},soundPart(row.id)]);
       const sound = WMA1Lesson.sounds.find(item=>item.id===row.id);
       const label = sound.group==='vowel' ? 'Vowel sound' : 'Consonant sound';
       const frame=block(row.ipa+' '+label,[register(row.id+'-all',[soundPart(row.id),...sections])]);

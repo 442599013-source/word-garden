@@ -13,7 +13,7 @@
   if(window.WMA1Phonics) lessons[201]={word:WMA1Phonics.words,phrase:[],sentence:[],passage:WMA1Phonics.reviewPassages||[]};
   for(const course of Object.values(window.WMVocabulary4?.courses||{}))lessons[course.number]=course.number===6?{...course.practice,word:[...course.practice.word],phrase:[...course.practice.phrase],sentence:[...course.practice.sentence],passage:[...course.practice.passage]}:course.practice;
   for(const [number,entry] of window.WMWordBank?.registry||[])lessons[number]=entry.practice;
-  for (const number of [1,2,3,4,5]) {
+  for (const number of Object.keys(lessons).map(Number)) {
     const bank = lessons[number];
     // 正式词表：第一课含 14 个音素例词，第四课含 9 个单位词（见 wm-wordbank.js）。
     const taught = window.WMWordBank?.registry.get(number)?.words || bank.word;

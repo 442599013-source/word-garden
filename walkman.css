@@ -11,3 +11,7 @@
 /* V64.44: one compact learned control; playback controls remain unchanged. */
 #learned{display:block;margin:12px auto 0;min-height:38px;padding:7px 18px;font-size:14px;border-radius:12px;background:rgba(255,255,255,.68);border:1px solid var(--goldy-edge,#91c9e0);color:var(--goldy-deep,#427ca4)}
 #learned:disabled{cursor:default}
+
+/* Bilingual captions stay English first. The same control becomes English-only after Lesson 1. */
+#types button .type-zh[hidden]{display:none}
+#types button>small{display:block;font-size:clamp(10px,3vw,14px);font-weight:700}

@@ -104,7 +104,16 @@
     const course=V.courses[6];
     if(course){
       const original=course.practice;
-      const words=[...original.word],phrase=[...original.phrase],sentence=[...original.sentence];
+      // Restore two original course phrases with blank English after the earlier noun-card rewrite.
+      // Keep the original IDs/Chinese and all other records; do not mutate historical learning storage.
+      const repairs={
+        '4ch1-word-lead-use-2-phrase':{en:'traces of lead',zh:'微量的铅'},
+        '4ch1-word-mate-use-0-phrase':{en:'an old mate',zh:'一位老朋友'}
+      };
+      const words=[...original.word],phrase=original.phrase.map(row=>{
+        const source=repairs[row.id];
+        return source&&row.zh===source.zh&&!normalize(row.en)?{...row,en:source.en}:row;
+      }),sentence=[...original.sentence];
       const known=new Set(words.map(x=>normalize(x.en)));
       const extraWords=[];
       const addWord=(en,zh,partOfSpeech,id)=>{if(known.has(normalize(en)))return;const item={id,en,zh,partOfSpeech,kind:'word'};words.push(item);extraWords.push(item);known.add(normalize(en));};

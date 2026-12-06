@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const {isKey, mergeSave} = window.GoldyLearningMerge;
+  const {isKey, mergeSave, matchKey, catalogKey, catalogCheckpoint, protectCatalogRaw} = window.GoldyLearningMerge;
   const raw = window.localStorage;
   const prefix = 'goldy-cloud-v1:';
   const activeKey = prefix + 'active';
@@ -114,6 +114,11 @@
     if (!isKey(key)) return raw.getItem(key);
     if (!valid || scope() !== account) return null;
     const value = account ? (view.get(key) ?? null) : raw.getItem(guestKey(key));
+    if (matchKey?.(key)) {
+      const mirror = catalogKey(key);
+      const checkpoint = account ? (view.get(mirror) ?? null) : raw.getItem(guestKey(mirror));
+      return protectCatalogRaw(value,checkpoint);
+    }
     if (key !== homeKey) return value;
     const voice = voiceSettings();
     return value === null && !Object.keys(voice).length ? null : JSON.stringify({...parse(value), ...voice});
@@ -128,6 +133,12 @@
     }
     if (!valid || scope() !== account) throw new Error('goldy/account-changed');
     try {
+      if (matchKey?.(key) && value !== null) {
+        const mirror=catalogKey(key);
+        const previous=readKey(mirror);
+        const next=catalogCheckpoint(value,previous);
+        if (next!==previous) writeKey(mirror,next);
+      }
       if (key === homeKey && value !== null) {
         const voice = {...voiceSettings()};
         for (const [field, setting] of Object.entries(parse(value) || {})) {
