@@ -44,15 +44,28 @@
 .wm-intro.l6-overview .l6-overview-typehead{align-items:flex-start}
 .wm-intro.l6-overview .l6-overview-typehead>.a1-speaker{flex:none}
 
-.wm-intro .intro-brand {
-  width:100%; box-sizing:border-box; min-width:0; padding:1rem;
-  border:1px solid #cbb9eb; border-radius:18px; background:#f6f0ff;
-  overflow-wrap:anywhere;
+.wm-intro.l6-overview .intro-brand {
+  width:100%; min-width:0; box-sizing:border-box;
+  padding:clamp(14px,4vw,24px); margin-top:10px;
+  border:1px solid #d6c5ee; border-radius:22px;
+  background:linear-gradient(158deg,#f2e9fc 0%,#f9f5ff 46%,#fffbf3 100%);
+  box-shadow:0 8px 24px rgba(71,43,105,.08); overflow-wrap:anywhere;
 }
-.intro-brand .a1-speaker {float:right}
-.intro-brand-row {margin:.75rem 0}
-.intro-brand-row .l6-en {font-size:1.05rem}
-.intro-brand-row .l6-zh {font-size:.9rem;color:#615e69}
+.intro-brand-head {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:start;gap:2px;padding:2px 0 18px;text-align:center}
+.intro-brand-title {grid-column:2;min-width:0}
+.wm-intro .intro-brand-title .l6-heading {color:#663d91;font-size:clamp(1.55rem,6vw,2.1rem);line-height:1.12;margin:2px 0 8px;letter-spacing:.01em}
+.intro-brand-kicker {color:#654983;font-size:.96rem;line-height:1.35;margin:0 0 3px;font-weight:650}
+.intro-brand-head>.a1-speaker {grid-column:3;grid-row:1;min-width:44px;min-height:44px;margin:0;float:none}
+.intro-brand-glossary {display:grid;gap:7px;margin:0;padding:0 0 16px}
+.intro-brand-term {padding:9px 12px 8px;border:1px solid #e8ddf4;border-left:3px solid #ad8bce;border-radius:11px;background:rgba(255,255,255,.78);min-width:0}
+.intro-brand-term:nth-child(-n+2) {border-left-color:#c9a557}
+.wm-intro .intro-brand .intro-brand-term .l6-en {font-size:1rem;line-height:1.25;margin:0 0 3px;font-weight:700;color:#30243d}
+.wm-intro .intro-brand .l6-zh {font-size:.84rem;line-height:1.5;margin:0;color:#625a6e}
+.intro-brand-story {border-top:1px solid #e1d5ef;padding-top:14px;display:grid;gap:10px}
+.wm-intro .intro-brand .intro-brand-story-head .l6-en {color:#583680;font-size:1.03rem;font-weight:750;margin:0 0 3px;line-height:1.3}
+.wm-intro .intro-brand .intro-brand-row .l6-en {font-size:.98rem;line-height:1.42;margin:0 0 3px;color:#30243d;font-weight:580}
+.intro-brand-row:last-child {padding:9px 10px;background:rgba(255,255,255,.68);border:1px solid #e8dbf3;border-radius:10px}
+@media(max-width:350px){.intro-brand-head{grid-template-columns:34px minmax(0,1fr) 44px}.intro-brand-term{padding-left:9px}}
 
 @media(max-width:340px){
  .l6-wordgrid .l6-word[data-word="land"][data-kind="DU"]{grid-column:span 2}

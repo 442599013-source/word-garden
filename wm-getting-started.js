@@ -95,7 +95,6 @@ const words=cards.filter(x=>!x[0].includes(' '));
 function mount(root){
  const audio=window.WMA1Audio, icon=window.WMStudyIcons;
  const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
- if(location.hash==='#a1-assessment'){renderPractice(root,mk);return;}
  const shell=mk('div','l6-shell l6-overview wm-intro');root.replaceChildren(shell);
  const all=[];let active=null;const shownWords=new Set(['goldy']);
  function stopActive(){audio.stop();if(active){icon?.set(active,'speaker',active.dataset.playLabel);active=null;}}
@@ -104,16 +103,27 @@ function mount(root){
  const courseOpening=[{text:titleEn,locale:'en-GB'},{text:titleZh,locale:'zh-CN'}];
  head.append(ht,speak('getting-started-all',courseOpening,'朗读第一课'));shell.append(head);
  const brand=mk('article','l6-unit intro-brand');
- const narration=[];
- brand.append(mk('h2','l6-heading','Goldy'));
- narration.push({text:'Goldy',locale:'en-GB'});
- for(const [en,zh] of brandRows){
-  const row=mk('div','intro-brand-row');
-  row.append(mk('p','l6-en',en),mk('p','l6-zh',zh));
-  brand.append(row);
+ const brandHead=mk('header','intro-brand-head');
+ const brandTitle=mk('div','intro-brand-title');
+ const glossary=mk('dl','intro-brand-glossary');
+ const story=mk('section','intro-brand-story');
+ const narration=[{text:'Goldy',locale:'en-GB'}];
+ brandTitle.append(mk('h2','l6-heading','Goldy'));
+ for(const [i,[en,zh]] of brandRows.entries()){
+  if(i===0)brandTitle.append(mk('p','intro-brand-kicker',en),mk('p','l6-zh',zh));
+  else if(i<=3){
+   const entry=mk('div','intro-brand-term');
+   entry.append(mk('dt','l6-en',en),mk('dd','l6-zh',zh));
+   glossary.append(entry);
+  }else{
+   const row=mk('div',i===4?'intro-brand-story-head':'intro-brand-row');
+   row.append(mk(i===4?'h3':'p','l6-en',en),mk('p','l6-zh',zh));
+   story.append(row);
+  }
   narration.push({text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'});
  }
- brand.prepend(speak('getting-started-brand',narration,'朗读品牌讲解'));
+ brandHead.append(brandTitle,speak('getting-started-brand',narration,'朗读品牌讲解'));
+ brand.append(brandHead,glossary,story);
  shell.append(brand);all.push(...narration);
  sections.forEach(([title,zhTitle,rows],si)=>{
   const block=mk('section','l6-overview-type');const hh=mk('header','l6-overview-typehead');const titleWrap=mk('div','l6-overview-type-title');titleWrap.append(mk('h2','l6-heading',title),mk('p','l6-zh',zhTitle));hh.append(titleWrap);const spoken=[];const nodes=[];
@@ -163,8 +173,21 @@ function mount(root){
  const done=mk('p','l6-zh','本课完整词汇共 '+practice.word.length+' 个，全部进入课堂练习、魔法配对及听说读写。');shell.append(done);
  const actions=mk('div','a1-assessment-actions');
  const start=mk('button','a1-button','课堂练习');start.type='button';start.dataset.classroomPractice='1001';
- start.addEventListener('click',()=>{stopActive();history.replaceState(null,'','sentence-game.html?level=1001#a1-assessment');renderPractice(root,mk);root.scrollIntoView({block:'start'});});
- actions.append(start);shell.append(actions);
+ const task=mk('section','a1-block intro-quiz-panel');task.id='a1-assessment';task.hidden=true;
+ let cleanPractice;
+ const openPractice=()=>{
+  cleanPractice?.();task.hidden=false;
+  cleanPractice=renderPractice(task,mk,{speak,stopActive});
+  requestAnimationFrame(()=>task.scrollIntoView({block:'start'}));
+ };
+ start.addEventListener('click',()=>{
+  stopActive();const url=new URL(location.href);url.hash='a1-assessment';
+  history.replaceState(null,'',url);openPractice();
+ });
+ actions.append(start);shell.append(actions,task);
+ if(location.hash==='#a1-assessment')openPractice();
+ else window.addEventListener('hashchange',()=>{if(location.hash==='#a1-assessment')openPractice();});
+ window.addEventListener('pagehide',()=>cleanPractice?.());
 }
 const practice={word:words.map(([en,zh],i)=>({id:'intro-word-'+i,en,zh,partOfSpeech:en==='Match'?'n':'vocabulary'})),phrase:phrases.map((en,i)=>({id:'intro-phrase-'+i,en,zh:cards.find(x=>x[0]===en)?.[1]||''})),sentence:sections.flatMap(([, ,rows],si)=>rows.map(([en,zh],ri)=>({id:'intro-sentence-'+si+'-'+ri,en,zh}))),passage:[{id:'intro-passage-1',title:'Welcome to Goldy Magic English',titleZh:'欢迎来到金耀魔法英语',lines:[['Welcome to Goldy Magic English.','欢迎来到金耀魔法英语。'],['This app helps you learn English step by step.','这款软件帮助你循序渐进地学习英语。'],['You can listen, speak, read and write as you learn.','你可以在学习过程中练习听、说、读、写。']],format:'narrative',speaking:[0,1,2],writing:sections[0][2].map(([en,zh])=>[zh,en]),en:sections[0][2].map(row=>row[0]).join('\n'),zh:sections[0][2].map(row=>row[1]).join('\n'),reading:[{kind:'meaning',prompt:'What can you practise in this app? · 你可以在这款软件中练习什么？',options:['Listening, speaking, reading and writing · 听、说、读、写','Only writing · 只有写作','Only pronunciation · 只有发音'],correct:[0]}]}]};
 
@@ -524,25 +547,96 @@ function displayedPracticeQuestion(index){
  if(shift){const options=q[2].slice();q[2].splice(0,q[2].length,...options.slice(shift),...options.slice(0,shift));q[3]=(q[3]-shift+options.length)%options.length;}
  return q;
 }
-function renderPractice(root,mk){
+function renderPractice(panel,mk,{speak,stopActive}){
  const questions=practiceQuestions.map((_,index)=>displayedPracticeQuestion(index));
- const key=id+':assessment';let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{};
- let order=Array.isArray(saved.order)&&saved.order.length?saved.order.filter(i=>Number.isInteger(i)&&i>=0&&i<questions.length):questions.map((_,i)=>i);
- for(let i=0;i<questions.length;i++)if(!order.includes(i))order.push(i);
+ const key=id+':assessment';let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
  const reviews=new Map((window.WMQuizReview?.take(1001)||[]).map(q=>[q.id,q]));
- for(const qid of reviews.keys())order.push(qid);
- let pos=Math.max(0,Math.min(order.length-1,Number(saved.pos)||0)),answered=false;const correct=saved.correct&&typeof saved.correct==='object'?saved.correct:{};
- const save=()=>{try{localStorage.setItem(key,JSON.stringify({order,pos,correct}))}catch{}};
- const shell=mk('div','l6-shell l6-overview wm-intro wm-intro-practice');root.replaceChildren(shell);
- const head=mk('header','l6-overview-head'),titles=mk('div','l6-headtext');titles.append(mk('h1','l6-heading','Classroom Practice'),mk('p','l6-zh','课堂练习'));head.append(titles);shell.append(head);
- const panel=mk('section','l6-unit');const progress=mk('p','l6-zh'),prompt=mk('p','l6-en'),choices=mk('div','wm-intro-choices'),status=mk('p','l6-annotation');panel.append(progress,prompt,choices,status);shell.append(panel);
- const nav=mk('div','wm-intro-practice-nav'),prev=mk('button','a1-button','‹ Previous'),next=mk('button','a1-button','Next ›');prev.type=next.type='button';nav.append(prev,next);shell.append(nav);
- function draw(){const qi=order[pos];const q=questions[qi];
- if(typeof qi==='string'){
-  const item=reviews.get(qi);progress.textContent='Question '+(pos+1)+' of '+order.length+' · 第'+(pos+1)+'题，共'+order.length+'题';prompt.textContent='';status.textContent=item.__done?'✅ Correct · 已答对':'';choices.replaceChildren(...window.WMQuizReview.question(item,{index:pos,total:order.length,onRight:r=>{window.WMQuizReview.resolve(1001,r);save();},onWrong:(r,chosen)=>{const pending=window.WMQuizReview.append(1001,r,null,r,chosen);reviews.set(pending.id,pending);if(!order.includes(pending.id))order.push(pending.id);save();}}).children);prev.disabled=pos===0;next.textContent=pos===order.length-1?'Finish · 完成':'Next ›';return;
+ const order=[...new Set((Array.isArray(saved.order)?saved.order:[]).filter(i=>Number.isInteger(i)?i>=0&&i<questions.length:reviews.has(i)))];
+ for(let i=0;i<questions.length;i++)if(!order.includes(i))order.push(i);
+ for(const qid of reviews.keys())if(!order.includes(qid))order.push(qid);
+ let pos=Math.max(0,Math.min(order.length-1,Number(saved.pos)||0)),timer;
+ const correct=saved.correct&&typeof saved.correct==='object'?saved.correct:{};
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify({order,pos,correct}));return true;}catch{return false;}};
+ const done=i=>typeof i==='string'?reviews.get(i)?.__done===true:correct[i]===true;
+ const allDone=()=>questions.every((_,i)=>correct[i]===true)&&!(window.WMQuizReview?.outstanding(1001)||0);
+ const progress=()=> '课堂练习 · '+(pos+1)+' / '+order.length;
+ const nav=()=>window.WMQuizNav.row(pos,order.length,delta=>{
+  clearTimeout(timer);pos+=delta;save();draw();
+ });
+ function reviewAppend(evidence,chosen,origin=null){
+  const pending=window.WMQuizReview?.append(1001,evidence,null,origin,chosen);
+  if(pending){reviews.set(pending.id,pending);if(!order.includes(pending.id))order.push(pending.id);}
+  save();panel.querySelector('.a1-quiz-nav')?.replaceWith(nav());
  }
- answered=correct[qi]===true;progress.textContent='Question '+(pos+1)+' of '+order.length+' · 第'+(pos+1)+'题，共'+order.length+'题';prompt.textContent=q[0]+'\n'+q[1];choices.replaceChildren();status.textContent=answered?'✅ Correct · 已答对':'';q[2].forEach((text,i)=>{const b=mk('button','l6-word',text);b.type='button';b.addEventListener('click',()=>{if(answered)return;const evidence={id:'intro-quiz-'+qi,baseId:'intro-quiz-'+qi,prompt:q[0],choices:q[2],answers:[q[2][q[3]]],extra:q[1],kind:'meaning'};if(i===q[3]){window.WMErrorLedger?.recordQuizCorrect(1001,evidence);answered=true;correct[qi]=true;b.setAttribute('aria-pressed','true');status.textContent='✅ Correct · 答对了';save();}else{const pending=window.WMQuizReview?.append(1001,evidence,null,null,[q[2][i]]);if(pending){reviews.set(pending.id,pending);if(!order.includes(pending.id))order.push(pending.id);}status.textContent='Try again · 再试一次';save();}});choices.append(b);});prev.disabled=pos===0;next.textContent=pos===order.length-1?'Finish · 完成':'Next ›';}
- prev.onclick=()=>{if(pos>0){pos--;answered=false;save();draw();}};next.onclick=()=>{if(pos<order.length-1){pos++;answered=false;save();draw();}else if(questions.every((_,i)=>correct[i]===true)&&!(window.WMQuizReview?.outstanding(1001)||0)){status.textContent='Practice complete · 练习完成';try{localStorage.setItem(id+':complete','1');window.dispatchEvent(new Event('goldy-intro-completion'));}catch{};}else{pos=Math.max(0,order.findIndex(i=>typeof i==='string'?!reviews.get(i)?.__done:correct[i]!==true));answered=false;save();draw();status.textContent='请完成所有题目后再结束练习。';}};draw();
+ function advance(){
+  clearTimeout(timer);timer=setTimeout(()=>{
+   for(let n=1;n<order.length;n++){
+    const next=(pos+n)%order.length;
+    if(!done(order[next])){pos=next;save();draw();return;}
+   }
+   draw();
+  },850);
+ }
+ function finishButton(){
+  const b=mk('button','a1-button intro-quiz-finish','Finish · 完成');b.type='button';
+  b.onclick=()=>{
+   if(!allDone()||!save())return;
+   try{localStorage.setItem(id+':complete','1');window.dispatchEvent(new Event('goldy-intro-completion'));draw();}catch{}
+  };
+  return b;
+ }
+ function draw(){
+  clearTimeout(timer);stopActive();
+  const qi=order[pos];const q=questions[qi];
+  if(typeof qi==='string'){
+   const item=reviews.get(qi);
+   const block=window.WMQuizReview.question(item,{index:pos,total:order.length,onRight:r=>{window.WMQuizReview.resolve(1001,r);save();advance();},onWrong:(r,chosen)=>reviewAppend(r,chosen,r)});
+   panel.replaceChildren(...block.children,nav());
+   if(allDone())panel.append(finishButton());
+   return;
+  }
+  if(!q)return;
+  const head=mk('div','a1-block-heading intro-quiz-heading'),title=mk('h2','',progress());
+  title.append(window.WMQuizNav.badge(done(qi)));
+  const segments=[q[0],q[1],...q[2]].map(text=>({text,locale:/[\u3400-\u9fff]/u.test(text)&&!/[A-Za-z]{2}/u.test(text)?'zh-CN':'en-GB'}));
+  segments[1].locale='zh-CN';
+  head.append(title,speak('getting-started-question-'+qi,segments,'朗读题目'));
+  const prompt=mk('div','intro-quiz-prompt');
+  const english=mk('p','intro-quiz-en',q[0]);english.lang='en';
+  const chinese=mk('p','intro-quiz-zh',q[1]);chinese.lang='zh-CN';prompt.append(english,chinese);
+  const choices=mk('div','a1-ability-answer'),status=mk('p','a1-ability-status intro-quiz-status');
+  status.setAttribute('role','status');
+  const buttons=q[2].map((text,i)=>{
+   const b=mk('button','a1-button',text);b.type='button';
+   b.onclick=()=>{
+    if(done(qi))return;
+    const evidence={id:'intro-quiz-'+qi,baseId:'intro-quiz-'+qi,prompt:q[0],choices:q[2],answers:[q[2][q[3]]],extra:q[1],kind:'meaning'};
+    for(const other of choices.children)delete other.dataset.answerResult;
+    if(i===q[3]){
+     window.WMErrorLedger?.recordQuizCorrect(1001,evidence);correct[qi]=true;
+     const saved=save();markRight(saved?'✓ Correct!':'答对了，但未能保存进度');
+     if(saved)advance();
+    }else{
+     b.dataset.answerResult='wrong';status.dataset.state='wrong';status.textContent='Try again · 再试一次';
+     reviewAppend(evidence,[q[2][i]]);title.firstChild.nodeValue=progress();
+    }
+   };
+   return b;
+  });
+  function markRight(message){
+   title.querySelector('.a1-quiz-check').replaceWith(window.WMQuizNav.badge(true));
+   buttons[q[3]].dataset.answerResult='correct';for(const b of buttons)b.disabled=true;
+   status.dataset.state='correct';status.textContent=message;
+  }
+  choices.append(...buttons);
+  if(done(qi))markRight('✓ 已答对');
+  panel.replaceChildren(head,prompt,choices,status,nav());
+  if(allDone()){
+   let completed=false;try{completed=localStorage.getItem(id+':complete')==='1';}catch{}
+   panel.append(completed?mk('p','a1-assessment-complete','✓ 已完成'):finishButton());
+  }
+ }
+ draw();return ()=>{clearTimeout(timer);stopActive();};
 }
 
 function completion(){

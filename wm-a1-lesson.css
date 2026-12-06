@@ -145,3 +145,24 @@ body.a1-ability [hidden],body[data-skill] .wm-study-page [hidden]{display:none!i
 .a1-class-why{display:block;margin:.35rem 0 0;padding-left:1rem;font-size:.95em;line-height:1.65;color:#2f3542}
 
 .a1-context-tile span,.a1-context-tile small{display:block}
+
+
+/* Flip controls use the existing scene palette on every classroom, not the old green. */
+body.goldy-unified .a1-quiz-nav > button.a1-button {
+  min-width:44px; min-height:44px; justify-content:center; margin:0;
+  border-color:var(--goldy-edge,#d9a7e9); color:#fff;
+  background:var(--goldy-deep,#8a61ac);
+  background:color-mix(in srgb,var(--goldy-deep,#8a61ac) 73%,#23172b);
+}
+body.goldy-unified .a1-quiz-nav > button.a1-button:disabled {opacity:.44;box-shadow:none}
+body.goldy-unified .a1-quiz-nav > button.a1-button:focus-visible {outline:2px solid var(--goldy-deep);outline-offset:2px}
+.wm-intro .intro-quiz-panel[hidden] {display:none}
+.wm-intro .intro-quiz-panel {margin-top:12px;padding:14px;scroll-margin-top:88px;border:1px solid #e0d5c6;border-radius:17px;background:#fffdf7}
+.intro-quiz-heading {display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wm-intro .intro-quiz-heading h2 {font-size:1.1rem;line-height:1.25;margin:0}
+.intro-quiz-prompt {margin:14px 0}
+.intro-quiz-prompt .intro-quiz-en {font-size:1.06rem;line-height:1.38;font-weight:700;margin:0}
+.intro-quiz-prompt .intro-quiz-zh {font-size:.9rem;line-height:1.44;color:#625a6e;margin:4px 0 0}
+.wm-intro .intro-quiz-panel .a1-ability-answer .a1-button {justify-content:flex-start;text-align:left;margin:0;padding:8px 11px}
+.intro-quiz-status {margin:.45rem 0;min-height:1.4rem}
+.intro-quiz-finish {margin-top:12px}
