@@ -122,7 +122,13 @@
   function tile(label, id) {
     return button(label, () => void play([id]), 'a1-tile');
   }
-  const wordMeaning = item => WMStudyWordSenses.describe(item,1);
+  function wordTile(word, meaning, id) {
+    const card=tile('',id);
+    card.append(element('span',word),element('small',meaning));
+    card.classList.add('a1-context-tile');
+    return card;
+  }
+  const wordMeaning = item => item.zh;
   const showWord = item => item.en + '（' + wordMeaning(item) + '）';
   const words = new Map(lesson.words.map(item=>[item.en,item]));
   const am = words.get('am');
@@ -239,7 +245,7 @@
       const examples = element('div', '', 'a1-pool');
       const sounds = ['æ','m','s'].map(ipa => soundsBySymbol.get(ipa));
       audio.registerNarration('pos-intro-am',[audioItem(am.id),wordMeaning(am)]);
-      examples.append(tile(showWord(am),'section-pos-intro-am'), ...sounds.map(sound => tile(sound.en,sound.id)));
+      examples.append(wordTile(am.en,wordMeaning(am),'section-pos-intro-am'), ...sounds.map(sound => tile(sound.en,sound.id)));
       narration.push(audioItem(am.id), wordMeaning(am), ...sounds.map(sound => audioItem(sound.id)));
       block.append(examples);
     } else {
@@ -263,18 +269,18 @@
         const wordCards = [];
         if (sound.ipa === 'j') {
           const my = words.get('my');
-          wordCards.push([showWord(my), my.id, wordMeaning(my)]);
+          wordCards.push([my.en, my.id, wordMeaning(my)]);
         }
-        if (!example) { const meaning=wordMeaning({en:sound.example,zh:sound.exampleZh});wordCards.push([sound.example+'（'+meaning+'）',sound.id+'-example',meaning]); }
+        if (!example) { const meaning=wordMeaning({en:sound.example,zh:sound.exampleZh});wordCards.push([sound.example,sound.id+'-example',meaning]); }
         for (const word of examples) {
           const id = word.en === 'a' && sound.ipa === 'ə' ? 'weak-a' :
             word.en === 'a' && sound.ipa === 'eɪ' ? 'strong-a' : word.id;
-          wordCards.push([showWord(word), id, wordMeaning(word)]);
+          wordCards.push([word.en, id, wordMeaning(word)]);
         }
         groupNarration.push(...wordCards.flatMap(([, id, meaning]) => [audioItem(id), meaning]));
         controls.append(tile(sound.en, sound.id),
           narrationSpeaker(sound.id, groupNarration, '朗读 ' + sound.en + ' 整组'));
-        cards.append(...wordCards.map(([label,id,meaning])=>{const narr='pos-'+id;audio.registerNarration(narr,[audioItem(id),meaning]);return tile(label,'section-'+narr);}));
+        cards.append(...wordCards.map(([label,id,meaning])=>{const narr='pos-'+id;audio.registerNarration(narr,[audioItem(id),meaning]);return wordTile(label,meaning,'section-'+narr);}));
         narration.push(...groupNarration);
         group.append(cards);
         block.append(group);

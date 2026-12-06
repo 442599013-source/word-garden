@@ -55,7 +55,17 @@
     let out = primary;
     for (const [level, olderOrNewer] of Object.entries(other.rounds || {})) {
       const own = primary.rounds[level];
-      if (widerCatalog(own,olderOrNewer) !== -1) continue;
+      const wider=widerCatalog(own,olderOrNewer);
+      const playable=playableIDs(own);
+      const sameRound=own && olderOrNewer && own.schema===olderOrNewer.schema &&
+        own.courseId===olderOrNewer.courseId && own.level===olderOrNewer.level &&
+        Array.isArray(own.levelWords) && Array.isArray(olderOrNewer.levelWords) &&
+        own.levelWords.length===olderOrNewer.levelWords.length &&
+        olderOrNewer.levelWords.every(id=>playable.has(id)) &&
+        !primary.replaying?.[level] && !other.replaying?.[level] &&
+        !own.finished && !olderOrNewer.finished;
+      if (wider!==-1 && !(sameRound && wider===0 &&
+        olderOrNewer.done?.some(id=>!own.done?.includes(id)))) continue;
       const value = combineRounds(own,olderOrNewer);
       if (out === primary) out = {...primary,rounds:{...primary.rounds}};
       out.rounds[level]=value;

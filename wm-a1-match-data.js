@@ -67,13 +67,15 @@
   const vocabularyLevels=[];
   if(window.WMGettingStarted){
     const ids=[];
+    const appended=new Set(window.WMGettingStarted.additions);
     const add=(item,id)=>{words[id]={...item,id,pairType:'meaning'};ids.push(id);};
     // Keep the original word IDs used by 2230 snapshots; only new phrase IDs are added.
     window.WMGettingStarted.practice.word.forEach((item,index)=>{if(!item.introCoverage)add({...item,kind:'word'},'intro-match-'+index);});
-    window.WMGettingStarted.practice.phrase.forEach((item,index)=>{if(!item.interfaceTerm)add(item,'intro-phrase-match-'+index);});
+    window.WMGettingStarted.practice.phrase.forEach((item,index)=>{if(!item.interfaceTerm&&!appended.has(item))add(item,'intro-phrase-match-'+index);});
     // Added words follow all prior pairs; word indices remain append-only for legacy evidence.
-    window.WMGettingStarted.practice.word.forEach((item,index)=>{if(item.introCoverage)add({...item,kind:'word'},'intro-match-'+index);});
+    window.WMGettingStarted.practice.word.forEach((item,index)=>{if(item.introCoverage&&!appended.has(item))add({...item,kind:'word'},'intro-match-'+index);});
     window.WMGettingStarted.practice.phrase.forEach(item=>{if(item.interfaceTerm)add(item,'intro-phrase-match-'+item.id);});
+    for(const item of appended)add({...item,kind:item.id.startsWith('intro-word-')?'word':item.id.startsWith('intro-phrase-')?'phrase':'sentence'},'intro-match-'+item.id);
     vocabularyLevels.push({level:1001,stage:'kindergarten',group:lesson.group,lessons:[],meanings:{},classification:[],sourceWordIds:ids});
   }
   for(const course of Object.values(WMVocabulary4.courses)){

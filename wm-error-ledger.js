@@ -124,7 +124,8 @@ window.WMErrorLedger = (() => {
         const all=window.WMGettingStarted.questionItems||[...data.word,...data.phrase,...data.sentence];
         const qi=/^intro-quiz-(\d+)$/.exec(source);
         const mi=/^intro-match-(\d+)$/.exec(source),pi=/^intro-phrase-match-(\d+)$/.exec(source);
-        const item=qi&&Number(qi[1])>=10?all[Number(qi[1])-10]:mi?data.word[Number(mi[1])]:pi?data.phrase[Number(pi[1])]:null;
+        const item=qi&&Number(qi[1])>=10?all[Number(qi[1])-10]:mi?data.word[Number(mi[1])]:pi?data.phrase[Number(pi[1])]:
+          window.WMGettingStarted.additions?.find(row=>'intro-match-'+row.id===source);
         if(item&&norm(q?.answers?.[0]||card?.zh)===norm(item.zh)&&(!card||norm(card.en)===norm(item.en)))return point('meaning',item.id);
       }
       const formal=/^formal:(\d+):word:(.+)$/.exec(source);

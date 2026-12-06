@@ -164,7 +164,7 @@ window.WMMiniLessonLibrary = (() => {
       const intro=window.WMGettingStarted;
       const qi=isIntro?Number(/^intro-quiz-(\d+)$/.exec(e.sourceId)?.[1]):NaN;
       const originalItem=isIntro&&qi>=10?(intro.questionItems||[...intro.practice.word,...intro.practice.phrase,...intro.practice.sentence])[qi-10]:null;
-      const item=extra||originalItem||(isIntro&&card?intro.practice.word.find(x=>x.introCoverage&&x.en===card.en&&x.zh===card.zh)||intro.cards.find(x=>x[0]===card.en&&x[1]===card.zh):null);
+      const item=extra||originalItem||(isIntro&&card?intro.additions?.find(x=>x.en===card.en&&x.zh===card.zh)||intro.practice.word.find(x=>x.introCoverage&&x.en===card.en&&x.zh===card.zh)||intro.cards.find(x=>x[0]===card.en&&x[1]===card.zh):null);
       const term=Array.isArray(item)?item[0]:item?.en;
       const meaning=Array.isArray(item)?item[1]:item?.zh||item?.main||item?.uses?.[0]?.zh;
       const topic=term||card?.en||(/^intro-quiz-1$/.test(e.sourceId)&&['Growth','Match'].includes(answer)?answer:q.prompt.replace(/[?!.]+$/,''));
@@ -181,7 +181,7 @@ window.WMMiniLessonLibrary = (() => {
       const title=['Error Review: '+topic+' · '+focus[0],'错题小课堂：'+topic+' · '+focus[1]];
       const missing=[];
       const core=term&&meaning?[[term,meaning]]:[];
-      const introRows=intro?.sections?.flatMap(section=>section[2])||[];
+      const introRows=[...(intro?.sections?.flatMap(section=>section[2])||[]),...(intro?.brandRows||[]),...(intro?.interfaceTerms||[])];
       const knowledge=isIntro?introRows.filter(([en])=>term&&en.toLowerCase().includes(term.toLowerCase())).slice(0,3):[];
       if(isIntro&&!knowledge.length&&Number.isInteger(qi)&&qi<10){const sectionByQuestion=[3,2,4,5,6,8,8,3,4,7];knowledge.push(...(intro?.sections?.[sectionByQuestion[qi]]?.[2]||[]));}
       const support=extra?[...formal.practice.phrase,...formal.practice.sentence].filter(row=>row.id===extra.id+'-phrase'||row.id===extra.id+'-sentence').map(row=>[row.en,row.zh]):[];
@@ -189,7 +189,7 @@ window.WMMiniLessonLibrary = (() => {
       if(term&&!meaning)missing.push('原课堂释义待补：'+topic);
       if(!core.length&&!knowledge.length)missing.push('原课堂知识定位待补：'+topic);
       const answerRow=term&&meaning?[term,meaning]:['Correct answer','正确答案：'+answer];
-      const headerItems=[[isIntro?'Lesson 1 · Getting Started':'Lesson '+(Number(e.course)+1),isIntro?'第一课 · 软件介绍与学习指南':'第'+(Number(e.course)+1)+'课'],focus,['Key Classroom Knowledge','原课堂核心知识'],...core,...knowledge.slice(0,1)];
+      const headerItems=[[isIntro?'Lesson 1 · Getting Started':'Lesson '+(Number(e.course)+1),isIntro?'第一课 · 入门指南':'第'+(Number(e.course)+1)+'课'],focus,['Key Classroom Knowledge','原课堂核心知识'],...core,...knowledge.slice(0,1)];
       const combinedEvidence=[];
       if(entry.quiz&&entry.match)combinedEvidence.push(['Classroom Practice: '+entry.quiz+' mistakes. Magic Match: '+entry.match+' mistakes. Total: '+entry.count+'.','课堂练习错 '+entry.quiz+' 次，魔法配对错 '+entry.match+' 次，累计 '+entry.count+' 次。']);
       if(matchEvidence&&e.channel==='quiz'){

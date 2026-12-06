@@ -115,6 +115,8 @@ class Store{
   // keep the same learned/favorite/order keys (including removals and dates).
   if(type==='passage'&&item.id==='intro-passage-1')return 'passage|';
   if(type==='sentence'&&item.id==='intro-sentence-2-0')return 'sentence|home opens the home page. growth opens magic match.';
+  if(this.skill==='writing'&&type==='sentence'&&typeof item.writingSourceEn==='string'&&
+     (item.id==='intro-sentence-brand-2'||item.id==='intro-sentence-brand-3'))return 'sentence|'+normalize(item.writingSourceEn);
   return type+'|'+(type==='passage'&&item.miniLesson?item.id:normalize(item.en));
  }
  hasLearned(type,item){return !!this.learned[this.key(type,item)]}

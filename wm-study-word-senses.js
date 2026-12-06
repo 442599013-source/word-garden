@@ -436,7 +436,8 @@ what d什么（放名词前）|o什么|i什么！（表示惊讶）
       const out=new Map([['代词',['我（宾格；本软件 Me 页面名意译为“我的”）']]]);return out;
     }
     if(key(word.en)==='cotanh')return new Map([['数学记号',['双曲余切函数']]]);
-    if(key(word.en)==='goldy')return new Map([['专有名词',['金耀（本软件的品牌意译；不是通用词义）']]]);
+    if(key(word.en)==='magic')add('名词','魔力');
+    if(key(word.en)==='goldy')return new Map([['专有名词',['可作人名或昵称，没有固定的普通英语词义']]]);
     const corrected=reviewedCorrections[key(word.en)];
     if(corrected){groups.clear();for(const [l,g] of corrected)add(l,g);}
     for(const [l,g] of reviewedAdditions[key(word.en)]||[])add(l,g);

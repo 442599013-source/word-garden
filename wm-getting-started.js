@@ -2,45 +2,83 @@
 (()=>{'use strict';
 const id='goldy-getting-started-1',titleEn='Lesson 1 · Getting Started';
 const sections=[
-['01 · Welcome','欢迎与软件介绍',[
+['01 · Welcome','欢迎',[
 ['Welcome to Goldy Magic English.','欢迎来到金耀魔法英语。'],
 ['This app helps you learn English step by step.','这款软件帮助你循序渐进地学习英语。'],
 ['You can listen, speak, read and write as you learn.','你可以在学习过程中练习听、说、读、写。']]],
-['02 · English Levels','英语学习等级',[
+['02 · English Levels','英语等级',[
 ['The learning path uses six CEFR levels: A1, A2, B1, B2, C1 and C2.','学习路径采用六个 CEFR 等级：A1、A2、B1、B2、C1 和 C2。'],
 ['Start with the level and lesson shown on your learning path.','从学习路径上显示的等级和课程开始。']]],
-['03 · Main Navigation','主导航及主要页面',[
+['03 · Main Navigation','主导航',[
 ['Home opens the home page. Match opens Magic Match.','Home（首页）打开首页。Match（配对）打开魔法配对。'],
-['Class opens Magic Classroom. Me opens your personal page and settings.','Class 打开魔法课堂。Me 打开个人页面和设置。']]],
+['Class opens Magic Classroom. Me opens your personal page and settings.','“课堂”打开魔法课堂。“我的”打开你的个人页面和设置。']]],
 ['04 · Magic Classroom','魔法课堂',[
 ['Magic Classroom teaches words, phrases, sentences and knowledge points.','魔法课堂讲解单词、词组、句子和知识点。'],
-['Read each English line with its Chinese meaning, then listen and repeat.','对照每句英文和中文释义，然后听读并跟读。']]],
+['Read each English line with its Chinese meaning, then listen and repeat.','对照中文释义读每行英文，然后听一遍，再跟读。']]],
 ['05 · Classroom Practice','课堂练习',[
 ['Classroom Practice checks what you have learned in the lesson.','课堂练习检查你在课程中学到的内容。'],
-['Choose an answer, check it and continue to the next question.','选择答案、查看结果，然后继续下一题。'],
+['Choose an answer, check it and continue to the next question.','选择一个答案，核对后继续下一题。'],
 ['Use Next to move forward, Previous to return, Finish to complete the practice, and Back to leave the page.','用 Next 前进，用 Previous 返回，用 Finish 完成本次练习，用 Back 离开页面。'],
 ['A correct answer shows a check mark. Continue to the next question, or Try again after a mistake.','答对时会显示勾号。继续下一题，答错后可以再试一次。']]],
 ['06 · Magic Match','魔法配对',[
 ['Magic Match pairs English words with their Chinese meanings.','魔法配对将英文单词与中文释义配对。'],
 ['Tap a card to hear it. If you make a mistake, the words will be added to your review queue.','点击卡片可以听读。如果配对错误，相关单词会被加入复习队列。']]],
-['07 · Four English Skills','听说读写四大技能',[
+['07 · Four English Skills','四项英语技能',[
 ['Listening, Speaking, Reading and Writing are Light of Wisdom, Blessed Voice, Magic Awakening and Guardian Halo.','听力、口语、阅读和写作分别对应“启蒙之光”“祝福之声”“魔法唤醒”和“守护之环”。'],
 ['Use the words, phrases and sentences from your current lesson.','使用当前课程中的单词、词组和句子进行练习。']]],
-['08 · Personalised Review','个性化错题小课堂',[
+['08 · Personalised Review','个性化复习',[
 ['Personalized Mistake Mini-Lessons appear in the Passages section of Listening and revisit mistakes from practice and matching.','个性化错题小课堂显示在听力训练的听短文模块中，用来回顾课堂练习和配对中的错题。'],
 ['Review the explanation, then try the related learning again.','阅读讲解，然后重新练习相关内容。']]],
-['09 · Settings','设置及朗读操作',[
-['Settings lets you adjust the reading voice and playback speed.','Settings 可以调整朗读音色和播放速度。'],
+['09 · Settings','设置',[
+['Settings lets you adjust the reading voice and playback speed.','你可以在设置中调整朗读音色和播放速度。'],
 ['The reading speed ranges from 0.5× to 1.5×. It changes playback, not your recording speed.','朗读语速范围为 0.5 倍至 1.5 倍。它只改变播放速度，不会改变你的录音速度。'],
 ['Tap a speaker button to play. Tap it again or choose another passage to stop.','点击小喇叭开始播放。再次点击或选择其他段落即可停止当前播放。']]],
-['10 · Learning Progress','学习记录与成长规则',[
+['10 · Learning Progress','学习进度',[
 ['Your lesson progress and practice results are saved as you learn.','学习过程中，课程进度和练习结果会自动保存。'],
 ['Continue from your learning path and review mistakes when they appear.','从学习路径继续学习，并在错题出现时进行复习。']]]
+];
+const brandRows=[
+ [
+  "Our Brand Name",
+  "我们的品牌名称"
+ ],
+ [
+  "Gold",
+  "黄金、金子"
+ ],
+ [
+  "Golden",
+  "金色的、金质的"
+ ],
+ [
+  "Goldy",
+  "可用作人名或昵称，没有固定的普通英语词义。"
+ ],
+ [
+  "Why do we call it Goldy?",
+  "为什么我们将它命名为 Goldy？"
+ ],
+ [
+  "Goldy is our brand name, inspired by gold and the idea of shining.",
+  "Goldy 是我们的品牌名称，灵感来自黄金和闪耀的寓意。"
+ ],
+ [
+  "We call it “金耀” in Chinese.",
+  "我们将它的中文品牌名称定为“金耀”。"
+ ],
+ [
+  "“金耀” is a creative brand name, not a literal translation of Goldy.",
+  "“金耀”是创意品牌命名，并不是 Goldy 的字面翻译。"
+ ]
+];
+const brandPhrases=[
+ ['brand name','品牌名称'],['inspired by','受到……启发'],['the idea of shining','闪耀的寓意'],
+ ['in Chinese','用中文'],['a creative brand name','一个创意品牌名称'],['a literal translation','字面翻译']
 ];
 const cards=[
 // This exact legacy order is a storage contract for existing Magic Match cards.
 // Do not remove or reorder entries merely because a word is no longer used in a sentence.
-['Goldy','金耀'],['Magic','魔法'],['English','英语'],['learn','学习'],['step','步骤'],['step by step','循序渐进地'],['listen','听'],['speak','说'],['read','读'],['write','写'],['level','等级'],['lesson','课程'],['start','开始'],['Home','首页'],['Growth','成长'],['progress','进度'],['Class','课程'],['Me','我的'],['account','账号'],['setting','设置'],['Magic Classroom','魔法课堂'],['word','单词'],['phrase','词组'],['sentence','句子'],['knowledge point','知识点'],['meaning','释义'],['repeat','重复；跟读'],['Classroom Practice','课堂练习'],['check','检查'],['continue','继续'],['question','问题；题目'],['answer','答案'],['Magic Match','魔法配对'],['pair','配对'],['card','卡片'],['tap','点击'],['try again','再试一次'],['Listening','听力'],['Speaking','口语'],['Reading','阅读'],['Writing','写作'],['practise','练习'],['Personalized Mistake Mini-Lesson','个性化错题小课堂'],['Light of Wisdom','启蒙之光'],['Blessed Voice','祝福之声'],['Magic Awakening','魔法唤醒'],['Guardian Halo','守护之环'],['mistake','错误'],['review','复习'],['explanation','讲解'],['voice','音色'],['playback speed','播放速度'],['speaker','小喇叭；扬声器'],['recording','录音'],['button','按钮'],['save','保存'],['result','结果'],['check mark','勾号'],['appear','出现'],['current','当前的'],['select','选择'],['choose','选择'],['Start','开始'],['Next','下一步'],['Previous','上一步'],['Back','返回'],['Listen','收听'],['Play','播放'],['Stop','停止'],['Correct','正确'],['Try again','再试一次'],['Continue','继续'],['Review','复习'],['Match','配对']
+['Goldy','人名或昵称，无固定普通词义'],['Magic','魔法'],['English','英语'],['learn','学习'],['step','步骤'],['step by step','循序渐进地'],['listen','听'],['speak','说'],['read','读'],['write','写'],['level','等级'],['lesson','课程'],['start','开始'],['Home','首页'],['Growth','成长'],['progress','进度'],['Class','课堂'],['Me','我的'],['account','账号'],['setting','设置'],['Magic Classroom','魔法课堂'],['word','单词'],['phrase','词组'],['sentence','句子'],['knowledge point','知识点'],['meaning','释义'],['repeat','跟读'],['Classroom Practice','课堂练习'],['check','检查'],['continue','继续'],['question','题目'],['answer','答案'],['Magic Match','魔法配对'],['pair','配对'],['card','卡片'],['tap','点击'],['try again','再试一次'],['Listening','听力'],['Speaking','口语'],['Reading','阅读'],['Writing','写作'],['practise','练习'],['Personalized Mistake Mini-Lesson','个性化错题小课堂'],['Light of Wisdom','启蒙之光'],['Blessed Voice','祝福之声'],['Magic Awakening','魔法唤醒'],['Guardian Halo','守护之环'],['mistake','错误'],['review','复习'],['explanation','讲解'],['voice','音色'],['playback speed','播放速度'],['speaker','扬声器'],['recording','录音'],['button','按钮'],['save','保存'],['result','结果'],['check mark','勾号'],['appear','出现'],['current','当前的'],['select','选择'],['choose','选择'],['Start','开始'],['Next','下一步'],['Previous','上一步'],['Back','返回'],['Listen','收听'],['Play','播放'],['Stop','停止'],['Correct','正确'],['Try again','再试一次'],['Continue','继续'],['Review','复习'],['Match','配对']
 ];
 const unique=[...new Map(cards.map(x=>[x[0].toLowerCase(),x])).values()];cards.splice(0,cards.length,...unique);
 const phrases=[...new Set(cards.filter(x=>x[0].includes(' ')).map(x=>x[0]))];
@@ -59,18 +97,30 @@ function mount(root){
  const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
  if(location.hash==='#a1-assessment'){renderPractice(root,mk);return;}
  const shell=mk('div','l6-shell l6-overview wm-intro');root.replaceChildren(shell);
- const all=[];let active=null;const shownWords=new Set();
+ const all=[];let active=null;const shownWords=new Set(['goldy']);
  function stopActive(){audio.stop();if(active){icon?.set(active,'speaker',active.dataset.playLabel);active=null;}}
  function speak(id,parts,label){audio.registerNarration(id,parts);const b=mk('button','a1-speaker','');b.type='button';b.dataset.playLabel=label;b.setAttribute('aria-label',label);icon?.set(b,'speaker',label);b.addEventListener('click',async()=>{const wasActive=active===b;stopActive();if(wasActive)return;active=b;icon?.set(b,'stop','停止朗读');await audio.play('section-'+id);if(active===b){active=null;icon?.set(b,'speaker',label);}});return b;}
- const head=mk('header','l6-overview-head');const ht=mk('div','l6-headtext');const titleZh='第一课 · 开启英语魔法之旅';ht.append(mk('h1','l6-heading',titleEn),mk('p','l6-zh',titleZh));
+ const head=mk('header','l6-overview-head');const ht=mk('div','l6-headtext');const titleZh='第一课 · 入门指南';ht.append(mk('h1','l6-heading',titleEn),mk('p','l6-zh',titleZh));
  const courseOpening=[{text:titleEn,locale:'en-GB'},{text:titleZh,locale:'zh-CN'}];
  head.append(ht,speak('getting-started-all',courseOpening,'朗读第一课'));shell.append(head);
+ const brand=mk('article','l6-unit intro-brand');
+ const narration=[];
+ brand.append(mk('h2','l6-heading','Goldy'));
+ narration.push({text:'Goldy',locale:'en-GB'});
+ for(const [en,zh] of brandRows){
+  const row=mk('div','intro-brand-row');
+  row.append(mk('p','l6-en',en),mk('p','l6-zh',zh));
+  brand.append(row);
+  narration.push({text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'});
+ }
+ brand.prepend(speak('getting-started-brand',narration,'朗读品牌讲解'));
+ shell.append(brand);all.push(...narration);
  sections.forEach(([title,zhTitle,rows],si)=>{
   const block=mk('section','l6-overview-type');const hh=mk('header','l6-overview-typehead');const titleWrap=mk('div','l6-overview-type-title');titleWrap.append(mk('h2','l6-heading',title),mk('p','l6-zh',zhTitle));hh.append(titleWrap);const spoken=[];const nodes=[];
   rows.forEach(([en,zh],ri)=>{const unit=mk('article','l6-unit');unit.append(mk('p','l6-en',en),mk('p','l6-zh',zh));const terms=cards.filter(([w])=>new RegExp('(^|[^A-Za-z])'+w.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')+'([^A-Za-z]|$)','i').test(en)&&!shownWords.has(w.toLowerCase()));if(ri===rows.length-1){
    const extra=additionalTermsBySection[si]||[];
    for(const row of cards)if(extra.includes(row[0])&&!shownWords.has(row[0].toLowerCase())&&!terms.includes(row))terms.push(row);
-  }terms.forEach(([w])=>shownWords.add(w.toLowerCase()));const grid=mk('div','l6-wordgrid');terms.forEach(([word,rawMeaning])=>{const meaning=/\s/.test(word)?rawMeaning:WMStudyWordSenses.describe({en:word,zh:rawMeaning},1001);const c=mk('button','l6-word');c.type='button';c.append(mk('span','l6-en',word),mk('span','l6-zh',meaning));c.addEventListener('click',()=>{stopActive();audio.registerNarration(id+'-card-'+word,[{text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}]);audio.play('section-'+id+'-card-'+word);});grid.append(c);});if(grid.childElementCount)unit.append(grid);nodes.push(unit);spoken.push({text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'});terms.forEach(([word,meaning])=>spoken.push({text:word,locale:'en-GB'},{text:/\s/.test(word)?meaning:WMStudyWordSenses.describe({en:word,zh:meaning},1001),locale:'zh-CN'}));unit.dataset.learningUnit='true';});
+  }terms.forEach(([w])=>shownWords.add(w.toLowerCase()));const grid=mk('div','l6-wordgrid');terms.forEach(([word,rawMeaning])=>{const meaning=rawMeaning;const c=mk('button','l6-word');c.type='button';c.append(mk('span','l6-en',word),mk('span','l6-zh',meaning));c.addEventListener('click',()=>{stopActive();audio.registerNarration(id+'-card-'+word,[{text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}]);audio.play('section-'+id+'-card-'+word);});grid.append(c);});if(grid.childElementCount)unit.append(grid);nodes.push(unit);spoken.push({text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'});terms.forEach(([word,meaning])=>spoken.push({text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}));unit.dataset.learningUnit='true';});
   // Use the exact rendered learning units. Re-scanning every row here used to
   // read repeated word cards that were no longer visible on the page.
   const sectionOpening=[{text:title,locale:'en-GB'},{text:zhTitle,locale:'zh-CN'}];
@@ -78,9 +128,9 @@ function mount(root){
  });
  audio.registerNarration('getting-started-all',[...courseOpening,...all]);
  const ui=mk('section','l6-overview-type');const uiHead=mk('header','l6-overview-typehead');
- uiHead.append(mk('h2','l6-heading','界面词汇'));
+ uiHead.append(mk('h2','l6-heading','Interface Vocabulary'),mk('p','l6-zh','界面词汇'));
  const uiSpeak=interfaceTerms.flatMap(([en,zh])=>[{text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'}]);
- uiHead.append(speak('getting-started-ui',uiSpeak,'朗读界面词汇'));ui.append(uiHead);
+ uiHead.append(speak('getting-started-ui',[{text:'Interface Vocabulary',locale:'en-GB'},{text:'界面词汇',locale:'zh-CN'},...uiSpeak],'朗读界面词汇'));ui.append(uiHead);
  const uiGrid=mk('div','l6-wordgrid');
  interfaceTerms.forEach(([en,zh],i)=>{const card=mk('button','l6-word','');card.type='button';
    card.append(mk('span','l6-en',en),mk('span','l6-zh',zh));
@@ -88,8 +138,29 @@ function mount(root){
    uiGrid.append(card);
  });
  ui.append(uiGrid);shell.append(ui);
- audio.registerNarration('getting-started-all',[...courseOpening,...all,...uiSpeak]);
- const done=mk('p','l6-zh','课堂展示重点词；本课完整词汇共 '+practice.word.length+' 个，全部进入课堂练习、魔法配对及听说读写。');shell.append(done);
+ const extra=mk('section','l6-overview-type');
+ extra.append(mk('h2','l6-heading','Vocabulary'),mk('p','l6-zh','词汇'));
+ const extraGrid=mk('div','l6-wordgrid');
+ const extraSpeech=[{text:'Vocabulary',locale:'en-GB'},{text:'词汇',locale:'zh-CN'}];
+ for(const [word,meaning] of Object.entries(newContextMeanings)){
+  if(shownWords.has(word)||interfaceTerms.some(([en])=>en.toLowerCase()===word)||['gold','golden'].includes(word))continue;
+  const card=mk('button','l6-word');card.type='button';
+  card.append(mk('span','l6-en',word),mk('span','l6-zh',meaning));
+  const parts=[{text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}];
+  card.onclick=()=>{stopActive();audio.registerNarration('intro-context-'+word,parts);audio.play('section-intro-context-'+word);};
+  extraGrid.append(card);extraSpeech.push(...parts);
+ }
+ for(const [en,zh] of brandPhrases){
+  const card=mk('button','l6-word');card.type='button';
+  card.append(mk('span','l6-en',en),mk('span','l6-zh',zh));
+  const parts=[{text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'}];
+  const key='intro-brand-phrase-'+en.replaceAll(' ','-');
+  card.onclick=()=>{stopActive();audio.registerNarration(key,parts);audio.play('section-'+key);};
+  extraGrid.append(card);extraSpeech.push(...parts);
+ }
+ extra.append(extraGrid);shell.append(extra);
+ audio.registerNarration('getting-started-all',[...courseOpening,...all,{text:"Interface Vocabulary",locale:"en-GB"},{text:"界面词汇",locale:"zh-CN"},...uiSpeak,...extraSpeech]);
+ const done=mk('p','l6-zh','本课完整词汇共 '+practice.word.length+' 个，全部进入课堂练习、魔法配对及听说读写。');shell.append(done);
  const actions=mk('div','a1-assessment-actions');
  const start=mk('button','a1-button','课堂练习');start.type='button';start.dataset.classroomPractice='1001';
  start.addEventListener('click',()=>{stopActive();history.replaceState(null,'','sentence-game.html?level=1001#a1-assessment');renderPractice(root,mk);root.scrollIntoView({block:'start'});});
@@ -139,16 +210,229 @@ Object.assign(coverageGlosses,{
  spelling:'名词：拼写、拼法；实义动词：拼写、意味着（spell 的现在分词）',
  pause:'名词：暂停、停顿；实义动词：暂停、停顿'
 });
+interfaceTerms.push(
+ ["Listening", "听力"],
+ ["Speaking", "口语"],
+ ["Reading", "阅读"],
+ ["Writing", "写作"],
+ ["Favorites only", "仅看收藏"],
+ ["On", "开"],
+ ["Off", "关"],
+ ["All", "全部"],
+ ["Item", "单项"],
+ ["Finish", "完成"],
+ ["Start", "开始"],
+ ["Back", "返回"],
+ ["Back to Me", "返回“我的”"],
+ ["Back to activities", "返回活动"],
+ ["Close", "关闭"],
+ ["Settings", "设置"],
+ ["Select course", "选择课程"],
+ ["Select level", "选择关卡"],
+ ["Magic Classroom", "魔法课堂"],
+ ["Classroom Practice", "课堂练习"],
+ ["Magic Match", "魔法配对"],
+ ["Intensive Practice", "强化训练"],
+ ["Course path", "学习路线"],
+ ["Growth", "成长"],
+ ["Progress", "进度"],
+ ["Learning records", "学习记录"],
+ ["Reading speed", "朗读语速"],
+ ["Voice", "音色"],
+ ["Recording", "录音"],
+ ["Record", "录音"],
+ ["Stop", "停止"],
+ ["Retry", "重试"],
+ ["Try again", "重新作答"],
+ ["Next Level", "下一关"],
+ ["Hint", "提示"],
+ ["New Batch", "新的一批"],
+ ["Pending", "待完成"],
+ ["Completed", "已完成"],
+ ["Waiting to sync", "待同步"],
+ ["All courses", "全部课程"],
+ ["Help & Settings", "帮助与设置"],
+ ["Choose a level", "选择关卡"],
+ ["Listening Practice", "听力练习"],
+ ["Speaking Practice", "口语练习"],
+ ["Reading Practice", "阅读练习"],
+ ["Writing Practice", "写作练习"],
+ ["Progress saved", "进度已保存"],
+ ["Refresh", "刷新"],
+ ["Account", "账号"],
+ ["Log in", "登录"],
+ ["Create account", "创建账号"],
+ ["Log out", "退出登录"],
+ ["Email", "邮箱"],
+ ["Password", "密码"],
+ ["Confirm password", "确认密码"],
+ ["Reset password", "重置密码"],
+ ["Show answer", "查看答案"],
+ ["Hide answer", "隐藏答案"],
+ ["Listen", "收听"],
+ ["Check", "检查"],
+ ["Clear", "清除"],
+ ["Continue", "继续"],
+ ["Learning Stats", "学习统计"],
+ ["All items", "全部项目"],
+ ["Regular practice", "普通练习"],
+ ["Pronunciation", "发音"],
+ ["Sound effects", "音效"],
+ ["Lesson complete", "课程已完成"],
+ ["Level Complete", "关卡已完成"],
+ ["Board Cleared", "棋盘已清空"],
+ ["Playing", "正在播放"],
+ ["Paused", "已暂停"],
+ ["Loading", "正在准备语音"],
+ ["Learned words", "已学会单词"],
+ ["Failed to fetch / Retry", "获取失败／重试"],
+ ["Results", "结果"],
+ ["Correct", "正确"],
+ ["Word meaning", "词义"],
+ ["Show meaning", "显示释义"],
+ ["Hide meaning", "隐藏释义"],
+ ["Courses", "课程"],
+ ["Study", "学习"],
+ ["Level", "等级"],
+ ["Categories", "分类"],
+ ["Filter", "筛选"]
+);
 const interfacePhrase={id:'intro-phrase-interface-sleep-timer',en:'Sleep timer',zh:'睡眠定时器',interfaceTerm:true,introCoverage:true};
 const originalPhrases=practice.phrase.slice();
 practice.phrase.push(interfacePhrase);
-const coverageSources=[titleEn,...sections.flatMap(([title,,rows])=>[title,...rows.map(([en])=>en)]),...cards.map(([en])=>en),...interfaceTerms.map(([en])=>en),...knowledgeQuestions.flatMap(q=>[q[0],...q[2]])];
+const addedGlosses={
+ "activities": "名词：活动（activity 的复数）",
+ "batch": "名词：一批、一批次；实义动词：分批处理",
+ "board": "名词：板、棋盘、委员会、膳宿；实义动词：登上、寄宿",
+ "brand": "名词：品牌、牌子、类型；实义动词：打上烙印、给……贴标签",
+ "call": "名词：电话、呼叫、要求；实义动词：称呼、打电话、呼叫、拜访",
+ "categories": "名词：类别（category 的复数）",
+ "clear": "形容词：清楚的、透明的、畅通的；副词：完全地；实义动词：清除、使畅通、放晴；名词：空旷处（in the clear 表示脱离危险）",
+ "cleared": "实义动词：清除、获准、放晴（clear 的过去式或过去分词）",
+ "close": "实义动词：关闭、结束；形容词：近的、亲密的、接近的；副词：靠近；名词：结束",
+ "completed": "实义动词：完成、填写（complete 的过去式或过去分词）；形容词：已完成的",
+ "confirm": "实义动词：确认、证实、批准",
+ "course": "名词：课程、路线、进程、一道菜；实义动词：奔流",
+ "courses": "名词：课程、路线、菜肴（course 的复数）；实义动词：奔流（course 的第三人称单数）",
+ "create": "实义动词：创造、创建、引起",
+ "creative": "形容词：有创造力的、创意的；名词：创意工作者",
+ "effects": "名词：效果、影响、个人财物（effect 的复数）；实义动词：实现、使发生（effect 的第三人称单数）",
+ "email": "名词：电子邮件、电子邮件系统；实义动词：发电子邮件",
+ "failed": "实义动词：失败、未能、未通过（fail 的过去式或过去分词）；形容词：失败的",
+ "fetch": "实义动词：去取、接来、售得、获取数据；名词：接抛物游戏（常指狗取回抛出的物品）",
+ "filter": "名词：过滤器、筛选条件、滤镜；实义动词：过滤、筛选",
+ "gold": "名词：黄金、金子、金色、金牌；形容词：金色的、金制的",
+ "golden": "形容词：金色的、金质的、珍贵的、绝佳的",
+ "help": "名词：帮助、帮手；实义动词：帮助、改善",
+ "hide": "实义动词：隐藏、躲藏、隐瞒；名词：兽皮、隐蔽观察处",
+ "hint": "名词：提示、暗示、少许；实义动词：暗示",
+ "idea": "名词：想法、主意、概念",
+ "inspired": "形容词：有灵感的、巧妙的；实义动词：启发、激励（inspire 的过去式或过去分词）",
+ "intensive": "形容词：密集的、强化的、集约的",
+ "interface": "名词：界面、接口、交界面；实义动词：连接、交互",
+ "item": "名词：项目、物品、条目、一则新闻",
+ "items": "名词：项目、物品、条目（item 的复数）",
+ "literal": "形容词：字面上的、逐字的、确切的；名词：字面量",
+ "loading": "名词：装载、加载；实义动词：装载、加载（load 的现在分词）",
+ "log": "名词：日志、原木；实义动词：记录、伐木",
+ "mean": "实义动词：意思是、意指、意味着、打算；形容词：刻薄的、吝啬的、平均的；名词：平均值",
+ "name": "名词：名字、名称、名声；实义动词：命名、说出名字、任命",
+ "off": "副词：离开、断开；介词：离开、偏离；形容词：关闭的、变质的",
+ "our": "限定词：我们的",
+ "out": "副词：向外、在外、出局；介词：从……出去；形容词：外出的、熄灭的；名词：出路；实义动词：公开某人的隐私",
+ "password": "名词：密码、口令",
+ "paused": "实义动词：暂停、停顿（pause 的过去式或过去分词）",
+ "pending": "形容词：待定的、待处理的；介词：在等待……期间",
+ "playing": "实义动词：玩、演奏、播放、比赛（play 的现在分词）；名词：演奏、比赛表现",
+ "pronunciation": "名词：发音、读音",
+ "record": "名词：记录、纪录、唱片；实义动词：记录、录音、录像；形容词：创纪录的",
+ "records": "名词：记录、纪录、唱片（record 的复数）；实义动词：记录、录制（record 的第三人称单数）",
+ "refresh": "实义动词：刷新、使恢复精力、使记起",
+ "regular": "形容词：定期的、常规的、规则的；名词：常客、固定成员",
+ "reset": "实义动词：重置、重新设置（也作过去式或过去分词）；名词：重置",
+ "retry": "实义动词：重试、重新审理；名词：重试",
+ "shining": "实义动词：发光、照耀、擦亮（shine 的现在分词）；形容词：闪亮的、杰出的",
+ "show": "实义动词：显示、展示、表明、指引；名词：演出、节目、展览",
+ "sound": "名词：声音、海峡；实义动词：发声、鸣响、测深；系动词：听起来；形容词：健全的、可靠的、酣畅的；副词：酣畅地",
+ "stats": "名词：统计数据（statistics 的非正式简称）",
+ "study": "名词：学习、研究、书房；实义动词：学习、研究、仔细观察",
+ "sync": "名词：同步；实义动词：使同步、同步",
+ "translation": "名词：翻译、译文、平移",
+ "vocabulary": "名词：词汇、词汇量、词汇表",
+ "waiting": "实义动词：等候、等待（wait 的现在分词）；名词：等候；形容词：等候中的",
+ "we": "代词：我们（主格）",
+ "why": "副词：为什么；感叹词：哎呀；名词：原因"
+};
+const newContextMeanings={
+ "activities": "活动",
+ "batch": "批次",
+ "board": "棋盘",
+ "brand": "品牌",
+ "call": "称呼",
+ "categories": "类别",
+ "clear": "清除",
+ "cleared": "已清空",
+ "close": "关闭",
+ "completed": "已完成",
+ "confirm": "确认",
+ "course": "课程",
+ "courses": "各门课程",
+ "create": "创建",
+ "creative": "创意的",
+ "effects": "效果",
+ "email": "邮箱",
+ "failed": "失败",
+ "fetch": "获取",
+ "filter": "筛选",
+ "gold": "黄金",
+ "golden": "金色的",
+ "help": "帮助",
+ "hide": "隐藏",
+ "hint": "提示",
+ "idea": "想法",
+ "inspired": "受到启发",
+ "intensive": "强化的",
+ "interface": "界面",
+ "item": "项目",
+ "items": "各个项目",
+ "literal": "字面上的",
+ "loading": "正在加载",
+ "log": "记录",
+ "mean": "意思是",
+ "name": "名称",
+ "off": "关",
+ "our": "我们的",
+ "out": "向外",
+ "password": "密码",
+ "paused": "已暂停",
+ "pending": "待处理的",
+ "playing": "正在播放",
+ "pronunciation": "发音",
+ "record": "录音",
+ "records": "记录",
+ "refresh": "刷新",
+ "regular": "常规的",
+ "reset": "重置",
+ "retry": "重试",
+ "shining": "闪耀",
+ "show": "显示",
+ "sound": "声音",
+ "stats": "统计数据",
+ "study": "学习",
+ "sync": "同步",
+ "translation": "翻译",
+ "vocabulary": "词汇",
+ "waiting": "等待",
+ "we": "我们",
+ "why": "为什么"
+};
+const coverageSources=[titleEn,"Interface Vocabulary","What does mean Question of",...brandRows.map(row=>row[0]),...sections.flatMap(([title,,rows])=>[title,...rows.map(([en])=>en)]),...cards.map(([en])=>en),...interfaceTerms.map(([en])=>en),...knowledgeQuestions.flatMap(q=>[q[0],...q[2]])];
 const covered=new Set(practice.word.map(w=>w.en.toLowerCase()));
 const coverageContexts=new Map();
 for(const source of coverageSources){
  for(const token of source.match(/\b[A-Za-z]+(?:[’'-][A-Za-z]+)*\b/g)||[]){
   const k=token.toLowerCase();if(covered.has(k))continue;
-  if(!Object.hasOwn(coverageGlosses,k))throw Error('Lesson 1 vocabulary coverage missing reviewed entry: '+token);
+  if(!Object.hasOwn(coverageGlosses,k)&&!Object.hasOwn(addedGlosses,k))throw Error('Lesson 1 vocabulary coverage missing reviewed entry: '+token);
   if(!coverageContexts.has(k))coverageContexts.set(k,source);
  }
 }
@@ -183,6 +467,55 @@ function coverageMeaningQuestions(items){
 }
 const practiceQuestions=[...knowledgeQuestions,...meaningQuestions(originalWords,'单词'),...meaningQuestions(originalPhrases,'词组'),...meaningQuestions(practice.sentence,'短句'),...(matchWord?meaningQuestions([matchWord],'单词').map(q=>[q[0],q[1],[q[2][0],'成长','首页'],0]):[]),...coverageMeaningQuestions(coverageWords),['What does "Sleep timer" mean?','请选择这个词组的正确中文释义。',[interfacePhrase.zh,'音色设置','配对进度'],0]];
 
+
+// Append after all 1709 questions and match records to keep historical positions stable.
+// Each set lists the specific prompts whose two alternatives were reviewed together.
+const reviewedChoices=new Map();
+for(const [prompts,first,second] of [
+ ["activities|categories|effects|items|records|courses|stats","密码","发音"],
+ ["batch|board|email|filter|gold|help|hint|idea|interface|item|log|password|pronunciation|record|sound|vocabulary","课程等级","播放速度"],
+ ["brand|name|course|translation|study","定时器","复习队列"],
+ ["call|clear|close|confirm|create|fetch|hide|mean|refresh|reset|retry|show|sync","跟读","收藏"],
+ ["cleared|completed|failed|inspired|paused|pending|playing|waiting|loading","拼写","发音"],
+ ["creative|golden|intensive|literal|regular|shining","当前的","上一个的"],
+ ["off|our|out|we|why","开始","题目"],
+ ["brand name|inspired by|the idea of shining|in Chinese|a creative brand name|a literal translation|English Levels|Four English Skills|Main Navigation|Interface Vocabulary|Our Brand Name|Getting Started|Word meaning","学习统计","听力练习"],
+ ["Personalised Review|Intensive Practice|Regular practice|Listening Practice|Speaking Practice|Reading Practice|Writing Practice","首页","音效"],
+ ["Learning Progress|Learning records|Learning Stats|Course path|Reading speed|Sound effects","词义","品牌名称"],
+ ["Favorites only|All courses|All items|Learned words","下一关","上一条"],
+ ["Back to Me|Back to activities|Select course|Select level|Choose a level|Next Level|New Batch","保存进度","隐藏答案"],
+ ["Waiting to sync|Progress saved|Lesson complete|Level Complete|Board Cleared|Failed to fetch / Retry","正在录音","暂停播放"],
+ ["Log in|Create account|Log out|Confirm password|Reset password|Help & Settings","选择关卡","显示释义"],
+ ["Show answer|Hide answer|Show meaning|Hide meaning","开始录音","退出登录"]
+]){
+ for(const prompt of prompts.split('|'))reviewedChoices.set(prompt,[first,second]);
+}
+const additions=[];
+function appendTeachingItem(type,item){
+ practice[type].push(item);
+ additions.push(item);
+ questionItems.push(item);
+ const label={word:'单词',phrase:'词组',sentence:'短句'}[type];
+ const alternatives=type==='sentence'?['轻点卡片即可听到读音。','学习时可以练习听、说、读、写。']:reviewedChoices.get(item.en);
+ if(!alternatives)throw Error('Missing reviewed choices for '+item.en);
+ const choices=[item.zh,...alternatives];
+ if(new Set(choices).size!==3)throw Error('Ambiguous options for '+item.en);
+ practiceQuestions.push(['What does "'+item.en+'" mean?','请选择这个'+label+'的正确中文释义。',choices,0]);
+}
+for(const [en,zh] of Object.entries(addedGlosses)){
+ appendTeachingItem('word',{id:'intro-word-new-'+en,en,zh,sourceText:coverageContexts.get(en),introCoverage:true});
+}
+const extraPhrases=[...brandPhrases,...sections.map(([title,zh])=>[title.split(' · ')[1],zh]).filter(([en])=>en.includes(' ')),brandRows[0],['Getting Started','入门指南'],['Interface Vocabulary','界面词汇'],...interfaceTerms.filter(([en])=>en.includes(' '))];
+const seen=new Set(practice.phrase.map(x=>x.en.toLowerCase()));
+for(const [en,zh] of extraPhrases){
+ if(seen.has(en.toLowerCase()))continue;
+ seen.add(en.toLowerCase());
+ appendTeachingItem('phrase',{id:'intro-phrase-new-'+en.toLowerCase().replace(/[^a-z]+/g,'-'),en,zh});
+}
+for(const [index,[en,zh]] of brandRows.slice(4).entries()){
+ appendTeachingItem('sentence',{id:'intro-sentence-brand-'+index,en,zh});
+}
+
 function displayedPracticeQuestion(index){
  const source=practiceQuestions[index];if(!source)return null;
  const q=[source[0],source[1],[...source[2]],source[3]];
@@ -201,7 +534,7 @@ function renderPractice(root,mk){
  let pos=Math.max(0,Math.min(order.length-1,Number(saved.pos)||0)),answered=false;const correct=saved.correct&&typeof saved.correct==='object'?saved.correct:{};
  const save=()=>{try{localStorage.setItem(key,JSON.stringify({order,pos,correct}))}catch{}};
  const shell=mk('div','l6-shell l6-overview wm-intro wm-intro-practice');root.replaceChildren(shell);
- const head=mk('header','l6-overview-head'),titles=mk('div','l6-headtext');titles.append(mk('h1','l6-heading','Classroom Practice'),mk('p','l6-zh','第一课 · 软件介绍与学习指南'));head.append(titles);shell.append(head);
+ const head=mk('header','l6-overview-head'),titles=mk('div','l6-headtext');titles.append(mk('h1','l6-heading','Classroom Practice'),mk('p','l6-zh','课堂练习'));head.append(titles);shell.append(head);
  const panel=mk('section','l6-unit');const progress=mk('p','l6-zh'),prompt=mk('p','l6-en'),choices=mk('div','wm-intro-choices'),status=mk('p','l6-annotation');panel.append(progress,prompt,choices,status);shell.append(panel);
  const nav=mk('div','wm-intro-practice-nav'),prev=mk('button','a1-button','‹ Previous'),next=mk('button','a1-button','Next ›');prev.type=next.type='button';nav.append(prev,next);shell.append(nav);
  function draw(){const qi=order[pos];const q=questions[qi];
@@ -217,10 +550,11 @@ function completion(){
   const correct=JSON.parse(localStorage.getItem(id+':assessment')||'{}')?.correct||{};
   const recorded=localStorage.getItem(id+':complete')==='1';
   const pending=window.WMQuizReview?.outstanding(1001)??['goldy-quiz-review','goldy-quiz-review-local-v1'].reduce((n,k)=>n+(JSON.parse(localStorage.getItem(k)||'{}')['1001']||[]).length,0);
+  const grandfathered=recorded&&Array.from({length:245},(_,i)=>correct[i]===true).every(Boolean);
   const all=practiceQuestions.every((_,i)=>correct[i]===true)&&!pending;
-  return {current:recorded&&all,legacy:recorded&&!all&&knowledgeQuestions.every((_,i)=>correct[i]===true)};
+  return {current:recorded&&all,englishUnlocked:recorded&&(all||grandfathered),legacy:recorded&&!all&&knowledgeQuestions.every((_,i)=>correct[i]===true)};
  }catch{return {current:false,legacy:false};}
 }
 function complete(){return completion().current;}
-window.WMGettingStarted={id,number:1001,displayNumber:1,titleZh:'第一课 · 开启英语魔法之旅',sections,cards,practice,practiceQuestions,questionItems,displayedPracticeQuestion,mount,complete,completion};
+window.WMGettingStarted={id,number:1001,displayNumber:1,titleZh:'第一课 · 入门指南',sections,cards,brandRows,interfaceTerms,additions,practice,practiceQuestions,questionItems,displayedPracticeQuestion,mount,complete,completion};
 })();

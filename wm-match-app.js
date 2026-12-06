@@ -21,7 +21,7 @@ const params=new URLSearchParams(location.search),requested=Number(params.get('l
  store.v6493=true;
 }
 store=window.WMMatchSaveRecovery?.recover(KEY,store,localStorage,window.GoldyLearningMerge)||store;
-const displayOrder=n=>window.WMNounCourseNav?.displayed(n)|| (n===1001?1:n>=1&&n<=5?n+1:n===201?3.5:n===6?7:n>=7&&n<=10?n+10:n+20);const displayLabel=n=>n===201?'拼读':'第'+displayOrder(n)+'课';const choiceLabel=n=>n===1001?'第1课：软件介绍与学习指南':displayLabel(n);const matchCefr=n=>window.WMCEFR?.label(n)||'待分级';const FLOW=window.WMFormalCourseFlow,lessonOrder=FLOW.formal.filter(n=>DATA.levels.some(p=>p.level===n));
+const displayOrder=n=>window.WMNounCourseNav?.displayed(n)|| (n===1001?1:n>=1&&n<=5?n+1:n===201?3.5:n===6?7:n>=7&&n<=10?n+10:n+20);const displayLabel=n=>n===201?'拼读':'第'+displayOrder(n)+'课';const choiceLabel=n=>n===1001?'第1课：入门指南':displayLabel(n);const matchCefr=n=>window.WMCEFR?.label(n)||'待分级';const FLOW=window.WMFormalCourseFlow,lessonOrder=FLOW.formal.filter(n=>DATA.levels.some(p=>p.level===n));
 const nextLevel=n=>{const next=FLOW.next(n);return lessonOrder.includes(next)?next:undefined};
 const previousLevel=n=>FLOW.previous(n);
 const validLevel=n=>DATA.levels.some(p=>p.level===n),explicitLevel=params.has('level')||params.get('from')==='journey'||params.get('choose')==='1';function levelCompleted(n){const snap=store.completedRounds?.[n]||(store.rounds[n]?.finished?store.rounds[n]:null);if(n===1001){const official=DATA.levels.find(p=>p.level===n)?.sourceWordIds||[];return !!snap?.finished&&Array.isArray(snap.levelWords)&&official.every(id=>snap.levelWords.includes(id));}return store.completed[n]===true||store.rounds[n]?.finished===true;}

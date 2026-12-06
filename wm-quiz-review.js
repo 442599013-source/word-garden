@@ -54,7 +54,7 @@ window.WMQuizReview=(function(){
     const sentence=qi>=10?intro.questionItems?.[qi-10]:null;
     // 1625 was not released. If a test save contains an old coverage-question copy,
     // refresh only the rendered question. Keep IDs, attempts, dates and raw evidence.
-    if(sentence?.introCoverage){
+    if(sentence && qi>=10){
       const current=intro.displayedPracticeQuestion?.(qi);
       return current?{...q,prompt:current[0],extra:current[1],choices:[...current[2]],answers:[current[2][current[3]]],multi:false}:q;
     }

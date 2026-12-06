@@ -36,7 +36,7 @@
   if (window.WMGettingStarted) catalog.unshift({id:window.WMGettingStarted.id,number:1001,displayNumber:1,type:'pronunciation',code:'1YY1',titleZh:window.WMGettingStarted.titleZh});
   // Presentation order is independent of the original stable course identifiers.
   if (window.WMGettingStarted) for (const entry of catalog) {
-    if (entry.number === 1001) { entry.titleZh = '第1课：软件介绍与学习指南'; continue; }
+    if (entry.number === 1001) { entry.titleZh = '第1课：入门指南'; continue; }
     if (entry.number === 201) continue;
     entry.displayNumber = entry.number <= 6 ? entry.number + 1 : entry.number + 10;
     entry.titleZh = entry.titleZh.replace(/^第[一二三四五六七八九十百零\d]+课/, '第' + entry.displayNumber + '课');

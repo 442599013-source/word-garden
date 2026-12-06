@@ -197,8 +197,7 @@
     const prep=prepCard(word,use);if(prep)parts.push(...prepData.narration(prep));
     return parts;
   }
-  const wordMeaning=word=>WMStudyWordSenses.describe(word,number);
-  const cardNarration=(word,uses)=>[en(word.en),zh(wordMeaning(word)),...uses.flatMap(use=>narration(word,use,false))];
+  const cardNarration=(word,uses)=>uses.flatMap((use,i)=>narration(word,use,number!==3||i===0));
   const multi=(number===3?WMVocabulary4.targets:targets).filter(word=>new Set(word.uses.map(use=>use.part)).size>1);
   function mount(root){
     const audio=WMA1Audio;
@@ -303,7 +302,7 @@
     }
     function card(word,uses,prefix){
       const card=node('article','','a1-vocabulary-word');
-      card.append(heading(word.en,prefix+'-'+word.id,cardNarration(word,uses),'h3'),node('p',wordMeaning(word),'a1-word-senses'));
+      card.append(heading(word.en,prefix+'-'+word.id,cardNarration(word,uses),'h3'));
       for(const use of uses){
         const box=node('div','','a1-vocabulary-use');
         box.append(
@@ -386,7 +385,7 @@
       const example=entries.find(({word})=>word.en===entry.example)||entries[0];
       const rest=entries.filter(item=>item!==example);
       const articles=part==='d'?teachingData.words.filter(word=>word.exampleOnly):[];
-      const readEntries=items=>items.flatMap(({word,uses})=>cardNarration(word,uses));
+      const readEntries=items=>items.flatMap(({word,uses})=>uses.flatMap(use=>narration(word,use)));
       const L3=number===3?lesson3Overview:null;
       const blurbParts=part==='n'&&number===5&&WMVocabulary4.nounArticleIntro
         ? WMVocabulary4.nounArticleIntro.split(/\n\n+/).filter(Boolean).map(t=>t.trim())

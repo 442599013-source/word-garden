@@ -42,8 +42,8 @@
   if(english&&/^Choose a level!?\s*[·/]\s*选择关卡$/i.test(body))return 'Choose a level';
   if(english&&/^Level Complete!?\s*[·/]\s*(?:本关完成|本关已完成)$/i.test(body))return 'Level Complete';
   if(english&&/^第\s*\d+\s*课$/.test(body))return prefix+'Lesson '+body.match(/\d+/)[0]+count;
-  if(english&&/^第1课：软件介绍与学习指南(?:\s*[·/]\s*A1)?(?:\s*✓)?$/.test(body))return 'Lesson 1: Getting Started'+(body.includes('A1')?' · A1':'')+(body.endsWith('✓')?' ✓':'');
-  if(english&&/^A1\s*[·/]\s*第\s*\d+\s*课/.test(body))return 'A1 · Lesson '+body.match(/第\s*(\d+)/)[1]+(body.includes('软件介绍与学习指南')?': Getting Started':'');
+  if(english&&/^第1课：入门指南(?:\s*[·/]\s*A1)?(?:\s*✓)?$/.test(body))return 'Lesson 1: Getting Started'+(body.includes('A1')?' · A1':'')+(body.endsWith('✓')?' ✓':'');
+  if(english&&/^A1\s*[·/]\s*第\s*\d+\s*课/.test(body))return 'A1 · Lesson '+body.match(/第\s*(\d+)/)[1]+(body.includes('入门指南')?': Getting Started':'');
   if(english&&/^第\s*\d+\s*课\s*[·/]\s*(?:A1|待分级)(?:\s*✓)?$/.test(body))return 'Lesson '+body.match(/\d+/)[0]+' · '+(body.includes('A1')?'A1':'Unclassified')+(body.endsWith('✓')?' ✓':'');
   if(english&&/^选择课次\s*[·/]\s*第\s*\d+\s*课/.test(body))return 'Select course · Lesson '+body.match(/\d+/)[0];
   const seps='(?:\\s*(?:·|/|／)\\s*|\\s+)';
@@ -61,7 +61,7 @@
   }
   return s;
  }
- function isEnglish(){return window.WMGettingStarted?.complete?.()===true;}
+ function isEnglish(){return window.WMGettingStarted?.completion?.().englishUnlocked===true;}
  const remembered=new WeakMap(), groups=new WeakMap();
  function semanticText(el,english){
   const units=[...el.children].filter(n=>n.classList.contains('wm-semantic-unit')||n.tagName==='WBR');

@@ -511,7 +511,7 @@ function questionExample(q){
 }
 function bodyOf(c){
  const body=node('div','','a1-vocabulary-use');
- body.append(spoken('p',WMStudyWordSenses.describe({en:c.word,zh:c.meaning.split(' · ')[0],partOfSpeech:'n'},5,c),'zh-CN','a1-word-senses'),spoken('p',c.meaning,'zh-CN','l5-meaning'),example(c),spoken('p',c.translation,'zh-CN'));
+ body.append(spoken('p',c.meaning,'zh-CN','l5-meaning'),example(c),spoken('p',c.translation,'zh-CN'));
  const why=node('section','','l5-part');
  why.append(spoken('h4',questionHeading(c),'zh-CN'));
  c.reasons.forEach((r,i)=>why.append(spoken('p',['① ','② ','③ '][i]+r,'zh-CN','l5-reason')));
@@ -700,7 +700,7 @@ function voiceResources(){
  const en=text=>({text,locale:'en-GB'}),zh=text=>({text,locale:'zh-CN'});
  const rows=[INTRO,OVERVIEW,...BLOCKS,SUMMARY].flatMap(b=>[zh(b.title),...b.lines.map(zh)]);
  for(const c of Object.values(cards)){
-  rows.push(en(c.word),zh(WMStudyWordSenses.describe({en:c.word,zh:c.meaning.split(' · ')[0],partOfSpeech:'n'},5,c)),zh(c.meaning),en(c.sentence),zh(c.translation),zh(questionHeading(c)),...c.reasons.map((r,i)=>zh(['① ','② ','③ '][i]+r)),zh('不同搭配对照'),zh('搭配'),zh('含义与用法'),...c.comparisons.flatMap(([p,m])=>[en(p),zh(m)]),zh('语法结构'),...c.formula.map(([term])=>en(term)),...c.formula.map(([,label])=>zh(label)),zh('语法规律'),zh(c.rule));
+  rows.push(en(c.word),zh(c.meaning),en(c.sentence),zh(c.translation),zh(questionHeading(c)),...c.reasons.map((r,i)=>zh(['① ','② ','③ '][i]+r)),zh('不同搭配对照'),zh('搭配'),zh('含义与用法'),...c.comparisons.flatMap(([p,m])=>[en(p),zh(m)]),zh('语法结构'),...c.formula.map(([term])=>en(term)),...c.formula.map(([,label])=>zh(label)),zh('语法规律'),zh(c.rule));
  }
  return rows;
 }

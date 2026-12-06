@@ -9,7 +9,7 @@
   const lesson=window.WMClassroomCatalog?.lessons.find(item=>item.number===number);
   const introProgress=isIntro?journey.progress(number):null;
   const split=window.WMNounCourseNav,part=split?.page(number)||0;
-  context.textContent=isIntro?'第1课：软件介绍与学习指南':part?'第'+split.displayed(number,part)+'课 · '+split.names[part]:lesson?(number>=7&&number<=10&&split?split.title(lesson):lesson.code+' · '+lesson.titleZh):'Level '+number+' · '+level.group.zh+' · 暂无新课内容';
+  context.textContent=isIntro?'第1课：入门指南':part?'第'+split.displayed(number,part)+'课 · '+split.names[part]:lesson?(number>=7&&number<=10&&split?split.title(lesson):lesson.code+' · '+lesson.titleZh):'Level '+number+' · '+level.group.zh+' · 暂无新课内容';
   document.getElementById('activity-back').href=split&&number>=6&&number<=10?'level-road.html?cefr=A1':'level-road.html?stage='+level.stage.id+'&group='+Math.floor(level.classIndex/3);
   const entries=[
     ['classroom','Magic Classroom','魔法课堂','✦'],
