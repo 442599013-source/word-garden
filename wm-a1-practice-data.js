@@ -55,7 +55,7 @@
         scheduled.add(spelling);
         word.push(WMStudyWordSenses.format({id:'noun-subcourse-word-'+encodeURIComponent(spelling),en,zh,partOfSpeech,kind:'word'},6));
       }
-      lessons[key]={word,phrase:[],sentence:[],passage:[]};
+      lessons[key]={word,phrase:[],sentence:[],passage:window.WMMiniLessons?.passagesForPart?.(Number(part))||[]};
       partKeys.push(key);
     }
   }
@@ -66,19 +66,19 @@
   const scope=scopedPart?requestedPart:Object.hasOwn(lessons,selected)?selected:'all';
   const number=scopedPart?6:Number(scope)||0;
   const labels=Object.fromEntries(WMClassroomCatalog.lessons.map(c=>{
-    return [c.number,WMCEFR.label(c.number)+' · '+(window.WMNounCourseNav?.title(c)||c.titleZh)];
+    return [c.number,window.WMNounCourseNav?.shortTitle(c)||c.titleZh];
   }));
   if(partKeys.length){
     const nav=window.WMNounCourseNav;
     labels[6]='名词系列旧总表（第'+nav.displayed(6,6)+'–'+nav.displayed(6,15)+'课）';
     for(const key of partKeys){
       const part=Number(key.split(':')[1]);
-      labels[key]='第'+nav.displayed(6,part)+'课：'+nav.names[part];
+      labels[key]=nav.shortTitle({number:6,part});
     }
   }
   labels.all='汇总';
   const stagesOf=key=>WMClassGroups.forLevel(Number(key));
-  const confirmed = ['1001','1','2','3','4','5',...(partKeys.length?['6:6','6']:['6'])];
+  const confirmed = ['1001','1002','1','2','3','4','5',...(partKeys.length?['6:6','6']:['6'])];
   const remaining = Object.keys(lessons).filter(key=>!confirmed.includes(key));
   const groups=[
     {id:'all-stages',stage:'all',en:'All Levels',zh:'全部等级',keys:Object.keys(lessons)},
@@ -126,7 +126,7 @@
     }
     if (numeric >= 7 && numeric <= 10 && (!id || id==='kindergarten-1' || id==='kindergarten-summary')) return byId['unrated-classroom'];
     if (id && byId[id]) return byId[id];
-    if (numeric === 1001 || (numeric >= 1 && numeric <= 6)) return byId['kindergarten-1'];
+    if ([1001,1002].includes(numeric) || (numeric >= 1 && numeric <= 6)) return byId['kindergarten-1'];
     return byId[WMClassGroups.forLevel(numeric)?.id]||byId[id+'-summary'];
   }
   const books=stages.flatMap(group=>types.filter(type=>group[type].length).map(type=>({
@@ -149,7 +149,7 @@
     if(type!=='word')return {};
     return {
       options:[['all',labels.all],...keysFor(stage).map(id=>[id,labels[id]])],
-      initialScope:(scopedPart||favoritesOnly)?scope:'all',
+      initialScope:(scopedPart||scope==='1002'||favoritesOnly)?scope:'all',
       itemsForScope:selection=>itemsFor(stage,type,selection),
       itemLabel:lessonLabel
     };

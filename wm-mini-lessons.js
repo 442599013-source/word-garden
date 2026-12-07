@@ -2,7 +2,8 @@
 window.WMMiniLessons = (() => {
   'use strict';
   const KEY = 'goldy-mini-lessons-v1';
-  const rendered = new Map();
+  const rendered = new Map(), splitPassages=new Map();
+  const passagesForPart=part=>{if(!splitPassages.has(part))splitPassages.set(part,[]);return splitPassages.get(part);};
   const normalize = text => String(text || '').toLowerCase().replace(/[\p{P}\p{S}]/gu,' ').trim().replace(/\s+/g,' ');
   function read() {
     try {
@@ -17,7 +18,9 @@ window.WMMiniLessons = (() => {
       if (json !== localStorage.getItem(KEY)) localStorage.setItem(KEY,json);
     } catch {}
   }
-  function target(course) {
+  function target(course,record) {
+    const part=window.WMNounCourseNav?.trainingPart(course);if(part)return passagesForPart(part);
+    if(course===6&&/^noun-(?:occ|part)-6-/.test(String(record?.evidence?.sourceId)))return passagesForPart(6);
     const formal=window.WMWordBank?.registry.get(course);if(formal)return formal.practice.passage;
     if (course===1001) return window.WMGettingStarted?.practice?.passage || [];
     if (course===1) return window.WMA1Lesson?.practice?.passage || window.WMA1Passages;
@@ -123,7 +126,7 @@ window.WMMiniLessons = (() => {
       if(result.missing?.length)gaps[record.key]=result.missing;
       if (!result.passage) continue;
       const passage = {...result.passage,id:record.id};
-      const list=target(record.course);
+      const list=target(record.course,record);
       if (rendered.has(passage.id)) {
         const position=list?.findIndex(item=>item.id===passage.id);
         if (position>=0) list[position]=passage;
@@ -157,7 +160,7 @@ window.WMMiniLessons = (() => {
     };
     Store.prototype.__miniLessonsHooked = true;
   }
-  return {build,refresh:build,read,normalize,markDone,hookStore, audit:()=>{try{return JSON.parse(localStorage.getItem('goldy-review-content-gaps-v1')||'{}')}catch{return {}}},passages:()=>[...rendered.values()],gaps:{}};
+  return {build,refresh:build,read,normalize,markDone,hookStore,passagesForPart, audit:()=>{try{return JSON.parse(localStorage.getItem('goldy-review-content-gaps-v1')||'{}')}catch{return {}}},passages:()=>[...rendered.values()],gaps:{}};
 })();
 window.WMMiniLessons.build();
 window.WMMiniLessons.hookStore();

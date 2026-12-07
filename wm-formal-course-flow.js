@@ -1,6 +1,6 @@
 /* Stable lesson IDs; display order is not storage identity. */
 (()=>{'use strict';
- const formal=Object.freeze([1001,1,2,3,4,5,6,7,8,9,10]);
+ const formal=Object.freeze([1001,1002,1,2,3,4,5,6,...(window.WMNounTrainingData?Object.keys(WMNounTrainingData).map(Number).filter(p=>p>6).map(p=>6000+p):[]),7,8,9,10]);
  const next=n=>{n=Number(n);if(n===201)return 3;const i=formal.indexOf(n);return i>=0?formal[i+1]??null:null;};
  const previous=n=>{n=Number(n);const i=formal.indexOf(n);return i>0?formal[i-1]:null;};
  // The hidden legacy destination used to receive cross-course reviews from stable course 2.

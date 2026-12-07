@@ -65,6 +65,7 @@
     level:201,stage:'primary',group:'primary-2',lessons:[],meanings:{},classification:[],sourceWordIds:thirdIds
   }]:[];
   const vocabularyLevels=[];
+  if(window.WMCourseGuideData){const ids=[];for(const item of WMCourseGuideData.match){words[item.id]={...item,pairType:'meaning'};ids.push(item.id);}vocabularyLevels.push({level:1002,stage:'kindergarten',group:lesson.group,lessons:[],meanings:{},classification:[],sourceWordIds:ids});}
   if(window.WMGettingStarted){
     const ids=[];
     const appended=new Set(window.WMGettingStarted.additions);
@@ -160,6 +161,21 @@
     },...secondLevel,...vocabularyLevels,...thirdLevel]
   };
   const data=window.WMMatchData;
+  for(const [part,d] of Object.entries(window.WMNounTrainingData||{})){
+    const level=Number(part)===6?6:window.WMNounCourseNav?.trainingId(Number(part));if(!level)continue;
+    const ids=[], legacy=level===6?data.levels.find(x=>x.level===6):null;
+    for(const {id,en,zh,kind,context} of d.pairs){
+      if(kind==='sentence'||en.length>38||zh.length>34)continue;
+      words[id]={id,en,zh,kind,pairType:'meaning',...(context?{context}:{})};
+      ids.push(id);
+    }
+    for(const item of d.contextPairs||[]){
+      words[item.id]={...item,kind:'context-word',pairType:'meaning'};
+      ids.push(item.id);
+    }
+    if(legacy)legacy.sourceWordIds.push(...ids);
+    else data.levels.push({level,stage:'kindergarten',group:lesson.group,lessons:[],meanings:{},classification:[],sourceWordIds:ids});
+  }
   const norm=x=>String(x||'').trim().toLowerCase();
   for(const [number,entry] of window.WMWordBank?.registry||[]){
     const plan=data.levels.find(x=>x.level===number);if(!plan)throw Error('Missing match plan '+number);

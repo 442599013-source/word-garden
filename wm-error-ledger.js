@@ -25,6 +25,9 @@ window.WMErrorLedger = (() => {
 
   function resolveItem(lesson, item) {
     const id = String(item.baseId || item.id || '');
+    if(id.startsWith('guide-v2-')||id.startsWith('guide-quiz-'))return {course:1002,aspect:'meaning',sourceId:id};
+    const nounPart=/^noun-part-(\d+)-/.exec(id);
+    if(nounPart&&Number(nounPart[1])>=7&&Number(nounPart[1])<=15)return {course:6000+Number(nounPart[1]),aspect:'meaning',sourceId:id};
     if(id.startsWith('intro-'))return {course:1001,aspect:'meaning',sourceId:id};
     const formal=/^formal:(\d+):word:(.+)$/.exec(id);if(formal)return {course:Number(formal[1]),aspect:'meaning',sourceId:id};
     const basic = /^l([12]):(.+)$/.exec(id);
@@ -80,7 +83,7 @@ window.WMErrorLedger = (() => {
     const source={course,aspect:course===2&&aspect==='letters'?'spelling':aspect,sourceId};
     return {...source,key:keyFor(source,'match',item.context),
       channel: 'match', drawnPair: details.cards, item: {id: item.id, en: item.en, zh: item.zh,
-        context: item.context, pairType: item.pairType, reviewOrigin: provenOrigin?undefined:item.reviewOrigin,
+        context: item.sourceText||item.context, pairType: item.pairType, reviewOrigin: provenOrigin?undefined:item.reviewOrigin,
         reviewSourceCourse:provenOrigin?course:undefined,reviewSourceId:provenOrigin?sourceId:undefined}};
   }
 

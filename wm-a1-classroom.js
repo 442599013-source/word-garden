@@ -3,9 +3,10 @@
   const lesson = WMA1Lesson, audio = WMA1Audio;
   const root = document.getElementById('root');
   const classes = {1001:window.WMGettingStarted,2:window.WMA1Lesson2Classroom,...window.WMVocabularyClassrooms,201:window.WMA1PhonicsClassroom};
-  const available=WMClassroomCatalog.lessons.filter(item=>item.number===1||classes[item.number]);
+  const available=WMClassroomCatalog.lessons.filter(item=>item.number===1||item.number===1002||classes[item.number]);
   const parameters=new URLSearchParams(location.search);
   const requested=Number(parameters.get('level') || (location.hash==='#a1-assessment'?1:resumeLesson()));
+  if(requested===1002){const skill={listening:'walkman',reading:'reading-study',speaking:'speaking-study',writing:'writing-study'}[parameters.get('practice')];location.replace(skill?skill+'.html?level=1002&type=word':'course-guide.html?level=1002'+location.hash);return;}
   const splitNav=window.WMNounCourseNav;
   const nounPage=splitNav?.page(requested)||0;
   const practicePages={listening:'walkman',reading:'reading-study',speaking:'speaking-study',writing:'writing-study'};
@@ -33,38 +34,19 @@
       ));
     });
     return available.find(({number})=>!(
-      number===1?firstQuizComplete&&!WMQuizReview.outstanding('1'):number===2?window.WMA1Lesson2Quiz?.complete():classes[number]?.complete()
+      number===1002?window.WMCourseGuideData?.complete?.():number===1?firstQuizComplete&&!WMQuizReview.outstanding('1'):number===2?window.WMA1Lesson2Quiz?.complete():classes[number]?.complete()
     ))?.number||available.at(-1).number;
   }
 
   const back=document.querySelector('.a1-nav a');
   if(back){
     back.href=splitNav?splitNav.path('level-activities.html',requested,nounPage,requested===6&&!nounPage):'level-activities.html?level='+requested;
-    const picker=element('select');
-    picker.setAttribute('aria-label','课次');
-    for (const group of ['A1 · 入门级','待分级']) {
-      const options=element('optgroup');
-      options.label=group;
-      for(const entry of (splitNav?splitNav.entries(available):available).filter(item=>(splitNav?splitNav.isA1(item.number,item.part):(item.displayNumber??item.number)<=7)===group.startsWith('A1'))){
-        const option=element('option',entry.titleZh);
-        option.value=splitNav?splitNav.key(entry.number,entry.part):String(entry.number);
-        options.append(option);
-        if(entry.number===1001&&splitNav)options.append(new Option(splitNav.guide.titleZh,splitNav.guide.key));
-      }
-      picker.append(options);
-    }
-    picker.value=splitNav?splitNav.key(requested,nounPage):String(requested);
-    picker.onchange=()=>{if(splitNav){if(picker.value===splitNav.guide.key){location.href=splitNav.guide.href;return;}const [n,p]=splitNav.decode(picker.value);location.href=splitNav.path('sentence-game.html',n,p);}else location.href='sentence-game.html?level='+picker.value;};
-    back.after(picker);
+    splitNav.mountPicker(back,requested,nounPage,available);
   }
   if (classes[requested]) {
     classes[requested].mount(root);
-    if(requested===1001&&splitNav){
-      const guide=element('a','第2课：课程指引','a1-button');
-      guide.href=splitNav.guide.href;
-      root.append(guide);
-    }
-    window.WMClassroomTrainingFooter?.mount(root,{number:requested,part:nounPage,complete:()=>classes[requested]?.complete?.()});
+    if(nounPage>6)window.WMNounSplitPractice?.mount(root,nounPage);
+    window.WMClassroomTrainingFooter?.mount(root,{number:requested,part:nounPage,complete:()=>nounPage>6?window.WMNounSplitPractice?.complete(nounPage):classes[requested]?.complete?.()});
     return;
   }
   if (requested !== lesson.number) {

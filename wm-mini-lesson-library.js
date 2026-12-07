@@ -148,10 +148,45 @@ window.WMMiniLessonLibrary = (() => {
     ].filter(s=>s.items.length);
   }
 
+
+  // Newly introduced contextual cards and split-lesson questions lack legacy
+  // WMVocabulary4 IDs. Build only from verified stored answers and exact rows.
+  function scopedSourceReview(entry,e,variant){
+    const nav=window.WMNounCourseNav, course=Number(e.course);
+    const part=nav?.trainingPart(course)||(course===6&&/^noun-(?:occ|part)-6-/.test(String(e.sourceId))?6:0);
+    if(!part&&course!==1002)return null;
+    const q=e.question, card=e.item||entry.matchEvidence?.item;
+    if(!q?.answers?.length&&!card?.zh)return {missing:['新课错题缺少原始答案']};
+    const d=window.WMNounTrainingData?.[part], id=String(e.sourceId||'').replace(/:meaning$/,'');
+    const original=[...(d?.contextPairs||[]),...(d?.pairs||[])].find(x=>x.id===id);
+    const term=original?.en||card?.en||q?.prompt;
+    if(!term)return {missing:['新课错题缺少英文原文']};
+    const answer=q?.answers?.[0]||original?.zh||card.zh;
+    const label=part?['Lesson '+nav.displayed(6,part),nav.shortTitle({number:6,part})]:['Lesson 2 · Course Guide','第2课：课程指引'];
+    const title=['Error Review: '+term,'错题小课堂：'+term+' · 语境或搭配'];
+    const source=original?.sourceText&&original.sourceZh?[[original.sourceText,original.sourceZh]]:
+      original?.zh?[[original.en,original.zh]]:card?.zh?[[card.en,card.zh]]:[];
+    const originalQuestion=q?[q.prompt,q.context||'原课堂练习题']:[term,'给这张英文卡片选出对应的中文释义。'];
+    const choices=[...new Set([...(q?.choices||[]),...(e.drawnPair||[]).filter(c=>c.side==='zh').map(c=>c.text),answer])].filter(Boolean);
+    const reviewSections=[
+      {id:'knowledge',title:['01 · Original Classroom Text','原课堂内容'],items:source},
+      {id:'question',title:['02 · Original Question','原题回顾'],items:[originalQuestion,...((q?.chosen||[]).length?[['Your selected answer','你当时的选择：'+q.chosen.join('、')]]:[]),['Correct answer','正确答案：'+answer]]},
+      {id:'practice',title:['03 · Try Again','重新练习'],items:[['Think of the answer before you listen.','先自己想一遍，再听正确答案。'],originalQuestion,['Correct answer','正确答案：'+answer]]}
+    ].filter(x=>x.items.length);
+    const items=[label],lines=[title,...items,...reviewSections.flatMap(x=>[x.title,...x.items])];
+    const audioFor=rows=>rows.flatMap(([en,zh])=>[{text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'}]);
+    return {missing:[],passage:{title:title[0],titleZh:title[1],reviewSchemaVersion:2,lines,reviewSections,
+      reviewWord:term,reviewHeader:{title,items},reviewAudioModules:{header:audioFor([title,...items]),...Object.fromEntries(reviewSections.map(x=>[x.id,audioFor([x.title,...x.items])]))},
+      reviewAudio:audioFor(lines),en:lines.map(x=>x[0]).join('\n'),zh:lines.map(x=>x[1]).join('\n'),
+      reading:[{kind:'personal',prompt:term,options:choices,correct:[choices.indexOf(answer)]}],
+      speaking:[{prompt:term,answer}],writing:[[term,answer]],personalReview:true,
+      miniLesson:{course,aspect:e.aspect||'meaning',variant,kps:[entry.key]}}};
+  }
   function build({entry, variant}) {
     const e = entry.evidence;
     const matchEvidence = entry.matchEvidence || (e?.channel==='match'?e:null);
     if (!e) return {missing:['历史台账缺少原题或配对义项标识']};
+    const scoped=scopedSourceReview(entry,e,variant);if(scoped)return scoped;
     // For confirmed new formal terms and the intro, use actual original evidence and
     // the same fixed module IDs/numbering as all other courses. Missing source material is a gap, not a fabricated lesson.
     const isIntro=Number(e.course)===1001;

@@ -9,7 +9,7 @@
     {id:'A1', zh:'入门级'}, {id:'A2', zh:'初级'}, {id:'B1', zh:'中级'},
     {id:'B2', zh:'中高级'}, {id:'C1', zh:'高级'}, {id:'C2', zh:'精通级'}
   ];
-  const forLesson = number => (Number(number) === 1001 || (Number(number) >= 1 && Number(number) <= 6)) && Number.isInteger(Number(number))
+  const forLesson = number => ([1001,1002].includes(Number(number)) || (Number(number) >= 1 && Number(number) <= 6)) && Number.isInteger(Number(number))
     ? levels[0] : null;
   const label = number => forLesson(number)?.id || '待分级';
   const levelUrl = code => 'level-road.html?cefr=' + encodeURIComponent(code);

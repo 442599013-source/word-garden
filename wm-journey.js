@@ -9,16 +9,16 @@ if (cefrPage) {
  const cards = $('#level-cards');
  heading.textContent = level.id+' · '+level.zh;
  if (level?.id==='A1') {
-  const list = make('article','level-card');
+  const list = make('article','level-card goldy-basic-course-list');
   list.append(make('h3','','基础学习'));
   const nav=window.WMNounCourseNav;
   const lessons=WMClassroomCatalog.lessons.filter(entry=>WMCEFR.forLesson(entry.number));
   const visible=nav?nav.entries(lessons).filter(entry=>nav.isA1(entry.number,entry.part)):lessons;
   for (const lesson of visible) {
-   const link = make('a','level-node',lesson.titleZh);
+   const link = make('a','level-node',nav?nav.shortTitle(lesson):lesson.titleZh);
    link.href = nav?nav.path('level-activities.html',lesson.number,lesson.part):'level-activities.html?level='+lesson.number;
    list.append(link);
-   if(lesson.number===1001&&nav){
+   if(lesson.number===1001&&nav&&!visible.some(e=>e.number===1002)){
     const reserved=make('a','level-node',nav.guide.titleZh);
     reserved.href=nav.guide.href;list.append(reserved);
    }

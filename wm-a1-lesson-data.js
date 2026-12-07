@@ -34,6 +34,7 @@
   window.WMClassroomCatalog = {lessons:catalog, numberLessons};
   // Stable legacy IDs stay untouched; presentation numbering is handled by the nav adapter.
   if (window.WMGettingStarted) catalog.unshift({id:window.WMGettingStarted.id,number:1001,displayNumber:1,type:'pronunciation',code:'1YY1',titleZh:window.WMGettingStarted.titleZh});
+  if(window.WMCourseGuideData)catalog.splice(window.WMGettingStarted?1:0,0,{id:window.WMCourseGuideData.id,number:1002,displayNumber:2,type:'grammar',code:'GUIDE2',titleZh:'第2课：课程指引'});
   // Presentation order is independent of the original stable course identifiers.
   if (window.WMGettingStarted && window.WMNounCourseNav) for (const entry of catalog) {
     if (entry.number === 1001) { entry.titleZh = '第1课：入门指南'; continue; }

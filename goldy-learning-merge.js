@@ -2,7 +2,8 @@
 (function (root) {
   'use strict';
 
-  const keys = /^(?:goldy-(?:getting-started-1:(?:assessment|complete)|quiz-review(?:-local-v1|-history-v1)?|error-ledger(?:-config)?-v1|mini-lessons-v1|a1-letter-sounds-1:classification|a1-first-sounds-2:onset-assessment|a1-phonics-3:word-sound-assessment|vocabulary-4:practice)|word-match-home-preview-v1|wordmatch-current-week-v2|wm-wordmatch-catalog-v2|wm-(?:wordmatch-v(?:32|35)|journey-(?:selection|game-progress)-v21|sentences-v9-progress|assessment-blocks-v21|match-(?:last-completed-rating-v1|review-words-v6451)|learning-(?:stats-v6453|activities)|stage-practice-v6430-(?:reading|speaking|writing)|practice-assessment-v17|shared-stage-library-v6430|listening-(?:progress-v13|learned-v6444|lessons)|study-(?:learned-v6446|favorites-v6447|order-v6460)-(?:listening|reading|speaking|writing)|v64-(?:learning|classroom-progress)|active-course-v23))(?:\:\:[\w.-]+)?$/;
+  const keys = /^(?:goldy-(?:(?:getting-started-1|a1-course-guide):(?:assessment|complete)|noun-split-(?:7|8|9|1[0-5]):assessment|quiz-review(?:-local-v1|-history-v1)?|error-ledger(?:-config)?-v1|mini-lessons-v1|a1-letter-sounds-1:classification|a1-first-sounds-2:onset-assessment|a1-phonics-3:word-sound-assessment|vocabulary-4:practice)|word-match-home-preview-v1|wordmatch-current-week-v2|wm-wordmatch-catalog-v2|wm-(?:wordmatch-v(?:32|35)|journey-(?:selection|game-progress)-v21|sentences-v9-progress|assessment-blocks-v21|match-(?:last-completed-rating-v1|review-words-v6451)|learning-(?:stats-v6453|activities)|stage-practice-v6430-(?:reading|speaking|writing)|practice-assessment-v17|shared-stage-library-v6430|listening-(?:progress-v13|learned-v6444|lessons)|study-(?:learned-v6446|favorites-v6447|order-v6460)-(?:listening|reading|speaking|writing)|v64-(?:learning|classroom-progress)|active-course-v23))(?:\:\:[\w.-]+)?$/;
+  const quizKey = key => /^(?:goldy-(?:getting-started-1|a1-course-guide|noun-split-(?:7|8|9|1[0-5]))):assessment$/.test(key);
   const isKey = key => typeof key === 'string' && keys.test(key);
   const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -97,13 +98,13 @@
     const protect = matchKey(key)
       ? value => protectCatalogRaw(protectCatalogRaw(value,localRaw),remoteRaw)
       : value => {
-        if(value===null || (key!=='goldy-getting-started-1:assessment' && !key.startsWith('wm-stage-practice-v6430-')))return value;
+        if(value===null || (!quizKey(key) && !key.startsWith('wm-stage-practice-v6430-')))return value;
         const target=decode(value), copies=[decode(localRaw),decode(remoteRaw)].filter(isObject);
         if(!isObject(target))return value;
-        if(key==='goldy-getting-started-1:assessment'){
+        if(quizKey(key)){
           const correct={...target.correct};let changed=false;
           for(const copy of copies)for(const [id,passed] of Object.entries(copy?.correct||{})){
-            if(/^\d+$/.test(id)&&passed===true&&correct[id]!==true){correct[id]=true;changed=true;}
+            if(/^(?:\d+|noun-part-\d+-(?:[a-f0-9]+-\d+:meaning|pattern-\d+))$/.test(id)&&passed===true&&correct[id]!==true){correct[id]=true;changed=true;}
           }
           return changed?JSON.stringify({...target,correct}):value;
         }
@@ -161,7 +162,7 @@
 
     function merge(base, local, remote, path) {
       const label = path.at(-1);
-      if(key==='goldy-getting-started-1:assessment' && path[0]==='correct' && typeof local==='boolean' && typeof remote==='boolean') return local || remote;
+      if(quizKey(key) && path[0]==='correct' && typeof local==='boolean' && typeof remote==='boolean') return local || remote;
       const matchesRound = match && path.length === 2 &&
         ['rounds', 'completedRounds'].includes(path[0]);
       const isCounter = ((ledger || reviewHistory || assessment) &&

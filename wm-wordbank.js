@@ -85,6 +85,13 @@
 
   const intro=window.WMGettingStarted;
   if(intro){const practice=intro.practice;registry.set(1001,{number:1001,words:practice.word,extraWords:[],practice,target:intro});}
+  const guide=window.WMCourseGuideData;
+  if(guide){
+    const earlier=new Set((intro?.practice.word||[]).map(w=>normalize(w.en)));
+    const words=guide.practice.word.filter(w=>!earlier.has(normalize(w.en)));
+    const practice={...guide.practice,word:words};
+    registry.set(1002,{number:1002,words,extraWords:[],practice,target:guide});
+  }
   // Stable 3–5: keep former generated rows and restore any original teaching examples not present.
   const V=window.WMVocabulary4;
   if(V?.courses){
