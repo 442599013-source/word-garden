@@ -5,7 +5,8 @@
   const classes = {1001:window.WMGettingStarted,2:window.WMA1Lesson2Classroom,...window.WMVocabularyClassrooms,201:window.WMA1PhonicsClassroom};
   const available=WMClassroomCatalog.lessons.filter(item=>item.number===1||item.number===1002||classes[item.number]);
   const parameters=new URLSearchParams(location.search);
-  const requested=Number(parameters.get('level') || (location.hash==='#a1-assessment'?1:resumeLesson()));
+  const requested=Number(parameters.get('level') || (location.hash==='#a1-assessment'?1:1001));
+  if(available.some(x=>x.number===requested)&&!parameters.has('practice'))window.WMLastSelection?.save({level:requested,nounPart:requested===6&&parameters.get('legacyNouns')!=='1'?(parameters.get('nounPart')||'6'):null,legacyNouns:parameters.get('legacyNouns')});
   if(requested===1002){const skill={listening:'walkman',reading:'reading-study',speaking:'speaking-study',writing:'writing-study'}[parameters.get('practice')];location.replace(skill?skill+'.html?level=1002&type=word':'course-guide.html?level=1002'+location.hash);return;}
   const splitNav=window.WMNounCourseNav;
   const nounPage=splitNav?.page(requested)||0;
@@ -20,23 +21,6 @@
     try{return JSON.parse(localStorage.getItem(key)||'null')||{}}
     catch{return {}}
   }
-  function resumeLesson(){
-    const quiz=read(lesson.id+':classification');
-    const firstQuizComplete=[
-      ['letters','请选择元音字母',lesson.letters],
-      ['sounds','请选择元音音素',lesson.sounds],
-      ['words','请选择以元音音素开头的单词',lesson.words]
-    ].every(([kind,title,items])=>{
-      const verified=quiz.verifiedQuestions?.[kind];
-      return Array.isArray(quiz[kind])&&items.every(item=>quiz[kind].includes(item.id)&&(
-        !quiz.verifiedQuestions ||
-        verified?.[item.id]===JSON.stringify([title,item.kind,item.en,item.ipa,item.group])
-      ));
-    });
-    return available.find(({number})=>!(
-      number===1002?window.WMCourseGuideData?.complete?.():number===1?firstQuizComplete&&!WMQuizReview.outstanding('1'):number===2?window.WMA1Lesson2Quiz?.complete():classes[number]?.complete()
-    ))?.number||available.at(-1).number;
-  }
 
   const back=document.querySelector('.a1-nav a');
   if(back){
@@ -45,8 +29,8 @@
   }
   if (classes[requested]) {
     classes[requested].mount(root);
-    if(nounPage>6)window.WMNounSplitPractice?.mount(root,nounPage);
-    window.WMClassroomTrainingFooter?.mount(root,{number:requested,part:nounPage,complete:()=>nounPage>6?window.WMNounSplitPractice?.complete(nounPage):classes[requested]?.complete?.()});
+    if(nounPage>=6)window.WMNounSplitPractice?.mount(root,nounPage);
+    window.WMClassroomTrainingFooter?.mount(root,{number:requested,part:nounPage,complete:()=>nounPage>=6?window.WMNounSplitPractice?.complete(nounPage):classes[requested]?.complete?.()});
     return;
   }
   if (requested !== lesson.number) {
@@ -470,7 +454,7 @@
       })
     )]));
   }
-  let answers = verifiedAnswers();
+  let answers = saved.__goldyReplay?new Map(questions.map(({id})=>[id,new Set(saved.__goldyReplay[id]||[])])):verifiedAnswers();
   const answersFor = id => answers.get(id);
   function remainingQuestion() {
     return order.findIndex(q=>q.__review?!q.__done:answersFor(q.id).size!==q.items.length);
@@ -479,14 +463,19 @@
     const remaining = questions.reduce((count,{id,items})=>count+items.length-answersFor(id).size,0)+order.filter(q=>q.__review&&!q.__done).length;
     const started = questions.some(({id})=>answersFor(id).size > 0);
     quizStatus.hidden = remaining > 0 && !started && !questions.some(({id})=>Array.isArray(saved[id])&&saved[id].length);
-    quizStatus.classList.toggle('a1-assessment-complete',!remaining);
-    quizStatus.textContent = remaining ? '还有 '+remaining+' 题待补答' : '✓ 已完成';
+    const historical=questions.every(({id,items})=>items.every(item=>saved[id]?.includes(item.id)&&previousSignature(id,item.id)===current.get(id).get(item.id)))&&(!!saved.__goldyReplay||!order.some(q=>q.__review&&!q.__done));
+    quizStatus.hidden=historical?false:quizStatus.hidden;
+    quizStatus.classList.toggle('a1-assessment-complete',historical||!remaining);
+    quizStatus.textContent = historical?'✓ 已完成':remaining ? '还有 '+remaining+' 题待补答' : '✓ 已完成';
   }
   function save() {
+    const old=verifiedAnswers();
+    const historical=id=>new Set([...old.get(id),...answersFor(id)]);
     saved.verifiedQuestions = Object.fromEntries(questions.map(({id})=>[id,
-      Object.fromEntries([...answersFor(id)].map(itemId=>[itemId,current.get(id).get(itemId)]))
+      Object.fromEntries([...historical(id)].map(itemId=>[itemId,current.get(id).get(itemId)]))
     ]));
-    for (const {id} of questions) saved[id] = [...answersFor(id)];
+    for (const {id} of questions) saved[id] = [...historical(id)];
+    if(saved.__goldyReplay)saved.__goldyReplay=Object.fromEntries(questions.map(({id})=>[id,[...answersFor(id)]]));
     updateQuizStatus();
     try { localStorage.setItem(key,JSON.stringify(saved)); } catch {}
   }
@@ -532,7 +521,7 @@
     function advance() {
       if (index < order.length - 1) showQuiz(index + 1);
       else quiz.replaceChildren(element('h2','第 1 课练习完成'),
-        button('重新练习',()=>{saved={};answers=new Map(questions.map(({id})=>[id,new Set()]));save();showQuiz(0);}),
+        button('重新练习',()=>{saved.__goldyReplay={};answers=new Map(questions.map(({id})=>[id,new Set()]));save();showQuiz(0);}),
         window.WMQuizNav?.row(order.length-1,order.length,delta=>{
           const target=Math.max(0,Math.min(order.length-1,index+delta));
           showQuiz(target);
@@ -642,8 +631,7 @@
   const quizActions = element('div','','a1-assessment-actions');
   quizActions.append(quizButton,quizStatus);
   updateQuizStatus();
-  root.append(element('p','A1 · 第' + (lesson.displayNumber||lesson.number) + '课','a1-kicker'),
-    element('h1',lesson.titleZh),element('p','认识 44 个英语音素'),status,sections,quizActions,quiz);
+  root.append(splitNav.heading(1),element('p','认识 44 个英语音素'),status,sections,quizActions,quiz);
   window.WMClassroomTrainingFooter?.mount(root,{number:requested,part:nounPage});
   if (location.hash === '#a1-assessment') startQuiz();
 })();

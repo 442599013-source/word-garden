@@ -99,8 +99,8 @@ function mount(root){
  const all=[];let active=null;const shownWords=new Set(['goldy']);
  function stopActive(){audio.stop();if(active){icon?.set(active,'speaker',active.dataset.playLabel);active=null;}}
  function speak(id,parts,label){audio.registerNarration(id,parts);const b=mk('button','a1-speaker','');b.type='button';b.dataset.playLabel=label;b.setAttribute('aria-label',label);icon?.set(b,'speaker',label);b.addEventListener('click',async()=>{const wasActive=active===b;stopActive();if(wasActive)return;active=b;icon?.set(b,'stop','停止朗读');await audio.play('section-'+id);if(active===b){active=null;icon?.set(b,'speaker',label);}});return b;}
- const head=mk('header','l6-overview-head');const ht=mk('div','l6-headtext');const titleZh='第一课 · 入门指南';ht.append(mk('h1','l6-heading',titleEn),mk('p','l6-zh',titleZh));
- const courseOpening=[{text:titleEn,locale:'en-GB'},{text:titleZh,locale:'zh-CN'}];
+ const head=mk('header','l6-overview-head');const ht=mk('div','l6-headtext');const titleZh='入门指南';ht.append(mk('p','goldy-course-code','1'),mk('h1','goldy-course-theme','Getting Started'),mk('p','l6-zh',titleZh));
+ const courseOpening=[{text:'1',locale:'zh-CN'},{text:'Getting Started',locale:'en-GB'},{text:titleZh,locale:'zh-CN'}];
  head.append(ht,speak('getting-started-all',courseOpening,'朗读第一课'));shell.append(head);
  const brand=mk('article','l6-unit intro-brand');
  const brandHead=mk('header','intro-brand-head');

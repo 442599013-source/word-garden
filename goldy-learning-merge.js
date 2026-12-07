@@ -2,8 +2,8 @@
 (function (root) {
   'use strict';
 
-  const keys = /^(?:goldy-(?:(?:getting-started-1|a1-course-guide):(?:assessment|complete)|noun-split-(?:7|8|9|1[0-5]):assessment|quiz-review(?:-local-v1|-history-v1)?|error-ledger(?:-config)?-v1|mini-lessons-v1|a1-letter-sounds-1:classification|a1-first-sounds-2:onset-assessment|a1-phonics-3:word-sound-assessment|vocabulary-4:practice)|word-match-home-preview-v1|wordmatch-current-week-v2|wm-wordmatch-catalog-v2|wm-(?:wordmatch-v(?:32|35)|journey-(?:selection|game-progress)-v21|sentences-v9-progress|assessment-blocks-v21|match-(?:last-completed-rating-v1|review-words-v6451)|learning-(?:stats-v6453|activities)|stage-practice-v6430-(?:reading|speaking|writing)|practice-assessment-v17|shared-stage-library-v6430|listening-(?:progress-v13|learned-v6444|lessons)|study-(?:learned-v6446|favorites-v6447|order-v6460)-(?:listening|reading|speaking|writing)|v64-(?:learning|classroom-progress)|active-course-v23))(?:\:\:[\w.-]+)?$/;
-  const quizKey = key => /^(?:goldy-(?:getting-started-1|a1-course-guide|noun-split-(?:7|8|9|1[0-5]))):assessment$/.test(key);
+  const keys = /^(?:goldy-(?:(?:getting-started-1|a1-course-guide):(?:assessment|complete)|last-selection-v1-(?:classroom|match|listening|speaking|reading|writing)|noun-split-(?:4|6|7|8|9|1[0-5]):assessment|quiz-review(?:-local-v1|-history-v1)?|error-ledger(?:-config)?-v1|mini-lessons-v1|a1-letter-sounds-1:classification|a1-first-sounds-2:onset-assessment|a1-phonics-3:word-sound-assessment|vocabulary-4:practice)|word-match-home-preview-v1|wordmatch-current-week-v2|wm-wordmatch-catalog-v2|wm-(?:wordmatch-v(?:32|35)|journey-(?:selection|game-progress)-v21|sentences-v9-progress|assessment-blocks-v21|match-(?:last-completed-rating-v1|review-words-v6451)|learning-(?:stats-v6453|activities)|stage-practice-v6430-(?:reading|speaking|writing)|practice-assessment-v17|shared-stage-library-v6430|listening-(?:progress-v13|learned-v6444|lessons)|study-(?:learned-v6446|favorites-v6447|order-v6460)-(?:listening|reading|speaking|writing)|v64-(?:learning|classroom-progress)|active-course-v23))(?:\:\:[\w.-]+)?$/;
+  const quizKey = key => /^(?:goldy-(?:getting-started-1|a1-course-guide|noun-split-(?:4|6|7|8|9|1[0-5]))):assessment$/.test(key);
   const isKey = key => typeof key === 'string' && keys.test(key);
   const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -95,6 +95,7 @@
   }
 
   function mergeSave(key, baseRaw, localRaw, remoteRaw, importing = false) {
+    if(key.startsWith('goldy-last-selection-v1-')){const a=decode(localRaw),b=decode(remoteRaw);return !isObject(a)?remoteRaw:!isObject(b)?localRaw:Number(a.at)>=Number(b.at)?localRaw:remoteRaw;}
     const protect = matchKey(key)
       ? value => protectCatalogRaw(protectCatalogRaw(value,localRaw),remoteRaw)
       : value => {
@@ -104,7 +105,7 @@
         if(quizKey(key)){
           const correct={...target.correct};let changed=false;
           for(const copy of copies)for(const [id,passed] of Object.entries(copy?.correct||{})){
-            if(/^(?:\d+|noun-part-\d+-(?:[a-f0-9]+-\d+:meaning|pattern-\d+))$/.test(id)&&passed===true&&correct[id]!==true){correct[id]=true;changed=true;}
+            if(/^(?:\d+|noun-focus-(?:4|6)-[a-z-]+-[\w:.-]+|noun-part-\d+-(?:[a-f0-9]+-\d+:meaning|pattern-\d+))$/.test(id)&&passed===true&&correct[id]!==true){correct[id]=true;changed=true;}
           }
           return changed?JSON.stringify({...target,correct}):value;
         }

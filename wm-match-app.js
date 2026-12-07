@@ -3,7 +3,7 @@
 const DATA=window.WMMatchData,Engine=window.WMMatchEngine,KEY=DATA?.courseId?'wm-wordmatch-v35::'+DATA.courseId:'wm-wordmatch-v35',root=document.getElementById('match-game');if(!root||!DATA||!Engine)return;
 const $=id=>document.getElementById(id),stage=root.querySelector('.match-stage'),board=$('board'),effects=$('effects');
 let store;try{store=JSON.parse(localStorage.getItem(KEY)||'null');if(!store){const legacy=JSON.parse(localStorage.getItem('wm-wordmatch-v35')||localStorage.getItem('wm-wordmatch-v32')||'{}');const previous=DATA.courseId?{total:legacy.total,bestCombo:legacy.bestCombo,pronunciation:legacy.pronunciation,effects:legacy.effects}:legacy;store={...previous,rounds:{}}}}catch{}if(!store||typeof store!=='object'||Array.isArray(store))store={};store.rounds=store.rounds&&typeof store.rounds==='object'?store.rounds:{};store.completed=store.completed&&typeof store.completed==='object'?store.completed:{};store.total=Number.isSafeInteger(store.total)?store.total:0;store.bestCombo=Number.isSafeInteger(store.bestCombo)?store.bestCombo:0;store.pronunciation=store.pronunciation!==false;store.effects=store.effects!==false;
-const params=new URLSearchParams(location.search),requested=Number(params.get('level'));if(!store.v6493 && DATA.levels.some(plan=>plan.level===201)){
+const params=new URLSearchParams(location.search),requested=Number(params.get('level'))===6&&params.get('legacyNouns')!=='1'?6006:Number(params.get('level'));if(!store.v6493 && DATA.levels.some(plan=>plan.level===201)){
  const previous=store.rounds[4]||store.completedRounds?.[4];
  for(const name of ['rounds','completed','completedRounds','completedReviews','replaying']){
   const states=store[name];if(!states)continue;
@@ -22,7 +22,7 @@ const params=new URLSearchParams(location.search),requested=Number(params.get('l
 }
 store=window.WMMatchSaveRecovery?.recover(KEY,store,localStorage,window.GoldyLearningMerge)||store;
 const splitPart=n=>window.WMNounCourseNav?.trainingPart(n)||0;
-const displayOrder=n=>(splitPart(n)?window.WMNounCourseNav.displayed(6,splitPart(n)):window.WMNounCourseNav?.displayed(n))|| (n===1001?1:n>=1&&n<=5?n+2:n===201?4.5:n===6?8:n>=7&&n<=10?n+11:n+20);const displayLabel=n=>n===201?'拼读':'第'+displayOrder(n)+'课';const choiceLabel=n=>window.WMNounCourseNav?.shortTitle({number:splitPart(n)?6:n,part:splitPart(n)})||displayLabel(n);// Compact topics keyed by the existing match IDs, not the on-screen lesson numbers.
+const displayOrder=n=>(splitPart(n)?window.WMNounCourseNav.displayed(6,splitPart(n)):window.WMNounCourseNav?.displayed(n))|| (n===1001?1:n>=1&&n<=5?n+2:n===201?4.5:n===6?8:n>=7&&n<=10?n+11:n+20);const displayLabel=n=>n===201?'拼读':String(displayOrder(n));const choiceLabel=n=>window.WMNounCourseNav?.shortTitle({number:splitPart(n)?6:n,part:splitPart(n)})||displayLabel(n);// Compact topics keyed by the existing match IDs, not the on-screen lesson numbers.
 const levelTopics={1001:'入门指南',1002:'课程指引',1:'字母与音素',2:'单词首音',3:'词类入门',4:'可数与不可数名词',5:'冠词与名词',6:'名词分类',7:'动词四种用法',8:'形容词用法',9:'副词用法',10:'一词多词类'};
 function levelTopic(n){
  const full=window.WMClassroomCatalog?.lessons.find(lesson=>lesson.number===n)?.titleZh||'';
@@ -31,7 +31,8 @@ function levelTopic(n){
 const nextLevel=n=>{const next=FLOW.next(n);return lessonOrder.includes(next)?next:undefined};
 const previousLevel=n=>FLOW.previous(n);
 const validLevel=n=>DATA.levels.some(p=>p.level===n),explicitLevel=params.has('level')||params.get('from')==='journey'||params.get('choose')==='1';function levelCompleted(n){const snap=store.completedRounds?.[n]||(store.rounds[n]?.finished?store.rounds[n]:null);if([1001,1002].includes(n)||splitPart(n)||(n===6&&window.WMNounTrainingData?.[6])){const official=DATA.levels.find(p=>p.level===n)?.sourceWordIds||[];return !!snap?.finished&&Array.isArray(snap.levelWords)&&official.every(id=>snap.levelWords.includes(id));}return store.completed[n]===true||store.rounds[n]?.finished===true;}
-let initial=explicitLevel&&validLevel(requested)?requested:(validLevel(store.level)&&store.level!==201)?store.level:validLevel(requested)?requested:validLevel(1001)?1001:1;if(!explicitLevel)while(nextLevel(initial)&&store.rounds[initial]?.finished&&levelCompleted(initial))initial=nextLevel(initial);
+if(store.level===6&&params.get('legacyNouns')!=='1')store.level=6006;
+let initial=explicitLevel&&validLevel(requested)?requested:(validLevel(store.level)&&store.level!==201)?store.level:validLevel(requested)?requested:validLevel(1001)?1001:1;
 let accountedScore=0;let game,locked=false,session=0,lastFocus=null,dialogOpen=false;const tileNodes=new Map();const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;const score=v=>(v/10).toFixed(1);
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function btn(text,action,cls=''){const b=el('button',cls,text);b.type='button';b.onclick=action;return b;}
@@ -410,6 +411,7 @@ function showFinish(revisited=false){
  summary.append(fireworks,top,actions);for(const cls of ['left','top','right']){const star=el('span','finish-bling '+cls,'✦');star.setAttribute('aria-hidden','true');summary.append(star);}summary.setAttribute('aria-label',stars+'星通关');host.append(summary);actions.querySelector('button')?.focus({preventScroll:true});
 }
 function load(level,restart=false){
+ window.WMLastSelection?.save({level,legacyNouns:level===6?'1':null});
  session++;stopSpeech();stopApplause();if(game)save();
  const previousRound=store.rounds[level];
  const savedComplete=store.completedRounds[level]||(previousRound?.finished?previousRound:null);
@@ -421,6 +423,10 @@ function load(level,restart=false){
  if(!restart&&needsAdded&&(!previousRound||previousRound.finished)){
    prior={...savedComplete,finished:false,batchFormat:0,completedAt:null};store.replaying[level]=true;
  }
+ // Preserve the old round in place; transfer only proven completed cards with identical IDs.
+ if(level===6006&&!restart&&!prior){const old=store.rounds[6]||store.completedRounds[6];if(old?.schema===6427&&old.courseId===DATA.courseId&&Array.isArray(old.done)&&Array.isArray(old.levelWords)){
+  const pending=new Set([...(old.reviewPending||[]),...(old.reviewQueue||[]),...Object.keys(old.reviewItems||{})]);const done=old.done.filter(id=>official.includes(id)&&old.levelWords.includes(id)&&!pending.has(id));
+  prior={...old,level:6006,levelWords:official,done,pairs:done.length,finished:false,batchFormat:0,score:0,completedAt:null,board:[],queue:[],reviewOut:[],reviewPending:[],reviewQueue:[],reviewItems:{},incomingItems:{},incomingReviews:[],ratingEligible:false};}}
  const review=completedReview(level);
  game=new Engine(DATA,{level,snapshot:prior,seed:Date.now()+level*421,reviews:review?.words,reviewMeanings:review?.meanings,reviewItems:review?.items});
  if(restart||(hasNewReview&&previousRound?.finished))store.replaying[level]=true;

@@ -37,7 +37,7 @@ function renderOverview(root,api){
  const {node,speaker,en,zh,wordCard,words}=api;
  const rootNode=node('div','','l6-shell l6-overview');root.append(rootNode);
  const pair=(a,b,cls='')=>{const el=node('div','','l6-pair '+cls);el.append(node('p',a,'l6-en'),node('p',b,'l6-zh'));return el;};
- const splitTitles6=['Lesson '+displayLesson(6)+' · Types of Nouns','第'+displayLesson(6)+'课 · 名词分类与总览'];
+ const splitTitles6=['Types of Nouns','名词分类与总览'];const code=window.WMNounCourseNav.headingCode(6,6);
  const speech=[],shown=new Set();let activeSpeech=null,unitNumber=0;
  const vocab=[...(api.vocabulary?.[6]||[])];
  const extra=window.WMNounOverviewData?.words||[['attribute','分类属性','n'],['criterion','分类依据','n'],['context','语境','n'],['classification','分类','n'],['different','不同的','a'],['belong','属于','v'],['change','变化；改变','v'],['vocabulary','词汇','n'],['verb','动词','n']];
@@ -81,7 +81,7 @@ function renderOverview(root,api){
   line.dataset.learningUnit='true';rootNode.append(line);speech.push(audio);if(activeSpeech)activeSpeech.push(audio);
  }
  const top=node('div','','l6-overview-head');
- const heading=node('div','','l6-headtext');heading.append(node('h1',splitTitles6[0],'l6-heading'),node('p',splitTitles6[1],'l6-zh'));
+ const heading=node('div','','l6-headtext');heading.append(node('p',code,'goldy-course-code'),node('h1',splitTitles6[0],'l6-heading goldy-course-theme'),node('p',splitTitles6[1],'l6-zh'));
  top.append(heading);
  rootNode.append(top);
  for(const [enText,zhText,note] of (window.WMNounOverviewData?.units||[]))unit(enText,zhText,note);
@@ -101,7 +101,7 @@ function renderOverview(root,api){
   unit(example+'.',exampleZh+'.',({C:'bowl：普通、具体、可数名词；此处单数与复数形式指同一具体名词。',A:'task：抽象可数名词，表示可逐项计数的一项任务。',D:'fire：表示一次火灾时为普通、具体、可数名词；表示燃烧现象时为普通、具体、不可数名词。',U:'gold：表示黄金这种材料时为普通、具体、不可数名词。',P:'arms：表示武器时为特殊复数名词；arms trade 中仍指武器这一类事物。',N:'June：月份专有名词；月份名称在此仍保持专有名词属性。',S:'noon：表示一天中的特定时段，属于受限名词性用法。'})[code]||'');
   activeSpeech=null;typeHead.append(speaker('朗读'+titleZh,'noun-overview-type-'+code,typeSpeech.flat(),typeSpeech));
  }
- const segments=[[en(splitTitles6[0]),zh(splitTitles6[1])],...speech];
+ const segments=[[zh(code),en(splitTitles6[0]),zh(splitTitles6[1])],...speech];
  top.append(speaker('朗读第'+displayLesson(6)+'课','noun-overview-6',segments.flat(),segments));
 }
 
@@ -116,7 +116,7 @@ function render(root,api){
  const queue=(pairs)=>pairs.flatMap(([a,b])=>[...(a?[en(a)]:[]),...(b?[zh(b)]:[])]);
  const segment=(a,b)=>queue([[a,b]]);
  function title(a,b,id,segments,tag='h2'){
-  const head=node('div','','l6-head');const txt=node('div','','l6-headtext');txt.append(node(tag,a,'l6-heading'),node('p',b,'l6-zh'));
+  const head=node('div','','l6-head');const txt=node('div','','l6-headtext');if(tag==='h1')txt.append(node('p',window.WMNounCourseNav.headingCode(6,page||6),'goldy-course-code'));txt.append(node(tag,a,'l6-heading'+(tag==='h1'?' goldy-course-theme':'')),node('p',b,'l6-zh'));
   head.append(txt,speaker('朗读 '+b,id,segments.flat(),segments));return head;
  }
  function box(cls=''){return node('section','','l6-box '+cls);}
@@ -195,11 +195,11 @@ function render(root,api){
  part3.prepend(title(...p3title,'l6-part3',p3));shell.append(part3);full.push(...p3);}
  if(!page||page===15){
  const closing=box('l6-part l6-cn-summary');const summaryLines=[["01 · 为什么有些名词能够覆盖全部12种搭配？", "普通可数名词通常可以直接计数，也可以被描述、限定，还可以与其他事物建立所属、位置、用途、动作等关系。", "例如 bowl 是一个可以独立存在、可以计数的事物，因此我们可以说一个碗、两个碗、我的碗、大碗、碗底、碗里面，也可以说清洗这个碗。", "这些不同的表达方式，就形成了不同的名词搭配结构。"], ["02 · 为什么不可数名词不能完全照搬这些搭配？", "不可数名词通常表示材料、物质、整体状态或某种抽象概念，不能直接按照一个、两个来计算。", "因此，它们可以搭配形容词、物主限定词、介词等，但是不能直接套用普通可数名词的计数方式。", "比如黄金可以说纯金、我的黄金、一些黄金，但要说两块黄金，就需要借助单位词。"], ["03 · 为什么同一个名词有时可以，有时又不可以？", "因为同一个名词在不同语境中可能表达不同的含义。", "例如 fire 表示一次火灾时可以计数；表示火这种现象时通常不可数。", "所以，我们不能只看单词的拼写，而要看它在当前语境中表达的具体意思。"], ["04 · 为什么特殊复数名词和专有名词存在限制？", "特殊复数名词具有固定或特殊的单复数使用习惯，专有名词则主要用于指代特定的人、地点、时间等。", "它们的语法特点与普通可数名词不同，因此部分搭配需要改变形式，或者只在特定语境中成立。"], ["05 · 遇到一个新的名词，应该怎么判断？", "第一步：理解名词的具体含义", "第二步：判断它所属的名词类别", "第三步：判断它能否直接计数", "第四步：判断搭配是否符合实际语义", "第五步：选择正确的搭配方式"], ["最终记住：", "名词的搭配方式由它的语法属性和实际含义共同决定。能够计数不代表一定能自然使用全部12种搭配，不能计数也不代表不能与其他词搭配。"]];summaryLines[0].push('十二种搭配并不是十二个必须全部满足的条件。第01至05种主要解决指的是谁、哪一个、多少；第06至09种主要补充特征、用途和所属等关系；第10至12种说明名词如何与介词、动词及后置修饰语结合。');summaryLines[1].push('特别注意：不可数名词可以用 the 特指，但通常不能直接用 a 或 an 表示一个，也不能直接加 two 等数词。能否使用某一种搭配，还要看限定词与词义是否相容。');const summarySegments=[[zh('课堂知识总结')],...summaryLines.map(lines=>lines.map(zh))];const sh=node('div','','l6-head');sh.append(node('h2','课堂知识总结','l6-heading'),speaker('朗读课堂知识总结','l6-cn-summary',summarySegments.flat(),summarySegments));closing.append(sh);for(const lines of summaryLines){const b=box('l6-cn-block');b.append(node('h3',lines[0],'l6-heading'),...lines.slice(1).map(t=>node('p',t,'l6-cn-text')));closing.append(b);}shell.append(closing);full.push(...summarySegments);}
- const courseHead=page?['Lesson '+displayLesson(page)+' · '+splitTitles[page][0],'第'+displayLesson(page)+'课 · '+splitTitles[page][1]]:['Lesson '+displayLesson()+' · Nouns and Noun Patterns','第'+displayLesson()+'课 · 名词与名词搭配'];
+ const courseHead=page?splitTitles[page]:['Nouns and Noun Patterns','名词与名词搭配'];
  const count=['521 nouns covered in this lesson (not all English nouns or noun types) · 7 teaching groups · 12 patterns','本课学习521个名词（仅为本课学习范围，并非英语名词总量或名词类别总数） · 七个教学分组 · 十二种常见搭配'];
  if(page&&api.vocabulary&&api.vocabulary[page]?.length){const vocab=api.vocabulary[page];const section=box('l6-part');const seg=[];const label=['New Vocabulary from This Lesson','本课原文中出现的新词'];seg.push(segment(...label));for(const [part,zhPart] of [['n','名词'],['v','动词'],['a','形容词'],['r','副词'],['o','代词'],['d','限定词'],['p','介词'],['c','连词'],['other','其他']]){const list=vocab.filter(r=>r[2]===part);if(!list.length)continue;const block=box('l6-subgroup'),grid=node('div','','l6-wordgrid'),groupSeg=[segment(part==='n'?'Nouns':part==='v'?'Verbs':part==='a'?'Adjectives':part==='r'?'Adverbs':part==='o'?'Pronouns':part==='d'?'Determiners':part==='p'?'Prepositions':part==='c'?'Conjunctions':'Other words',zhPart)];for(const [word,meaning] of list){const card=wordCard(word,meaning,'noun-new-'+page+'-'+word);card.classList.add('l6-word');card.dataset.newWord=word;grid.append(card);groupSeg.push(segment(word,meaning));}block.append(title(part==='n'?'Nouns':part==='v'?'Verbs':part==='a'?'Adjectives':part==='r'?'Adverbs':part==='o'?'Pronouns':part==='d'?'Determiners':part==='p'?'Prepositions':part==='c'?'Conjunctions':'Other words',zhPart,'noun-new-'+page+'-'+part,groupSeg,'h3'),grid);section.append(block);seg.push(...groupSeg);}section.prepend(title(...label,'noun-new-'+page,seg));shell.append(section);full.push(...seg);}
  const actual=page? (page<=7?['Teaching examples and words from this lesson','本课学习原有教学示例及原文中的词汇']:[rows.filter(includes).length+' original noun examples in this lesson','本课包含'+rows.filter(includes).length+'个原有名词示例（并非英语名词总量）']):count;
- shell.prepend(title(...courseHead,'l6-all',[segment(...courseHead),segment(...actual),...full],'h1'),pair(...actual,'l6-course-count'));
+ shell.prepend(title(...courseHead,'l6-all',[[zh(window.WMNounCourseNav.headingCode(6,page||6))],segment(...courseHead),segment(...actual),...full],'h1'),pair(...actual,'l6-course-count'));
 }
 // Fit the existing clickable noun cards without adding a second playback affordance.
 function renderWithWordPresentation(root,api){

@@ -2,7 +2,7 @@
 let reviewScope=[];
 const filters=saved.filters||{};
 const lib=window.WMStageLibrary;
-if(lib.scopedPart)type='word';
+if(lib.scopedPart&&lib.scope!=='6:6')type='word';
 const lessonScope=lib.scope==='all'?':all':lib.scopedPart?':noun-'+lib.scope:lib.number>1?':lesson-'+lib.number:'';
 const progressCategory=()=>lib.byId[$('category').value]?.progressId||$('category').value;
 const filterKey=()=>progressCategory()+lessonScope+':'+type;
@@ -48,6 +48,15 @@ function syncMeaningButtons(){
   button.setAttribute('aria-expanded',String(meaningVisible));
   WMStudyIcons.set(button,'eye',meaningVisible?'Hide meaning':'Show meaning');
  }
+}
+function refreshWordQueue(){
+ if(type!=='word'||!book)return false;
+ const current=book.items[index],identity=current&&studyStore.key(type,current),oldLength=book.items.length;
+ const next=favoritesOnly?reviewQueue():studyStore.remaining(type,book.allItems);
+ const found=identity?next.findIndex(x=>studyStore.key(type,x)===identity):-1;
+ const changed=next.length!==oldLength||next.some((x,i)=>studyStore.key(type,x)!==studyStore.key(type,book.items[i]));
+ if(changed){book.items=next;book.allLearned=!next.length;index=found>=0?found:Math.min(index,Math.max(0,next.length-1));progress[progressKey()]=index;}
+ return changed&&!!current&&found<0;
 }
 function reviewQueue(){return studyStore.remaining(type,reviewScope,true)}
 async function selectQueue(only,target,scope){
@@ -166,7 +175,8 @@ async function listBooks(prefer,{review=false,target}={}){
   if(token===loadGeneration){loading=false;show()}
  }
 }
-function tabs(){C.types.forEach(t=>{const b=document.createElement('button');const zh=document.createElement('span'),en=document.createElement('small');zh.className='type-zh';zh.textContent=names[t][0];en.textContent=names[t][1];b.append(en,zh);b.dataset.type=t;b.setAttribute('aria-pressed',String(t===type));b.onclick=()=>{if(lib.scopedPart&&t!=='word'){lib.openScope('6','kindergarten-1',t);return;}stop();type=t;$('spell-setting').hidden=type!=='word';restoreFilter();syncLessonView();document.querySelectorAll('#types button').forEach((x,i)=>x.setAttribute('aria-pressed',String(C.types[i]===type)));listBooks();persist()};$('types').append(b)})}
+function rememberSelection(){window.WMLastSelection?.save({level:lib.scopedPart?'6':lib.scope,nounPart:lib.scopedPart?lib.scope.split(':')[1]:null,legacyNouns:params.get('legacyNouns'),stage:$('category').value,type});}
+function tabs(){C.types.forEach(t=>{const b=document.createElement('button');const zh=document.createElement('span'),en=document.createElement('small');zh.className='type-zh';zh.textContent=names[t][0];en.textContent=names[t][1];b.append(en,zh);b.dataset.type=t;b.setAttribute('aria-pressed',String(t===type));b.onclick=()=>{if(lib.scopedPart&&lib.scope!=='6:6'&&t!=='word'){lib.openScope('6','kindergarten-1',t);return;}stop();type=t;rememberSelection();$('spell-setting').hidden=type!=='word';restoreFilter();syncLessonView();document.querySelectorAll('#types button').forEach((x,i)=>x.setAttribute('aria-pressed',String(C.types[i]===type)));listBooks();persist()};$('types').append(b)})}
 function audioParts(item){
  const passage=type==='passage'&&findPassage(item);
  if(passage?.reviewAudio)return passage.reviewAudio.map(({text,locale,src})=>({text,lang:locale,src}));
@@ -201,25 +211,32 @@ async function play(moduleToggle=false){if(activeReviewModule&&moduleToggle!==tr
  }
  $('status').textContent=segmentActive?'Playing · 正在播放':'Loading · 正在准备语音';
  transport();
-}return}if(!book?.items.length)return;running=true;const g=++generation;transport();try{while(running&&g===generation){if(deadline&&Date.now()>=deadline){stop();lessonView?.stop();$('status').textContent='Timer ended · 定时已停止';break}const x=book.items[index];voice.repeatAudio=new Map();for(let r=0;r<Number($('repeat').value)&&running&&g===generation;r++){for(const {text,lang:locale,src} of audioParts(x)){if(!running||g!==generation)return;segmentActive=false;$('status').textContent='Loading · 正在准备语音';await (src?voice.playFile.bind(voice,src):voice.play.bind(voice,text,locale))(window.WMGlobalSettings?.getReadingSpeed?.()||1,()=>{segmentActive=true;$('status').textContent='Playing · 正在播放';if(paused){$('audio').pause();$('status').textContent='Paused · 已暂停'}});if(!running||g!==generation)return}stats.plays++;if(type==='word'){stats.wordPlays++;stats.uniqueWords[book.id+':'+x.id]=true}persist();counts()}
+}return}refreshWordQueue();if(!book?.items.length){show();return;}running=true;const g=++generation;transport();try{while(running&&g===generation){if(deadline&&Date.now()>=deadline){finishSleep();break}refreshWordQueue();if(!book.items.length){stop();show();break;}const x=book.items[index];voice.repeatAudio=new Map();for(let r=0;r<Number($('repeat').value)&&running&&g===generation;r++){for(const {text,lang:locale,src} of audioParts(x)){if(!running||g!==generation)return;segmentActive=false;$('status').textContent='Loading · 正在准备语音';await (src?voice.playFile.bind(voice,src):voice.play.bind(voice,text,locale))(window.WMGlobalSettings?.getReadingSpeed?.()||1,()=>{segmentActive=true;$('status').textContent='Playing · 正在播放';if(paused){$('audio').pause();$('status').textContent='Paused · 已暂停'}});if(!running||g!==generation)return}stats.plays++;if(type==='word'){stats.wordPlays++;stats.uniqueWords[book.id+':'+x.id]=true}persist();counts()}
 if(!running||g!==generation)return;if($('loop').value!=='single'){if(index+1<book.items.length)index++;else if($('loop').value==='book')index=0;else{stop();$('status').textContent='List finished · 当前列表已播放完';break}}progress[progressKey()]=index;persist();show()}}catch(e){if(g===generation){stop();$('status').textContent=e.message+' · 请重试 / Retry'}}}
 $('play').onclick=play;for(const [id,step] of [['prev',-1],['next',1]])$(id).onclick=()=>{stop();if(book?.items.length){index=(index+step+book.items.length)%book.items.length;progress[progressKey()]=index;persist();show()}};
 $('learned').onclick=()=>{const item=book?.items[index];if(!item)return;try{studyStore.mark(type,item)}catch{$('status').textContent='Unable to save Learned · 未能保存，请重试';return}const resume=running&&!paused;stop();book.items=favoritesOnly?reviewQueue():studyStore.remaining(type,book.allItems);book.allLearned=!book.items.length;index=Math.min(index,Math.max(0,book.items.length-1));progress[progressKey()]=index;persist();show();$('status').textContent='❤️ Learned · This item will not appear again';if(resume&&book.items.length)void play()};
 $('favorite').onclick=()=>{const item=book?.items[index];if(!item)return;let added;try{added=studyStore.toggle(type,item)}catch{$('status').textContent='Unable to save Favorites · 未能保存，请重试';return}if(favoritesOnly&&!added){const resume=running&&!paused;stop();book.items=reviewQueue();index=Math.min(index,Math.max(0,book.items.length-1));progress[progressKey()]=index;persist();show();if(resume&&book.items.length)void play()}else show()};
 $('favorites-only').onclick=()=>void selectQueue(false);
- $('category').onchange=()=>{restoreFilter();syncLessonView();void listBooks()};for(const id of ['repeat','loop']){$(id).value=saved[id]||$(id).value;$(id).onchange=persist}
-function applySleep(){clearTimeout(timer);const mins=Number($('sleep').value);deadline=mins?Date.now()+mins*60000:0;if(!deadline){$('timer-status').textContent='Sleep timer off · 已取消定时';return}timer=setTimeout(()=>{deadline=0;stop();lessonView?.stop();$('sleep').value='0';$('timer-status').textContent='Timer ended · 定时已停止';$('status').textContent='Timer ended · 定时已停止'},Math.max(0,deadline-Date.now()));$('timer-status').textContent='Stops at '+new Date(deadline).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · 将在此时停止';}
+ $('category').onchange=()=>{rememberSelection();restoreFilter();syncLessonView();void listBooks()};for(const id of ['repeat','loop']){$(id).value=saved[id]||$(id).value;$(id).onchange=persist}
+const sleepKey='goldy-listening-sleep-v1';
+function rememberSleep(mins,until){try{if(!until)sessionStorage.removeItem(sleepKey);else sessionStorage.setItem(sleepKey,JSON.stringify({mins,until}));}catch{}}
+function finishSleep(){clearTimeout(timer);deadline=0;rememberSleep(0,0);stop();lessonView?.stop();$('sleep').value='0';window.dispatchEvent(new Event('goldy-sleep-timer-change'));$('timer-status').textContent='Timer ended · 定时已停止';$('status').textContent='Timer ended · 定时已停止';}
+function resumeSleep(until){clearTimeout(timer);deadline=until;if(!deadline){$('timer-status').textContent='Sleep timer off · 已取消定时';return;}if(deadline<=Date.now()){finishSleep();return;}timer=setTimeout(finishSleep,deadline-Date.now());$('timer-status').textContent='Stops at '+new Date(deadline).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · 将在此时停止';}
+function applySleep(){const mins=Number($('sleep').value),until=mins?Date.now()+mins*60000:0;rememberSleep(mins,until);resumeSleep(until);}
+function restoreSleep(){let savedTimer;try{savedTimer=JSON.parse(sessionStorage.getItem(sleepKey)||'null');}catch{}const valid=savedTimer&&Number.isFinite(savedTimer.until)&&Array.from($('sleep').options).some(o=>Number(o.value)===savedTimer.mins&&savedTimer.mins>0);if(!valid)return;$('sleep').value=String(savedTimer.mins);resumeSleep(savedTimer.until);window.dispatchEvent(new Event('goldy-sleep-timer-change'));}
 $('spell').value=saved.spell==='on'?'on':'off';
 $('spell-setting').hidden=type!=='word';
 $('spell').onchange=persist;
-$('sleep').onchange=applySleep;
-document.addEventListener('visibilitychange',()=>{if(deadline&&Date.now()>=deadline){stop();lessonView?.stop();$('status').textContent='Timer ended · 定时已停止'}});window.addEventListener('pagehide',()=>{persist();stop();lessonView?.stop()});window.addEventListener('pageshow',e=>{if(e.persisted){studyStore.refresh();listBooks(book?.id)}});
+$('sleep').onchange=applySleep;restoreSleep();
+function syncWordQueue(){if(type!=='word'||!book)return;const resume=running&&!paused;if(refreshWordQueue()){stop();show();if(resume&&book.items.length)void play();}else show();}
+window.addEventListener('storage',event=>{if(!event.key||event.key===studyStore.learnedKey||event.key===studyStore.favoriteKey)syncWordQueue();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncWordQueue();if(deadline&&Date.now()>=deadline)finishSleep()});window.addEventListener('pagehide',()=>{persist();stop();lessonView?.stop()});window.addEventListener('pageshow',e=>{if(e.persisted){studyStore.refresh();listBooks(book?.id)}});
 try{catalog=window.WMKindergartenListening129;if(!catalog?.books?.length)throw Error('听力内容未加载，请刷新重试');
 catalog.categories.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.en+' · '+c.zh;$('category').append(o)});
 tabs();const routeParams=new URLSearchParams(location.search);
 const route=WMStageLibrary.resolve(routeParams.get('stage'),Number(routeParams.get('level')));
 const group=route||WMStageLibrary.resolve(saved.category)||WMStageLibrary.resolve('kindergarten');
-$('category').value=group.id;
+$('category').value=group.id;rememberSelection();
 if(!lessonScope&&!saved.filters&&saved.favoritesOnly&&type===saved.type&&group.id===saved.category)filters[filterKey()]=true;
 restoreFilter();
 if(lib.scope==='all')favoritesOnly=false;

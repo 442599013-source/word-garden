@@ -18,6 +18,7 @@
  }
  function skillComplete(number,skill,part=0){
   const bank=window.WMStageLibrary?.lessons?.[number===6&&part?'6:'+part:number];if(!bank||!window.WMStudyTools?.Store||!window.WMA1Lesson?.id)return false;
+  if(number===6&&part===6&&(!bank.word?.length||!bank.phrase?.length||!bank.sentence?.length))return false;
   try{
    const store=new WMStudyTools.Store(skill,WMA1Lesson.id);let total=0;
    for(const type of types){
@@ -63,7 +64,7 @@
   const start=oldStart||node('button');if(!oldStart){start.type='button';start.disabled=true;}else if(start.tagName==='BUTTON')start.type='button';
   if(!ready[0]&&start.tagName==='BUTTON')start.disabled=true;
   const qState=tile(start,'Classroom Practice','课堂练习','Classroom Practice · 课堂练习');
-  const match=ready[1]?(oldMatch||node('a')):node('button');if(ready[1])match.href='word-match.html?level='+matchId+'&from=journey';else {oldMatch?.remove();match.type='button';match.disabled=true;}
+  const match=ready[1]?(oldMatch||node('a')):node('button');if(ready[1])match.href=window.WMNounCourseNav?.trainingHref('match',number,part)||'word-match.html?level='+matchId+'&from=journey';else {oldMatch?.remove();match.type='button';match.disabled=true;}
   const mState=tile(match,'Magic Match','魔法配对','Magic Match · 魔法配对');
   const intensive=node('button');intensive.type='button';intensive.disabled=!ready[2];
   const iState=tile(intensive,'Intensive Practice','强化训练','Intensive Practice · 强化训练');intensive.onclick=()=>modal(number,intensive,part);

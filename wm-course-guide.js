@@ -17,7 +17,7 @@ function speak(key,parts,label){const b=mk('button','a1-speaker');b.type='button
 function bilingual(r,cls='guide-line'){const el=mk('div',cls);el.append(en(r.en),zh(r.zh));return el;}
 function head(r,tag='h2',prefix=''){const h=mk('header','guide-head'),copy=mk('div','guide-head-copy');copy.append(en(prefix+r.en,tag,'l6-heading l6-en'),zh(r.zh));h.append(copy);return h;}
 function attachSpeaker(h,target,label,key){h.append(speak(key,speech(target),label));}
-const top=head(data.title,'h1');shell.append(top);
+const top=head({en:'Course Guide',zh:'课程指引'},'h1');const code=mk('p','goldy-course-code','2');code.lang='zh-CN';top.firstElementChild.prepend(code);top.querySelector('h1').classList.add('goldy-course-theme');shell.append(top);
 const content=mk('div','guide-sections');shell.append(content);
 function wordCard(r){const b=mk('button','l6-word guide-word');b.type='button';b.append(en(r.en,'span'),zh(r.zh,'span'));b.setAttribute('aria-label',r.en+'，'+r.zh);b.onclick=()=>{stop();const key='guide-card-'+(++seq);audio.registerNarration(key,[{text:r.en,locale:'en-GB'},{text:r.zh,locale:'zh-CN'}]);audio.play('section-'+key);};return b;}
 function exampleCard(s,i){const box=mk('div','guide-example'),h=head(data.exampleLabel,'h3');if(i===8){box.classList.add('guide-sentence-example');for(const r of s.body){const title=mk('div','guide-sentence-title');title.append(en(r.en,'h3'),zh(r.zh));box.append(title);}}box.append(h);for(const r of s.examples)box.append(bilingual(r));attachSpeaker(h,box,'朗读示例','guide-example-'+i);return box;}
