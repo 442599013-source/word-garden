@@ -162,8 +162,8 @@
   };
   const data=window.WMMatchData;
   for(const [part,d] of Object.entries(window.WMNounTrainingData||{})){
-    const level=Number(part)===6?6:window.WMNounCourseNav?.trainingId(Number(part));if(!level)continue;
-    const ids=[], legacy=level===6?data.levels.find(x=>x.level===6):null;
+    const level=window.WMNounCourseNav?.trainingId(Number(part));if(!level)continue;
+    const ids=[], legacy=Number(part)===6?data.levels.find(x=>x.level===6):null;
     for(const {id,en,zh,kind,context} of d.pairs){
       if(kind==='sentence'||en.length>38||zh.length>34)continue;
       words[id]={id,en,zh,kind,pairType:'meaning',...(context?{context}:{})};
@@ -174,7 +174,8 @@
       ids.push(item.id);
     }
     if(legacy)legacy.sourceWordIds.push(...ids);
-    else data.levels.push({level,stage:'kindergarten',group:lesson.group,lessons:[],meanings:{},classification:[],sourceWordIds:ids});
+    const current=Number(part)===6?ids.filter(id=>!(words[id]?.kind==='context-word'&&words[id]?.sourceText==='Lesson 8 · Types of Nouns'&&words[id]?.en==='Lesson')):ids;
+    data.levels.push({level,stage:'kindergarten',group:lesson.group,lessons:[],meanings:{},classification:[],sourceWordIds:current});
   }
   const norm=x=>String(x||'').trim().toLowerCase();
   for(const [number,entry] of window.WMWordBank?.registry||[]){

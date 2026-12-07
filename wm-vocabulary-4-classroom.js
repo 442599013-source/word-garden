@@ -120,7 +120,7 @@
   function pending(record){
     return questions.filter(q=>record[q.id]!==q.signature);
   }
-  const complete=()=>!pending(read()).length&&!window.WMQuizReview?.outstanding(String(number));
+  const complete=()=>number===4?!!window.WMNounSplitPractice?.complete(4):number===6?!!window.WMNounSplitPractice?.complete(6):!pending(read()).length&&(!!read().__goldyReplay||!window.WMQuizReview?.outstanding(String(number)));
 
   function node(tag,text,cls){
     const el=document.createElement(tag);
@@ -338,9 +338,9 @@
     const reviewIntro='同一拼写，不同词类。同一个词，换个词类，意思和用法就不一样。这一课把前面几课学过的这类词放在一起对照复习。';
     const tip=number===10?reviewIntro:number===8?'这一课全是形容词。形容词放在名词前说清它是什么样，也可以跟在 be 后面说主语的状态：a cold night（一个寒冷的夜晚），The night is cold.（夜晚很冷）。卡片只给词、义和例句和原有解说。':number===9?'这一课全是副词。副词说明动作怎么做、程度多少、时间地点：run fast（跑得快）、very cold（很冷）、Come here（来这里）。卡片只给词、义、例句和原有解说。':number===6?'这一课全是名词。卡片只给词、义和例句：能给它加 a / an、能给它起名字，它就落在名词这一类。a 与 an 怎么分，回头看第五课冠词课的说明。':number===5?'这一课讲冠词和名词怎么搭。先给一张汇总：冠词有 a、an、the 和「不加」四种，怎么选看单数可数、是否特指。然后分开讲：a 怎么用、an 怎么用、the 怎么用、什么情况不加（以及 my、your、this 这类限定词为什么不能再加冠词）。最后归拢哪些词能换着用。':number===7?'这一课按四类讲动词：实义动词、系动词、助动词、情态动词。判断时先看它后面接什么——自己带动作或状态、句子靠它撑起来的是实义动词；把主语和后面的描述连起来的是系动词；自己不表示动作、只帮忙提问否定或凑时态的是助动词；给后面动词加“必须、将会”态度的是情态动词。有的词会换类，同一个词后面接的东西不一样就可能是不同类型，课末再总结。':'这堂课按九大词类学四字母常用词。先看这一类词在句中起什么作用，再学词义和例句。判断词类时，可以观察位置，也要看它怎样和其他词搭配。';
     const intro=node('section','','a1-block');
-    const introTitle=number===3?'九大词类':number===4?'这一课讲什么：可数名词与不可数名词':number===5?'这一课讲什么：冠词与名词':number===6?'名词在句子里起什么作用？':number===7?'动词的四种用法':number===8?'形容词在句子里起什么作用？':number===9?'副词在句子里起什么作用？':'同一拼写，不同词类';
+    const introTitle=number===3?'九大词类':number===4?'这一课讲什么：可数名词与不可数名词':number===5?'本课导读':number===6?'名词在句子里起什么作用？':number===7?'动词的四种用法':number===8?'形容词在句子里起什么作用？':number===9?'副词在句子里起什么作用？':'同一拼写，不同词类';
     if(number===6&&window.WMLesson6Nouns){
-      root.append(node('p',(splitPage>6?'待分级':WMCEFR.label(number))+' · 第'+(splitPage?splitPage+1:7)+'课','a1-kicker'),audioStatus);
+      root.append(audioStatus);
       function wordCard(word,meaning,id){
         const control=button('',async()=>{
           stop();const current=token;
@@ -359,18 +359,14 @@
       }
       window.WMLesson6Nouns.render(root,{node,speaker,en,zh,wordCard,words,page:splitPage,vocabulary:window.WMNounSplitVocabulary});
       if(splitPage){
-        if(splitPage===6){
-          const actions=node('div','','a1-assessment-actions');
-          const start=node('a','课堂练习','a1-button');start.dataset.classroomPractice='6';start.href='sentence-game.html?level=6&legacyNouns=1#a1-assessment';
-          actions.append(start);root.append(actions);
-        }
+
         audio.prewarmPage?.();
         window.addEventListener('pagehide',stop);
         return; // New classroom subdivisions only; old practice IDs and data remain available via legacyNouns=1.
       }
     }else{
       intro.append(heading(introTitle,'4ch1-intro',[tip]),node('p',tip));
-      root.append(node('p',WMCEFR.label(number)+' · '+('第'+(window.WMNounCourseNav?.displayed(number)||course.displayNumber||number)+'课'),'a1-kicker'),node('h1',window.WMNounCourseNav?.title(course)||course.titleZh),audioStatus,intro);
+      root.append(window.WMNounCourseNav.heading(number),audioStatus,intro);
     }
 
     const bySpelling=(a,b)=>a.en.localeCompare(b.en,'en');
@@ -426,8 +422,8 @@
           lines.forEach(t=>section.append(node('p',t)));
           return section;
         }
-        intro.replaceChildren(heading('这一课讲什么：可数名词与不可数名词','4ch3-intro',
-          [zh('可数名词与不可数名词。')].concat(CC.intro.map(zh)),'h2'),
+        intro.replaceChildren(heading('本课导读','4ch3-intro',
+          [zh('本课导读。')].concat(CC.intro.map(zh)),'h2'),
           ...CC.intro.map(t=>node('p',t)));
         root.append(prose('为什么明明不是复数，还带 s','4ch3-swhy',CC.sWhy));
 
@@ -612,7 +608,8 @@
       root.append(close);
     }
 
-    let record=read(),timer,cursor=-1;
+    if(number===4){window.WMNounSplitPractice.mount(root,4);audio.prewarmPage?.();window.addEventListener('pagehide',stop);return;}
+    let record=read().__goldyReplay||read(),timer,cursor=-1;
     const nav=()=>({first:()=>order.findIndex(q=>!done(q)),nextPending:i=>{for(let n=1;n<=order.length;n++){const p=(i+n)%order.length;if(!done(order[p]))return p;}return -1;},done,step:(i,d)=>Math.max(0,Math.min(order.length-1,i+d))});
     const status=node('span','','a1-assessment-status');
     status.setAttribute('role','status');
@@ -626,12 +623,12 @@
     const done=q=>q.__review?!!q.__done:record[q.id]===q.signature;
 
     function save(){
-      try { localStorage.setItem(key,JSON.stringify({...read(),...record}));return true; }
+      try { localStorage.setItem(key,JSON.stringify({...read(),...Object.fromEntries(Object.entries(record).filter(([k,v])=>k!=='__goldyReplay'&&typeof v==='string')), ...(read().__goldyReplay?{__goldyReplay:record}:{})}));return true; }
       catch { return false; }
     }
     function refresh(left=order.filter(q=>!done(q)).length){
-      status.textContent=left?left+' 题待答':'✓ 已完成';
-      status.classList.toggle('a1-assessment-complete',!left);
+      const historical=complete();status.textContent=historical?'✓ 已完成':left?left+' 题待答':'✓ 已完成';
+      status.classList.toggle('a1-assessment-complete',historical||!left);
     }
     function open(){
       task.hidden=false;
@@ -646,7 +643,7 @@
       if(cursor<0&&left.length)cursor=nav().first();
       if(cursor<0){
         task.replaceChildren(node('h2','✓ 已完成','a1-assessment-complete'),
-          button('重新练习',()=>{for(const q of questions)record[q.id]=null;save();cursor=nav().first();draw();}));
+          button('重新练习',()=>{localStorage.setItem(key,JSON.stringify({...read(),__goldyReplay:{}}));record={};cursor=nav().first();draw();}));
         task.append(navigationRow(order.length));return;
       }
       const current=order[cursor];

@@ -3,6 +3,18 @@
 const normalize=s=>String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
 function read(key){try{const x=JSON.parse(localStorage.getItem(key)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}}
 
+function uniqueWords(items){
+ const map=new Map();for(const item of items||[]){const key=normalize(item.en);if(!key)continue;
+  if(!map.has(key)){map.set(key,item);continue;}
+  const first=map.get(key), unique=(rows,keyOf)=>[...new Map(rows.map(row=>[keyOf(row),row])).values()];
+  const sensesMap=new Map();for(const sense of [...(first.senses||[]),...(item.senses||[])]){const prior=sensesMap.get(sense.partOfSpeech)||[];sensesMap.set(sense.partOfSpeech,unique([...prior,...sense.meanings],normalize));}
+  const senses=[...sensesMap].map(([partOfSpeech,meanings])=>({partOfSpeech,meanings}));
+  const zh=senses.length&&first.senses?.length&&item.senses?.length?senses.map(x=>x.partOfSpeech+'：'+x.meanings.join('、')).join('；'):unique([first.zh,item.zh].filter(Boolean),normalize).join('；');
+  const uses=unique([...(first.uses||[]),...(item.uses||[])],x=>JSON.stringify(x));
+  const meaningParts=unique([...(first.meaningParts||[]),...(item.meaningParts||[])],x=>JSON.stringify(x));
+  map.set(key,{...first,zh,...(senses.length?{senses}:{}),...(uses.length?{uses}:{}),...(meaningParts.length?{meaningParts}:{})});
+ }return [...map.values()];
+}
 function learnedWords(skill){if(window.WMLearningStats)return WMLearningStats.words(skill);const key=skill==='listening'?'wm-listening-learned-v6444':'wm-study-learned-v6446-'+skill;return new Set(Object.entries(read(key)).filter(([k,v])=>v===true&&k.startsWith('word|')&&k.slice(5).trim()).map(([k])=>normalize(k.slice(5))))}
 function changed(){window.dispatchEvent(new Event('wm-study-updated'));window.dispatchEvent(new Event('wm-assessment-updated'))}
 function matchFavorites(items,stage='kindergarten',course=''){
@@ -123,13 +135,13 @@ class Store{
  hasFavorite(type,item){return !!this.favorites[this.key(type,item)]}
  refresh(){mergeLegacyIntroStudy(this);this.learned=read(this.learnedKey);this.favorites=read(this.favoriteKey);return this}
  stamp(kind,key,added=true){try{const state=read(this.orderKey),map=state[kind]||{};if(added){const last=Math.max(0,...Object.values(map).filter(Number.isFinite));map[key]=Math.max(Date.now(),last+1)}else {delete map[key];consumeLegacyStudyFlag(this,state,kind,key)}state[kind]=map;if(kind==='learned'&&window.GoldyLearningSync){state.learnedDays??={};if(added)state.learnedDays[key]=window.GoldyLearningSync.calendarDay(new Date(map[key]));else delete state.learnedDays[key]}localStorage.setItem(this.orderKey,JSON.stringify(state))}catch{}}
- sorted(type,items,kind){this.refresh();const data=kind==='learned'?this.learned:this.favorites,order=read(this.orderKey)[kind]||{},positions=new Map(Object.keys(data).map((k,i)=>[k,i]));return [...new Map(items.map(x=>[this.key(type,x),x])).values()].filter(x=>data[this.key(type,x)]).sort((a,b)=>{const ka=this.key(type,a),kb=this.key(type,b);return (Number(order[kb])||0)-(Number(order[ka])||0)||(positions.get(kb)??-1)-(positions.get(ka)??-1)})}
+ sorted(type,items,kind){this.refresh();const data=kind==='learned'?this.learned:this.favorites,order=read(this.orderKey)[kind]||{},positions=new Map(Object.keys(data).map((k,i)=>[k,i]));return [...new Map((type==='word'?uniqueWords(items):items).map(x=>[this.key(type,x),x])).values()].filter(x=>data[this.key(type,x)]).sort((a,b)=>{const ka=this.key(type,a),kb=this.key(type,b);return (Number(order[kb])||0)-(Number(order[ka])||0)||(positions.get(kb)??-1)-(positions.get(ka)??-1)})}
  mark(type,item){return this.graduate(type,item)}
  graduate(type,item){this.refresh();const oldLearned=localStorage.getItem(this.learnedKey),oldFavorites=localStorage.getItem(this.favoriteKey),known=read(this.learnedKey),nextLearned={...known,[this.key(type,item)]:true},nextFavorites={...read(this.favoriteKey)};delete nextFavorites[this.key(type,item)];try{localStorage.setItem(this.favoriteKey,JSON.stringify(nextFavorites));localStorage.setItem(this.learnedKey,JSON.stringify(nextLearned))}catch(error){for(const [key,value]of [[this.favoriteKey,oldFavorites],[this.learnedKey,oldLearned]]){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch{}}throw error}if(!known[this.key(type,item)])this.stamp('learned',this.key(type,item));this.stamp('favorites',this.key(type,item),false);this.learned=nextLearned;this.favorites=nextFavorites;changed()}
  unlearn(type,item){this.refresh();const next={...read(this.learnedKey)};delete next[this.key(type,item)];localStorage.setItem(this.learnedKey,JSON.stringify(next));this.learned=next;this.stamp('learned',this.key(type,item),false);changed()}
  favorite(type,item){this.refresh();const next={...this.favorites,[this.key(type,item)]:true};localStorage.setItem(this.favoriteKey,JSON.stringify(next));if(!this.favorites[this.key(type,item)])this.stamp('favorites',this.key(type,item));this.favorites=next}
  toggle(type,item){this.refresh();const next={...this.favorites},key=this.key(type,item);if(next[key])delete next[key];else next[key]=true;localStorage.setItem(this.favoriteKey,JSON.stringify(next));this.favorites=next;this.stamp('favorites',key,!!next[key]);return !!next[key]}
- remaining(type,items,only=false){if(only)return this.sorted(type,items,'favorites').filter(x=>!this.hasLearned(type,x));this.refresh();return items.filter(x=>!this.hasLearned(type,x))}
+ remaining(type,items,only=false){if(only)return this.sorted(type,items,'favorites').filter(x=>!this.hasLearned(type,x));this.refresh();return (type==='word'?uniqueWords(items):items).filter(x=>!this.hasLearned(type,x))}
  // A legacy blank phrase mark cannot identify either repaired phrase. Show it
  // exactly once in the existing record list/count, never in a practice queue.
  legacyPhraseRecord(type,items,kind){
@@ -324,5 +336,5 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{interrupted=true});
 window.addEventListener('pageshow',event=>{if(event.persisted)interrupted=true});
-window.WMStudyTools={Store,normalize,learnedWords,matchFavorites,splitControl,listDialog};window.WMStudySound={ding,unlock};
+window.WMStudyTools={uniqueWords,Store,normalize,learnedWords,matchFavorites,splitControl,listDialog};window.WMStudySound={ding,unlock};
 })();

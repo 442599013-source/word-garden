@@ -166,3 +166,6 @@ body.goldy-unified .a1-quiz-nav > button.a1-button:focus-visible {outline:2px so
 .wm-intro .intro-quiz-panel .a1-ability-answer .a1-button {justify-content:flex-start;text-align:left;margin:0;padding:8px 11px}
 .intro-quiz-status {margin:.45rem 0;min-height:1.4rem}
 .intro-quiz-finish {margin-top:12px}
+
+/* Confirmed uniform classroom main heading, independent of display/course storage IDs. */
+.goldy-course-title{margin:0 0 14px;min-width:0}.goldy-course-code{font-size:13px!important;font-weight:700;color:var(--goldy-theme-color,var(--accent,#315e4b));margin:0 0 5px!important;line-height:1.35;letter-spacing:.035em}.goldy-course-theme{font-size:clamp(20px,5vw,24px)!important;font-weight:700!important;line-height:1.28!important;letter-spacing:normal!important;margin:0 0 6px!important;overflow-wrap:anywhere}.goldy-course-theme+.l6-zh{font-size:14px!important;font-weight:500!important;margin-top:4px!important}

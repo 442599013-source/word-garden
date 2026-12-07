@@ -6,6 +6,7 @@
  const norm=x=>String(x).normalize('NFKC').toLowerCase().replace(/[\p{P}\s]/gu,'');
  const cache=new Map();
  const official=part=>{
+  const focused=window.WMFocusedNounQuiz?.official(part);if(focused)return focused;
   if(cache.has(part))return cache.get(part);
   const d=data?.[part];if(!d)return [];
   const pool=[...new Set(d.pairs.filter(x=>x.zh.length<=38).map(x=>x.zh))];
@@ -31,21 +32,26 @@
   }
   const result=[...patternQs,...list];cache.set(part,result);return result;
  };
- function complete(part){const qs=official(part), correct=read(part).correct||{};return !!qs.length&&qs.every(q=>correct[q.id]===true)&&!review.outstanding(nav.trainingId(part));}
+ const lessonFor=part=>part===4?4:nav.trainingId(part);
+ function activeReviews(part){return review.take(lessonFor(part)).filter(q=>part!==4||(!q.__formal&&!(q.__local&&/^4ch:4:.*:class$/.test(q.baseId||q.id))));}
+ function historicalCorrect(part,saved=read(part)){const correct={...saved.correct};if(part===4){let old={};try{old=JSON.parse(localStorage.getItem('goldy-vocabulary-4:practice')||'{}')||{}}catch{};for(const q of official(part))if(q.legacy&&old[q.legacy.id]===q.legacy.signature)correct[q.id]=true;}return correct;}
+ function correctFor(part,saved=read(part)){return saved.replayAt?{...saved.replayCorrect}:historicalCorrect(part,saved);}
+ function complete(part){const saved=read(part),qs=official(part),correct=historicalCorrect(part,saved);return !!qs.length&&qs.every(q=>correct[q.id]===true)&&!!(saved.replayAt||!activeReviews(part).length);}
+ function attemptComplete(part){const qs=official(part),correct=correctFor(part);return !!qs.length&&qs.every(q=>correct[q.id]===true)&&!activeReviews(part).length;}
  function mount(root,part){
-  const qs=official(part),lesson=nav.trainingId(part);if(!qs.length||!lesson)return;
+  const qs=official(part),lesson=lessonFor(part);if(!qs.length||!lesson)return;
   const actions=document.createElement('div');actions.className='a1-assessment-actions';
   const start=document.createElement('button');start.type='button';start.className='a1-button';start.textContent='课堂练习';start.dataset.classroomPractice=String(lesson);actions.append(start);root.append(actions);
   const panel=document.createElement('section');panel.id='a1-assessment';panel.className='a1-block intro-quiz-panel';panel.hidden=true;root.append(panel);
   let timer;
   function open(){
    clearTimeout(timer);window.WMA1Audio?.stop();panel.hidden=false;
-   const saved=read(part), correct={...saved.correct}, pending=new Map(review.take(lesson).map(q=>[q.id,q]));
+   const saved=read(part), correct=correctFor(part,saved), pending=new Map(activeReviews(part).map(q=>[q.id,q]));
    const base=new Map(qs.map(q=>[q.id,q]));
    const order=[...new Set([...(Array.isArray(saved.order)?saved.order:[]),...base.keys(),...pending.keys()])].filter(id=>base.has(id)||pending.has(id));
    let pos=Math.max(0,order.indexOf(saved.cursor));
    function save(){
-    try{localStorage.setItem(key(part),JSON.stringify({correct,order,cursor:order[pos]}));return true;}
+    try{localStorage.setItem(key(part),JSON.stringify({...read(part),correct:{...historicalCorrect(part),...correct},...(saved.replayAt?{replayCorrect:correct}:{}),order,cursor:order[pos]}));return true;}
     catch{const label=panel.querySelector('.a1-ability-status');if(label)label.textContent='进度未能保存，请检查存储空间后重试。';return false;}
    }
    const done=id=>base.has(id)?correct[id]===true:pending.get(id)?.__done===true;
@@ -68,8 +74,9 @@
       window.dispatchEvent(new Event('wm-assessment-updated'));
     }});
     panel.replaceChildren(...block.children,row());
-    if(complete(part)){const tick=document.createElement('p');tick.className='a1-assessment-complete';tick.textContent='✓ 已完成';panel.append(tick);}
+    if(attemptComplete(part)){const tick=document.createElement('p');tick.className='a1-assessment-complete';tick.textContent='✓ 已完成';panel.append(tick);const again=document.createElement('button');again.type='button';again.className='a1-button';again.textContent='重新练习';again.onclick=()=>{localStorage.setItem(key(part),JSON.stringify({...read(part),correct:historicalCorrect(part),replayAt:new Date().toISOString(),replayCorrect:{},order:[],cursor:null}));open();window.dispatchEvent(new Event('wm-assessment-updated'));};panel.append(again);}
    }
+   if(done(order[pos])){const next=order.findIndex(id=>!done(id));if(next>=0)pos=next;}
    draw();requestAnimationFrame(()=>panel.scrollIntoView({block:'start'}));
   }
   start.onclick=()=>{const url=new URL(location.href);url.hash='a1-assessment';history.replaceState(null,'',url);open();};
@@ -77,5 +84,5 @@
   window.addEventListener('pagehide',()=>clearTimeout(timer));
   if(location.hash==='#a1-assessment')open();
  }
- window.WMNounSplitPractice={mount,complete,official,key};
+ window.WMNounSplitPractice={mount,complete,attemptComplete,official,key};
 })();

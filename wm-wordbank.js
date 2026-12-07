@@ -145,7 +145,8 @@
   function audit() {
     return [...registry.values()].map(entry => {
       const taught = entry.words.map(word => normalize(word.en));
-      const practiced = entry.practice.word.map(word => normalize(word.en));
+      const rows=window.WMStageLibrary?.lessons?.[entry.number]?.word || window.WMStudyTools?.uniqueWords?.(entry.practice.word) || entry.practice.word;
+      const practiced = rows.map(word => normalize(word.en));
       const taughtSet = new Set(taught), practiceSet = new Set(practiced);
       const missingWords = [...taughtSet].filter(word => !practiceSet.has(word));
       const extraWords = [...practiceSet].filter(word => !taughtSet.has(word));
@@ -156,7 +157,7 @@
         lesson: entry.number,
         taught: taughtSet.size, wordList: practiced.length,
         listening: practiced.length, speaking: practiced.length, reading: practiced.length, writing: practiced.length,
-        missing: missingWords.length, extra: extraWords.length,
+        missing: missingWords.length, extra: extraWords.length, duplicates:practiced.length-practiceSet.size, sourceDuplicates:entry.practice.word.length-new Set(entry.practice.word.map(w=>normalize(w.en))).size,
         missingWords, extraWords,
         newWords: newWords.length, newWordsWithoutPhrase: newNoPhrase, newWordsWithoutSentence: newNoSentence,
         phrase: entry.practice.phrase.length, sentence: entry.practice.sentence.length, passage: entry.practice.passage.length
@@ -168,7 +169,7 @@
     const report = audit();
     let pass = true;
     for (const row of report) {
-      if (row.missing || row.extra || row.newWordsWithoutPhrase.length || row.newWordsWithoutSentence.length) {
+      if (row.missing || row.extra || row.duplicates || row.newWordsWithoutPhrase.length || row.newWordsWithoutSentence.length) {
         pass = false;
         console.warn('[WMWordBank] 第' + row.lesson + '课词库不同步', row);
       }

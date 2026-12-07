@@ -15,7 +15,7 @@
     catch{return {}}
   }
   const key=q=>JSON.stringify([q.item.en,q.item.ranges,q.row.ipa]);
-  const complete=()=>{const saved=read();return questions.every(q=>saved[q.row.id]===key(q))&&!window.WMQuizReview?.outstanding('201')};
+  const complete=()=>{const saved=read();return questions.every(q=>saved[q.row.id]===key(q))&&(!!saved.__goldyReplay||!window.WMQuizReview?.outstanding('201'))};
   function node(tag,text,cls){
     const el=document.createElement(tag);
     if(text)el.textContent=text;
@@ -89,7 +89,7 @@
     const catalog=WMClassroomCatalog.lessons.find(lesson=>lesson.number===201);
     audioStatus=node('p','','a1-status');
     audioStatus.setAttribute('role','status');
-    root.append(node('h1',catalog.titleZh+' · 自然拼读'),audioStatus);
+    root.append(window.WMNounCourseNav.heading(201),audioStatus);
     const intro='先听整词，再听彩色字母在这个词里对应的音素。词卡下方显示当前例词的语境义。';
     const firstSoundTip='判断单词以元音音素还是辅音音素开头，只听它的第一个音。第一个音是哪一类，单词就以哪一类音素开头。词中或词尾的音素不影响这个判断。';
     const introBlock=block('课堂介绍',[register('intro',[{text:intro,locale:'zh-CN'},{text:firstSoundTip,locale:'zh-CN'}])]);
@@ -135,7 +135,7 @@
   }
 
   function mountPractice(root){
-    let saved=read(),timer;
+    let saved=read().__goldyReplay||read(),timer;
     const controls=node('div','','a1-assessment-actions');
     const task=node('section','','a1-block');
     task.id='a1-assessment';task.hidden=true;
@@ -144,18 +144,18 @@
     const remaining=()=>order.filter(q=>q.__review?!q.__done:saved[q.row.id]!==key(q));
     const practice=button('课堂练习',open);
     const retry=button('重新练习',()=>{
-      saved={};persist();open();
+      try{localStorage.setItem(quizKey,JSON.stringify({...read(),__goldyReplay:{}}))}catch{}saved={};open();
     });
     controls.append(practice,status);
     root.append(controls,task);
     function persist(){
-      try{localStorage.setItem(quizKey,JSON.stringify(saved))}
+      try{localStorage.setItem(quizKey,JSON.stringify({...read(),...Object.fromEntries(Object.entries(saved).filter(([k,v])=>k!=='__goldyReplay'&&typeof v==='string')),...(read().__goldyReplay?{__goldyReplay:saved}:{})}))}
       catch{}
     }
     function refresh(){
       const count=remaining().length;
-      status.textContent=count?count+' 题待答':'✓ 已完成';
-      status.classList.toggle('a1-assessment-complete',!count);
+      const historical=complete();status.textContent=historical?'✓ 已完成':count?count+' 题待答':'✓ 已完成';
+      status.classList.toggle('a1-assessment-complete',historical||!count);
     }
     function open(){
       task.hidden=false;cursor=Math.max(0,order.findIndex(q=>q.__review?!q.__done:saved[q.row.id]!==key(q)));draw();
@@ -236,7 +236,7 @@
     refresh();
     if(location.hash==='#a1-assessment')open();
     window.addEventListener('pagehide',()=>{clearTimeout(timer);play(null,[])});
-    window.addEventListener('pageshow',event=>{if(event.persisted&&!task.hidden){saved=read();draw()}});
+    window.addEventListener('pageshow',event=>{if(event.persisted&&!task.hidden){saved=read().__goldyReplay||read();draw()}});
   }
   window.WMA1PhonicsClassroom={mount,complete};
 })();

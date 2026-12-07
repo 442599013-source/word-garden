@@ -154,20 +154,20 @@ window.WMMiniLessonLibrary = (() => {
   function scopedSourceReview(entry,e,variant){
     const nav=window.WMNounCourseNav, course=Number(e.course);
     const part=nav?.trainingPart(course)||(course===6&&/^noun-(?:occ|part)-6-/.test(String(e.sourceId))?6:0);
-    if(!part&&course!==1002)return null;
+    const focused=/^noun-focus-(4|6)-/.test(String(e.sourceId||''));if(!part&&course!==1002&&!focused)return null;
     const q=e.question, card=e.item||entry.matchEvidence?.item;
     if(!q?.answers?.length&&!card?.zh)return {missing:['新课错题缺少原始答案']};
     const d=window.WMNounTrainingData?.[part], id=String(e.sourceId||'').replace(/:meaning$/,'');
     const original=[...(d?.contextPairs||[]),...(d?.pairs||[])].find(x=>x.id===id);
     const term=original?.en||card?.en||q?.prompt;
     if(!term)return {missing:['新课错题缺少英文原文']};
-    const answer=q?.answers?.[0]||original?.zh||card.zh;
-    const label=part?['Lesson '+nav.displayed(6,part),nav.shortTitle({number:6,part})]:['Lesson 2 · Course Guide','第2课：课程指引'];
+    const answers=q?.answers?.length?[...q.answers]:[original?.zh||card.zh];const answer=answers.join('、');
+    const label=part?['Lesson '+nav.displayed(6,part),nav.shortTitle({number:6,part})]:focused?['Lesson 6',nav.shortTitle({number:4})]:['Lesson 2 · Course Guide','第2课：课程指引'];
     const title=['Error Review: '+term,'错题小课堂：'+term+' · 语境或搭配'];
     const source=original?.sourceText&&original.sourceZh?[[original.sourceText,original.sourceZh]]:
-      original?.zh?[[original.en,original.zh]]:card?.zh?[[card.en,card.zh]]:[];
+      original?.zh?[[original.en,original.zh]]:card?.zh?[[card.en,card.zh]]:focused&&q?[[q.context||q.prompt,q.why||('正确答案：'+answer)]]:[];
     const originalQuestion=q?[q.prompt,q.context||'原课堂练习题']:[term,'给这张英文卡片选出对应的中文释义。'];
-    const choices=[...new Set([...(q?.choices||[]),...(e.drawnPair||[]).filter(c=>c.side==='zh').map(c=>c.text),answer])].filter(Boolean);
+    const choices=[...new Set([...(q?.choices||[]),...(e.drawnPair||[]).filter(c=>c.side==='zh').map(c=>c.text),...answers])].filter(Boolean);
     const reviewSections=[
       {id:'knowledge',title:['01 · Original Classroom Text','原课堂内容'],items:source},
       {id:'question',title:['02 · Original Question','原题回顾'],items:[originalQuestion,...((q?.chosen||[]).length?[['Your selected answer','你当时的选择：'+q.chosen.join('、')]]:[]),['Correct answer','正确答案：'+answer]]},
@@ -178,7 +178,7 @@ window.WMMiniLessonLibrary = (() => {
     return {missing:[],passage:{title:title[0],titleZh:title[1],reviewSchemaVersion:2,lines,reviewSections,
       reviewWord:term,reviewHeader:{title,items},reviewAudioModules:{header:audioFor([title,...items]),...Object.fromEntries(reviewSections.map(x=>[x.id,audioFor([x.title,...x.items])]))},
       reviewAudio:audioFor(lines),en:lines.map(x=>x[0]).join('\n'),zh:lines.map(x=>x[1]).join('\n'),
-      reading:[{kind:'personal',prompt:term,options:choices,correct:[choices.indexOf(answer)]}],
+      reading:[{kind:'personal',prompt:term,options:choices,correct:answers.map(a=>choices.indexOf(a))}],
       speaking:[{prompt:term,answer}],writing:[[term,answer]],personalReview:true,
       miniLesson:{course,aspect:e.aspect||'meaning',variant,kps:[entry.key]}}};
   }

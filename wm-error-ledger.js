@@ -26,8 +26,9 @@ window.WMErrorLedger = (() => {
   function resolveItem(lesson, item) {
     const id = String(item.baseId || item.id || '');
     if(id.startsWith('guide-v2-')||id.startsWith('guide-quiz-'))return {course:1002,aspect:'meaning',sourceId:id};
+    const focused=/^noun-focus-(4|6)-([a-z-]+)-/.exec(id);if(focused)return {course:Number(focused[1])===4?4:6006,aspect:item.kind||focused[2],sourceId:id};
     const nounPart=/^noun-part-(\d+)-/.exec(id);
-    if(nounPart&&Number(nounPart[1])>=7&&Number(nounPart[1])<=15)return {course:6000+Number(nounPart[1]),aspect:'meaning',sourceId:id};
+    if(nounPart&&Number(nounPart[1])>=6&&Number(nounPart[1])<=15)return {course:6000+Number(nounPart[1]),aspect:'meaning',sourceId:id};
     if(id.startsWith('intro-'))return {course:1001,aspect:'meaning',sourceId:id};
     const formal=/^formal:(\d+):word:(.+)$/.exec(id);if(formal)return {course:Number(formal[1]),aspect:'meaning',sourceId:id};
     const basic = /^l([12]):(.+)$/.exec(id);

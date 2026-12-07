@@ -51,7 +51,7 @@
   const passed=(record,q)=>record[q.id]===signature(q);
   function complete(){
     const record=read();
-    return questions.length>0&&questions.every(q=>passed(record,q))&&!window.WMQuizReview?.outstanding('2');
+    return questions.length>0&&questions.every(q=>passed(record,q))&&(!!record.__goldyReplay||!window.WMQuizReview?.outstanding('2'));
   }
   function mount(root,{control,stop}){
     const node=(tag,text,cls)=>{
@@ -75,11 +75,11 @@
     status.setAttribute('role','status');
     const panel=node('section','','a1-block');
     panel.id='a1-assessment';panel.hidden=true;
-    let record=read(),timer;
+    let record=read().__goldyReplay||read(),timer;
     const start=button('课堂练习',open);
     const retry=button('重新练习',()=>{
       clearTimeout(timer);stop();record={};
-      try{localStorage.removeItem(key)}catch{}
+      try{localStorage.setItem(key,JSON.stringify({...read(),__goldyReplay:{}}))}catch{}
       open();
     });
     actions.append(start,status);
@@ -87,7 +87,7 @@
     root.append(actions,panel);
     function remaining(){return order.filter(q=>(q.__review?!q.__done:!passed(record,q)))}
     function paint(){
-      const left=remaining().length,done=!left;
+      const left=remaining().length,done=complete()||!left;
       status.textContent=done?'✓ 已完成':left+' 题待答';
       status.classList.toggle('a1-assessment-complete',done);
       if(nextShortcut)nextShortcut.hidden=!done||!panel.hidden;
@@ -153,7 +153,7 @@
         submit.disabled=true;
         record={...record,[question.id]:signature(question)};
         let saved=true;
-        try{localStorage.setItem(key,JSON.stringify(record))}catch{saved=false}
+        try{localStorage.setItem(key,JSON.stringify({...read(),...Object.fromEntries(Object.entries(record).filter(([k,v])=>k!=='__goldyReplay'&&typeof v==='string')),...(read().__goldyReplay?{__goldyReplay:record}:{})}))}catch{saved=false}
         feedback.dataset.state='correct';
         feedback.textContent='✓ Correct!'+(question.word?' · '+question.word.en:'')+(saved?'':' · 未能保存进度');
         void window.WMStudySound?.ding();
@@ -207,7 +207,7 @@
     paint();
     if(location.hash==='#a1-assessment')open();
     window.addEventListener('pagehide',()=>{clearTimeout(timer);stop()});
-    window.addEventListener('pageshow',event=>{if(event.persisted&&!panel.hidden){record=read();draw()}});
+    window.addEventListener('pageshow',event=>{if(event.persisted&&!panel.hidden){record=read().__goldyReplay||read();draw()}});
   }
   window.WMA1Lesson2Quiz={mount,complete};
 })();
