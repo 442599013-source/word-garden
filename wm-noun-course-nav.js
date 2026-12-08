@@ -37,5 +37,18 @@ function trainingHref(kind,number,part=0){
 const mainThemes={1001:'入门指南',1002:'课程指引',1:'字母与音素',2:'单词首音',3:'词类入门',4:'可数名词与不可数名词',5:'冠词与名词的搭配',6:'名词分类与总览',7:'动词的四种用法',8:'形容词的用法',9:'副词的用法',10:'同一拼写，不同词类',201:'自然拼读'};
 function headingCode(n,part=0){const d=displayed(n,part);if(n===201)return '3YY3';if(n===1001||n===1002)return String(d);return d<=4?d+'YY'+(d-2):d+'YF'+(d-4);}
 function heading(n,part=0,theme){const h=document.createElement('header');h.className='goldy-course-title';const c=document.createElement('p');c.className='goldy-course-code';c.textContent=headingCode(n,part);const t=document.createElement('h1');t.className='goldy-course-theme';t.textContent=theme||names[part]||mainThemes[n]||shortTopic(n,part);h.append(c,t);return h;}
+function usesInlineTitle(pathname,p,hash){
+ if(pathname.endsWith('/course-guide.html'))return true;
+ if(!pathname.endsWith('/sentence-game.html'))return false;
+ const n=Number(p.get('level')||(hash==='#a1-assessment'?1:1001));
+ if(n===1001||[1,2,3,4,5].includes(n))return true;
+ if(n!==6||p.get('legacyNouns')==='1')return false;
+ const part=Number(p.get('nounPart')||6);
+ return part===6||!Object.hasOwn(names,part);
+}
+if(document.body?.classList.contains('a1-classroom')&&usesInlineTitle(location.pathname,query(),location.hash)){
+ document.body.setAttribute('data-goldy-title-inline','');
+}
+
 window.WMNounCourseNav={headingCode,heading,trainingId,trainingPart,trainingHref,names,guide,page,displayed,isA1,title,path,entries,key,decode,road,shortNames,shortParts,shortTopic,shortTitle,mountPicker};
 })();
