@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id),svgNS='http://www.w3.org/2000/svg';
  const make=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls||'';if(txt!==undefined)e.textContent=txt;return e};
  const svg=(tag,attrs)=>{const e=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e};
- function mount(id,title,zh){const select=$(id);if(!select||select.dataset.goldyPicker)return;select.dataset.goldyPicker='1';select.hidden=true;select.classList.add('goldy-listen-native');const trigger=make('button','goldy-listen-entry');trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');select.after(trigger);
+ function mount(id,title,zh){const select=$(id);if(!select||select.dataset.goldyPicker)return;select.dataset.goldyPicker='1';select.hidden=true;select.classList.add('goldy-listen-native');const trigger=make('button','goldy-listen-entry');trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-label',title+' / '+zh);select.after(trigger);
   let dialog,draw;const label=()=>id==='repeat'?select.value+' 次':Number(select.value)?select.value+' min':'Off';
   function sync(){trigger.textContent=label();draw?.(Number(select.value));}
   function set(n){if(select.value!==String(n)){select.value=String(n);select.dispatchEvent(new Event('change',{bubbles:true}));}sync();}
