@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Goldy Magic English · 临时朗读测试</title>
+<style>
+:root{color-scheme:light;font-family:system-ui,sans-serif;color:#272338;background:#f8f6fc}body{margin:0}main{max-width:40rem;margin:4rem auto;padding:0 1.2rem}h1{font-size:clamp(1.6rem,7vw,2.4rem)}p{line-height:1.55}section{background:#fff;margin:1rem 0;border:1px solid #e7dff3;border-radius:1rem;padding:1rem 1.15rem}h2{font-size:1.1rem;margin:.2rem 0}button{font:inherit;color:white;background:#60418b;border:0;border-radius:.55rem;min-height:44px;padding:0 .9rem;font-weight:600;cursor:pointer}button:disabled{opacity:.45;cursor:default}audio{display:block;width:100%;margin-top:1rem}#status{min-height:1.6em;color:#483162}small{color:#5e576f}
+</style>
+</head>
+<body>
+<main>
+ <small>Goldy Magic English</small><h1>临时朗读测试</h1>
+ <p>只测试第 5、7 课的两句英文。此页不保存学习进度，打开页面不会自动请求音频。</p>
+ <section aria-labelledby="l5"><h2 id="l5">第 5 课 · 介词</h2><p id="s5" lang="en-GB">Amid still identifies what surrounds the place where the action occurs.</p><button id="p5" type="button">播放第 5 课样本</button></section>
+ <section aria-labelledby="l7"><h2 id="l7">第 7 课 · 冠词</h2><p id="s7" lang="en-GB">The speaker reports an ache without asking the listener to identify a previously known one, so the indefinite article is needed.</p><button id="p7" type="button">播放第 7 课样本</button></section>
+ <button id="stop" type="button" disabled>停止</button>
+ <audio controls playsinline preload="none" aria-label="朗读播放器"></audio>
+ <p id="status" role="status" aria-live="polite">点一个样本开始。</p>
+</main>
+<script src="wm-microsoft-voice.js?v=20261205-0820"></script>
+<script>
+(() => {
+  const audio = document.querySelector('audio');
+  const status = document.getElementById('status');
+  const stop = document.getElementById('stop');
+  const buttons = [document.getElementById('p5'), document.getElementById('p7')];
+  if (!window.WMMicrosoftVoice) {
+    status.textContent = '正式朗读组件没有加载。';
+    buttons.forEach(button => { button.disabled = true; }); return;
+  }
+  const reader = new WMMicrosoftVoice(audio);
+  let count = 0;
+  async function play(id) {
+    const token = ++count;
+    buttons.forEach(button => { button.disabled = true; });
+    stop.disabled = false;
+    status.textContent = '正在请求第 ' + id + ' 课语音…';
+    try {
+      await reader.play(document.getElementById('s' + id).textContent.trim(), 'en-GB', 1, () => {
+        if (token === count) status.textContent = '正在播放第 ' + id + ' 课。';
+      });
+      if (token === count) status.textContent = '第 ' + id + ' 课播放完成。';
+    } catch (error) {
+      if (token === count) status.textContent = '第 ' + id + ' 课播放失败：' + (error.message || '语音未返回');
+    } finally {
+      if (token === count) { buttons.forEach(button => { button.disabled = false; }); stop.disabled = true; }
+    }
+  }
+  buttons[0].onclick = () => play(5); buttons[1].onclick = () => play(7);
+  stop.onclick = () => {
+    count++; reader.stop(); buttons.forEach(button => { button.disabled = false; });
+    stop.disabled = true; status.textContent = '已停止。';
+  };
+  window.addEventListener('pagehide', () => { count++; reader.destroy(); });
+})();
+</script>
+</body>
+</html>
