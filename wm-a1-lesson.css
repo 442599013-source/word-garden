@@ -169,3 +169,15 @@ body.goldy-unified .a1-quiz-nav > button.a1-button:focus-visible {outline:2px so
 
 /* Confirmed uniform classroom main heading, independent of display/course storage IDs. */
 .goldy-course-title{margin:0 0 14px;min-width:0}.goldy-course-code{font-size:13px!important;font-weight:700;color:var(--goldy-theme-color,var(--accent,#315e4b));margin:0 0 5px!important;line-height:1.35;letter-spacing:.035em}.goldy-course-theme{font-size:clamp(20px,5vw,24px)!important;font-weight:700!important;line-height:1.28!important;letter-spacing:normal!important;margin:0 0 6px!important;overflow-wrap:anywhere}.goldy-course-theme+.l6-zh{font-size:14px!important;font-weight:500!important;margin-top:4px!important}
+
+/* Approved heading layout carried over from 0853 / 2101; only lessons 1–8. */
+.a1-classroom[data-goldy-title-inline] .goldy-course-title,.a1-classroom[data-goldy-title-inline] .l6-headtext:has(>.goldy-course-code),.a1-classroom[data-goldy-title-inline] .guide-head-copy:has(>.goldy-course-code){display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:9px;row-gap:3px;align-items:baseline;min-width:0;text-align:left}
+.a1-classroom[data-goldy-title-inline] .goldy-course-title{margin:0 0 12px}
+.a1-classroom[data-goldy-title-inline] .goldy-course-code{grid-column:1;grid-row:1;font-size:12px!important;line-height:1.3!important;margin:0!important;white-space:nowrap;align-self:baseline}
+.a1-classroom[data-goldy-title-inline] .goldy-course-theme{grid-column:2;grid-row:1;font-size:clamp(17px,4.5vw,20px)!important;line-height:1.32!important;margin:0!important;min-width:0;overflow-wrap:break-word!important;word-break:normal!important}
+.a1-classroom[data-goldy-title-inline] .goldy-course-theme+.l6-zh{grid-column:2;grid-row:2;margin:0!important;font-size:13px!important;line-height:1.35!important}
+.a1-classroom[data-goldy-title-inline] #root>.a1-block-heading:has(>.goldy-course-title)>.goldy-course-title{flex:1;min-width:0;margin-bottom:0}
+.a1-classroom[data-goldy-title-inline] #root>.a1-block-heading:has(>.goldy-course-title)>button,
+.a1-classroom[data-goldy-title-inline] .l6-overview-head:has(>.l6-headtext>.goldy-course-code)>button,
+.a1-classroom[data-goldy-title-inline] .guide-head:has(>.guide-head-copy>.goldy-course-code)>button{flex:none;margin-inline-start:auto}
+@media(max-width:360px){.a1-classroom[data-goldy-title-inline] #root>.a1-block-heading:has(>.goldy-course-title){gap:6px}}
