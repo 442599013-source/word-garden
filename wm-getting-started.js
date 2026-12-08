@@ -94,18 +94,23 @@ const additionalTermsBySection={
 const words=cards.filter(x=>!x[0].includes(' '));
 function mount(root){
  const audio=window.WMA1Audio, icon=window.WMStudyIcons;
- const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
+ const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;if(e.classList.contains('l6-zh')||e.classList.contains('goldy-course-code'))e.lang='zh-CN';else if(e.classList.contains('l6-en')||e.classList.contains('l6-heading')||e.classList.contains('intro-brand-kicker')||tag==='h1')e.lang='en';return e;};
  const shell=mk('div','l6-shell l6-overview wm-intro');root.replaceChildren(shell);
- const all=[];let active=null;const shownWords=new Set(['goldy']);
+ const all=[];let active=null,display=null;const shownWords=new Set(['goldy']);
+ const hide='goldy-filter-hidden',visible=e=>!e.closest('.'+hide+', [hidden]');
+ const role=e=>e.closest('[data-display-role]')?.dataset.displayRole||(e.matches('h1,h2,h3,.intro-brand-kicker')||e.closest('.l6-headtext,.l6-overview-type-title,.intro-brand-title')?'heading':'theory');
+ const locale=e=>e.lang==='en'?'en-GB':'zh-CN';
+ const liveParts=target=>[...target.querySelectorAll('[lang="en"],[lang="zh-CN"]')].filter(e=>visible(e)&&!e.closest('#a1-assessment,.a1-assessment-actions,.goldy-classroom-footer')).map(e=>({text:e.textContent.trim(),locale:e.classList.contains('goldy-course-code')&&display?.mode.english&&!display?.mode.chinese?'en-GB':locale(e)})).filter(x=>x.text);
+ const playCard=(key,target)=>{stopActive();const parts=liveParts(target);if(!parts.length)return;audio.registerNarration(key,parts);audio.play('section-'+key);};
  function stopActive(){audio.stop();if(active){icon?.set(active,'speaker',active.dataset.playLabel);active=null;}}
- function speak(id,parts,label){audio.registerNarration(id,parts);const b=mk('button','a1-speaker','');b.type='button';b.dataset.playLabel=label;b.setAttribute('aria-label',label);icon?.set(b,'speaker',label);b.addEventListener('click',async()=>{const wasActive=active===b;stopActive();if(wasActive)return;active=b;icon?.set(b,'stop','停止朗读');await audio.play('section-'+id);if(active===b){active=null;icon?.set(b,'speaker',label);}});return b;}
+ function speak(id,parts,label,target=null){audio.registerNarration(id,parts);const b=mk('button','a1-speaker','');b.type='button';b.dataset.playLabel=label;b.setAttribute('aria-label',label);icon?.set(b,'speaker',label);b.addEventListener('click',async()=>{const wasActive=active===b;stopActive();if(wasActive)return;if(target){const current=liveParts(target);if(!current.length)return;audio.registerNarration(id,current);}active=b;icon?.set(b,'stop','停止朗读');await audio.play('section-'+id);if(active===b){active=null;icon?.set(b,'speaker',label);}});return b;}
  const head=mk('header','l6-overview-head');const ht=mk('div','l6-headtext');const titleZh='入门指南';ht.append(mk('p','goldy-course-code','1'),mk('h1','goldy-course-theme','Getting Started'),mk('p','l6-zh',titleZh));
  const courseOpening=[{text:'1',locale:'zh-CN'},{text:'Getting Started',locale:'en-GB'},{text:titleZh,locale:'zh-CN'}];
- head.append(ht,speak('getting-started-all',courseOpening,'朗读第一课'));shell.append(head);
+ head.append(ht,speak('getting-started-all',courseOpening,'朗读第一课',shell));shell.append(head);
  const brand=mk('article','l6-unit intro-brand');
  const brandHead=mk('header','intro-brand-head');
  const brandTitle=mk('div','intro-brand-title');
- const glossary=mk('dl','intro-brand-glossary');
+ const glossary=mk('dl','intro-brand-glossary');glossary.dataset.displayRole='keywords';
  const story=mk('section','intro-brand-story');
  const narration=[{text:'Goldy',locale:'en-GB'}];
  brandTitle.append(mk('h2','l6-heading','Goldy'));
@@ -122,7 +127,7 @@ function mount(root){
   }
   narration.push({text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'});
  }
- brandHead.append(brandTitle,speak('getting-started-brand',narration,'朗读品牌讲解'));
+ brandHead.append(brandTitle,speak('getting-started-brand',narration,'朗读品牌讲解',brand));
  brand.append(brandHead,glossary,story);
  shell.append(brand);all.push(...narration);
  sections.forEach(([title,zhTitle,rows],si)=>{
@@ -130,47 +135,41 @@ function mount(root){
   rows.forEach(([en,zh],ri)=>{const unit=mk('article','l6-unit');unit.append(mk('p','l6-en',en),mk('p','l6-zh',zh));const terms=cards.filter(([w])=>new RegExp('(^|[^A-Za-z])'+w.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')+'([^A-Za-z]|$)','i').test(en)&&!shownWords.has(w.toLowerCase()));if(ri===rows.length-1){
    const extra=additionalTermsBySection[si]||[];
    for(const row of cards)if(extra.includes(row[0])&&!shownWords.has(row[0].toLowerCase())&&!terms.includes(row))terms.push(row);
-  }terms.forEach(([w])=>shownWords.add(w.toLowerCase()));const grid=mk('div','l6-wordgrid');terms.forEach(([word,rawMeaning])=>{const meaning=rawMeaning;const c=mk('button','l6-word');c.type='button';c.append(mk('span','l6-en',word),mk('span','l6-zh',meaning));c.addEventListener('click',()=>{stopActive();audio.registerNarration(id+'-card-'+word,[{text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}]);audio.play('section-'+id+'-card-'+word);});grid.append(c);});if(grid.childElementCount)unit.append(grid);nodes.push(unit);spoken.push({text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'});terms.forEach(([word,meaning])=>spoken.push({text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}));unit.dataset.learningUnit='true';});
+  }terms.forEach(([w])=>shownWords.add(w.toLowerCase()));const grid=mk('div','l6-wordgrid');grid.dataset.displayRole='keywords';terms.forEach(([word,rawMeaning])=>{const meaning=rawMeaning;const c=mk('button','l6-word');c.type='button';c.append(mk('span','l6-en',word),mk('span','l6-zh',meaning));c.addEventListener('click',()=>playCard(id+'-card-'+word,c));grid.append(c);});if(grid.childElementCount)unit.append(grid);nodes.push(unit);spoken.push({text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'});terms.forEach(([word,meaning])=>spoken.push({text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}));unit.dataset.learningUnit='true';});
   // Use the exact rendered learning units. Re-scanning every row here used to
   // read repeated word cards that were no longer visible on the page.
   const sectionOpening=[{text:title,locale:'en-GB'},{text:zhTitle,locale:'zh-CN'}];
-  audio.registerNarration('getting-started-section-'+si,[...sectionOpening,...spoken]);hh.append(speak('getting-started-section-'+si,[...sectionOpening,...spoken],'朗读'+zhTitle));block.append(hh,...nodes);shell.append(block);all.push(...sectionOpening,...spoken);
+  audio.registerNarration('getting-started-section-'+si,[...sectionOpening,...spoken]);hh.append(speak('getting-started-section-'+si,[...sectionOpening,...spoken],'朗读'+zhTitle,block));block.append(hh,...nodes);shell.append(block);all.push(...sectionOpening,...spoken);
  });
  audio.registerNarration('getting-started-all',[...courseOpening,...all]);
- const ui=mk('section','l6-overview-type');const uiHead=mk('header','l6-overview-typehead');
+ const ui=mk('section','l6-overview-type');ui.dataset.displayRole='keywords';const uiHead=mk('header','l6-overview-typehead');
  uiHead.append(mk('h2','l6-heading','Interface Vocabulary'),mk('p','l6-zh','界面词汇'));
  const uiSpeak=interfaceTerms.flatMap(([en,zh])=>[{text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'}]);
- uiHead.append(speak('getting-started-ui',[{text:'Interface Vocabulary',locale:'en-GB'},{text:'界面词汇',locale:'zh-CN'},...uiSpeak],'朗读界面词汇'));ui.append(uiHead);
+ uiHead.append(speak('getting-started-ui',[{text:'Interface Vocabulary',locale:'en-GB'},{text:'界面词汇',locale:'zh-CN'},...uiSpeak],'朗读界面词汇',ui));ui.append(uiHead);
  const uiGrid=mk('div','l6-wordgrid');
  interfaceTerms.forEach(([en,zh],i)=>{const card=mk('button','l6-word','');card.type='button';
    card.append(mk('span','l6-en',en),mk('span','l6-zh',zh));
-   card.onclick=()=>{stopActive();audio.registerNarration('getting-started-ui-'+i,uiSpeak.slice(i*2,i*2+2));audio.play('section-getting-started-ui-'+i);};
+   card.onclick=()=>playCard('getting-started-ui-'+i,card);
    uiGrid.append(card);
  });
  ui.append(uiGrid);shell.append(ui);
- const extra=mk('section','l6-overview-type');
- extra.append(mk('h2','l6-heading','Vocabulary'),mk('p','l6-zh','词汇'));
- const extraGrid=mk('div','l6-wordgrid');
- const extraSpeech=[{text:'Vocabulary',locale:'en-GB'},{text:'词汇',locale:'zh-CN'}];
- for(const [word,meaning] of Object.entries(newContextMeanings)){
-  if(shownWords.has(word)||interfaceTerms.some(([en])=>en.toLowerCase()===word)||['gold','golden'].includes(word))continue;
-  const card=mk('button','l6-word');card.type='button';
-  card.append(mk('span','l6-en',word),mk('span','l6-zh',meaning));
-  const parts=[{text:word,locale:'en-GB'},{text:meaning,locale:'zh-CN'}];
-  card.onclick=()=>{stopActive();audio.registerNarration('intro-context-'+word,parts);audio.play('section-intro-context-'+word);};
-  extraGrid.append(card);extraSpeech.push(...parts);
- }
- for(const [en,zh] of brandPhrases){
-  const card=mk('button','l6-word');card.type='button';
-  card.append(mk('span','l6-en',en),mk('span','l6-zh',zh));
-  const parts=[{text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'}];
-  const key='intro-brand-phrase-'+en.replaceAll(' ','-');
-  card.onclick=()=>{stopActive();audio.registerNarration(key,parts);audio.play('section-'+key);};
-  extraGrid.append(card);extraSpeech.push(...parts);
- }
- extra.append(extraGrid);shell.append(extra);
- audio.registerNarration('getting-started-all',[...courseOpening,...all,{text:"Interface Vocabulary",locale:"en-GB"},{text:"界面词汇",locale:"zh-CN"},...uiSpeak,...extraSpeech]);
+ // Do not render the full additional vocabulary bank in the classroom. Its data and all training IDs remain intact.
+ audio.registerNarration('getting-started-all',[...courseOpening,...all,{text:'Interface Vocabulary',locale:'en-GB'},{text:'界面词汇',locale:'zh-CN'},...uiSpeak]);
  const done=mk('p','l6-zh','本课完整词汇共 '+practice.word.length+' 个，全部进入课堂练习、魔法配对及听说读写。');shell.append(done);
+ // The glossary contains the original lexical comparison examples. Keep unrelated vocabulary as theory.
+ const teaching=[brand,...shell.querySelectorAll(':scope > .l6-overview-type'),done];
+ const empty=mk('p','goldy-filter-hidden','Choose classroom content.');empty.setAttribute('role','status');
+ function applyDisplay(mode){stopActive();const theory=mode.chinese||mode.english,any=WMClassroomDisplay.any(mode);
+  for(const e of teaching){e.classList.toggle(hide,!any||(!theory&&!e.matches('[data-display-role=keywords]')&&!(mode.keyWords&&e.querySelector('[data-display-role=keywords]'))&&!(mode.examples&&e.querySelector('[data-display-role=example]'))));}
+  for(const e of shell.querySelectorAll('[data-display-role]'))e.classList.toggle(hide,!WMClassroomDisplay.roleVisible(mode,e.dataset.displayRole));
+  for(const e of shell.querySelectorAll('[lang="en"],[lang="zh-CN"]')){if(e.closest('#a1-assessment,.a1-assessment-actions,.goldy-classroom-footer'))continue;e.classList.toggle(hide,!window.WMClassroomDisplay.allowed(mode,locale(e),role(e)));}
+  glossary.classList.toggle(hide,!mode.keyWords);story.classList.toggle(hide,!theory);brandTitle.classList.toggle(hide,!any);
+  ht.querySelector('h1').classList.toggle(hide,mode.chinese&&!mode.english);ht.querySelector('.l6-zh').classList.toggle(hide,mode.english&&!mode.chinese);
+  head.querySelector('.a1-speaker').disabled=!any;empty.classList.toggle(hide,any);
+  ht.querySelector('.goldy-course-code').classList.remove(hide);
+  shell.dataset.displayLanguage=mode.chinese&&!mode.english?'zh':mode.english&&!mode.chinese?'en':'both';
+ }
+ if(window.WMClassroomDisplay){display=window.WMClassroomDisplay.mount({after:head,onChange:applyDisplay});display.bar.after(empty);applyDisplay(display.mode);}
  const actions=mk('div','a1-assessment-actions');
  const start=mk('button','a1-button','课堂练习');start.type='button';start.dataset.classroomPractice='1001';
  const task=mk('section','a1-block intro-quiz-panel');task.id='a1-assessment';task.hidden=true;
