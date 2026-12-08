@@ -536,7 +536,7 @@ function bodyOf(c){
 
 function mount(root){
  const source=course();validate(source);
- const courseInfo=window.WMClassroomCatalog.lessons.find(l=>l.number===5);
+ const teachingSections=[];
  const audio=window.WMA1Audio;
  root.classList.add('wm-lesson5-articles');
  if(!document.getElementById('wm-lesson5-article-style')){const style=node('style',STYLE);style.id='wm-lesson5-article-style';document.head.append(style);}
@@ -604,9 +604,16 @@ function mount(root){
   intro.append(heading(spec.title,'h2','zh-CN',plan));
   spec.lines.forEach(line=>intro.append(spoken('p',line,'zh-CN')));section.append(intro);
   if(items.length){first=card(items[0]);section.append(first);for(let i=1;i<items.length;i+=25){const g=wordList(items.slice(i,i+25),id+'-group-'+i);groups.push(g);section.append(g.details);}}
-  root.append(section);
+  teachingSections.push(section);root.append(section);
  }
- root.append(node('p','A1 · '+courseInfo.code,'a1-kicker'),node('h1',courseInfo.titleZh),audioStatus);
+ const top=window.WMNounCourseNav.heading(5),titleRow=node('div','','a1-block-heading');
+ const titleCode=window.WMNounCourseNav.headingCode(5);
+ const shownParts=section=>[...section.querySelectorAll('[data-l5-speech]')].filter(el=>!el.closest('details:not([open])')||el.closest('summary')).map(el=>({text:el.textContent,locale:el.dataset.l5Speech}));
+ titleRow.append(top,speaker('朗读整课',()=>[
+  {id:'whole-article-heading',parts:[{text:titleCode,locale:'zh-CN'},{text:top.querySelector('h1').textContent,locale:'zh-CN'}]},
+  ...teachingSections.map((section,index)=>({id:'whole-article-section-'+index,parts:shownParts(section)}))
+ ]));
+ root.append(titleRow,audioStatus);
  block(INTRO);block(OVERVIEW);BLOCKS.forEach(block);block(SUMMARY);
  window.WMVoiceInventory?.prioritize(voiceResources());
 
