@@ -49,7 +49,7 @@ async function scan(){
   const actor=actorKey(),progress=read(),done=new Set(progress.done||[]),params=new URLSearchParams(location.search),level=Number(params.get('level'))||0;
   const prioritized=manifest.rows.map((row,index)=>({row,index:row[3]||String(index)})).sort((a,b)=>Number(b.row[2]===level)-Number(a.row[2]===level));
   const identities=new Map(prioritized.map(p=>[keyFor(p.row[0],p.row[1]),p.index]));let localStreak=0,consecutiveFailures=0,checkedAt=Date.now();const deferred=new Map();
-  while(!stopped&&!document.hidden&&actor===actorKey()){
+  while(!stopped&&!document.hidden&&actor===actorKey()&&document.body?.dataset.goldyVoicePolicy!=='on-demand'){
    if(Voice.busy()||window.WMSpeechInput?.Session?.active){await sleep(1000);continue;}
    const available=row=>!(deferred.get(keyFor(row[0],row[1]))>Date.now());
    const page=[...pageItems.entries()].find(([,row])=>available(row));
@@ -68,6 +68,7 @@ async function scan(){
  }catch{}finally{running=false;if(!stopped&&!document.hidden)setTimeout(start,60000);}
 }
 function start(){
+ if(document.body?.dataset.goldyVoicePolicy==='on-demand')return;
  if(stopped||document.hidden||!['https://442599013-source.github.io','https://goldy-apps.github.io'].includes(location.origin))return;
  if(navigator.locks?.request){void navigator.locks.request('goldy-voice-background',{ifAvailable:true},async lock=>{if(lock)await scan();else setTimeout(start,30000);});}
  else void scan();

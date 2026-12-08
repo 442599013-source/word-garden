@@ -406,7 +406,7 @@ what d什么（放名词前）|o什么|i什么！（表示惊讶）
     }
   }
   function sourceRows(){
-    const a=[];const put=rows=>{if(Array.isArray(rows))a.push(...rows.filter(w=>w?.en));};
+    const a=[];const put=rows=>{if(Array.isArray(rows))a.push(...rows.filter(w=>w?.en&&!w.articleDetailOccurrenceVocabulary&&!w.prepDetailOccurrenceVocabulary));};
     put(window.WMA1Lesson?.words);put(window.WMA1Lesson?.extraWords);put(window.WMA1Lesson2?.words);put(window.WMA1Phonics?.words);
     put(window.WMGettingStarted?.practice?.word?.filter(w=>!w.introCoverage));put(window.WMVocabulary4?.words);put(window.WMVocabulary4?.unitWords);
     for(const c of Object.values(window.WMVocabulary4?.courses||{})){put(c.words);put(c.practice?.word);put(c.unitWords);}

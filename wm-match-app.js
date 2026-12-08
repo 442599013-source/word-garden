@@ -30,7 +30,7 @@ function levelTopic(n){
 }const FLOW=window.WMFormalCourseFlow,lessonOrder=FLOW.formal.filter(n=>DATA.levels.some(p=>p.level===n));
 const nextLevel=n=>{const next=FLOW.next(n);return lessonOrder.includes(next)?next:undefined};
 const previousLevel=n=>FLOW.previous(n);
-const validLevel=n=>DATA.levels.some(p=>p.level===n),explicitLevel=params.has('level')||params.get('from')==='journey'||params.get('choose')==='1';function levelCompleted(n){const snap=store.completedRounds?.[n]||(store.rounds[n]?.finished?store.rounds[n]:null);if([1001,1002].includes(n)||splitPart(n)||(n===6&&window.WMNounTrainingData?.[6])){const official=DATA.levels.find(p=>p.level===n)?.sourceWordIds||[];return !!snap?.finished&&Array.isArray(snap.levelWords)&&official.every(id=>snap.levelWords.includes(id));}return store.completed[n]===true||store.rounds[n]?.finished===true;}
+const validLevel=n=>DATA.levels.some(p=>p.level===n),explicitLevel=params.has('level')||params.get('from')==='journey'||params.get('choose')==='1';function levelCompleted(n){const snap=store.completedRounds?.[n]||(store.rounds[n]?.finished?store.rounds[n]:null);if([1001,1002].includes(n)||window.WMPartsArticlesMatchOccurrences?.[n]?.length||splitPart(n)||(n===6&&window.WMNounTrainingData?.[6])){const official=DATA.levels.find(p=>p.level===n)?.sourceWordIds||[];return !!snap?.finished&&Array.isArray(snap.levelWords)&&official.every(id=>snap.levelWords.includes(id));}return store.completed[n]===true||store.rounds[n]?.finished===true;}
 if(store.level===6&&params.get('legacyNouns')!=='1')store.level=6006;
 let initial=explicitLevel&&validLevel(requested)?requested:(validLevel(store.level)&&store.level!==201)?store.level:validLevel(requested)?requested:validLevel(1001)?1001:1;
 let accountedScore=0;let game,locked=false,session=0,lastFocus=null,dialogOpen=false;const tileNodes=new Map();const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;const score=v=>(v/10).toFixed(1);
@@ -414,7 +414,7 @@ function load(level,restart=false){
  const hasNewReview=Object.keys(store.crossReviews[level]||{}).length>0;
  const official=DATA.levels.find(p=>p.level===level)?.sourceWordIds||[];
  const needsAdded=!!savedComplete?.finished&&Array.isArray(savedComplete.levelWords)&&official.some(id=>!savedComplete.levelWords.includes(id));
- const revisited=!needsAdded&&!restart&&!hasNewReview&&!store.replaying[level]&&(([1001,1002].includes(level)||splitPart(level)||(level===6&&window.WMNounTrainingData?.[6]))?levelCompleted(level):(!!savedComplete||store.completed[level]===true));
+ const revisited=!needsAdded&&!restart&&!hasNewReview&&!store.replaying[level]&&(([1001,1002].includes(level)||window.WMPartsArticlesMatchOccurrences?.[level]?.length||splitPart(level)||(level===6&&window.WMNounTrainingData?.[6]))?levelCompleted(level):(!!savedComplete||store.completed[level]===true));
  let prior=restart||(hasNewReview&&previousRound?.finished)?null:revisited?savedComplete:previousRound;
  if(!restart&&needsAdded&&(!previousRound||previousRound.finished)){
    prior={...savedComplete,finished:false,batchFormat:0,completedAt:null};store.replaying[level]=true;

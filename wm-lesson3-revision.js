@@ -167,6 +167,21 @@
     conjunction:['连接单词、短语或分句，表达它们之间的关系','when 把到家和打电话联系起来，说明打电话的时间；till 把等待和我来找你联系起来，说明等待的终点；and 连接打电话与等待这两项行为。所以都是连词。'],
     interjection:['表达感受、情绪、反应或应答','yeah 表达肯定回应，well 表示开口时的语气，所以按本课分类属于感叹词。感叹词也可表达惊讶、疼痛、喜悦等，例如 Oh!。well 在 He sings well. 中是副词，在 I am well. 中可作形容词。yeah 和 well 的归类在不同语法体系中可能有差异。']
   };
+  const overviewEnglish={
+    noun:['Names people, animals, things, places, events or abstract ideas.','Baby names a person, while card and bed name things. So all three are nouns.'],
+    verb:['Expresses an action, thought, knowledge, feeling, possession, need, event, change, existence or state. Some verbs also serve a grammatical purpose.','Swim expresses a physical action. Know describes a state of knowledge about whether it is safe. Verbs are not limited to actions. The seven aspects below describe meaning and grammatical purpose; they are not seven mutually exclusive classes.'],
+    adjective:['Describes a quality, feature or state of a person or thing.','Cold comes before day and describes the day. Warm comes after the linking verb was and describes the coat. Was is a past form of be. Another linking verb is also possible, as in My coat feels warm. Both cold and warm are adjectives.'],
+    adverb:['Modifies a verb, an adjective, another adverb or a whole sentence.','Well describes how someone sings, and fast tells us how someone runs. Both are adverbs here. An adverb can also modify an adjective, another adverb or a whole sentence. Compare very cold and very well.'],
+    pronoun:['Refers to a person, thing or noun phrase, or to an unknown or unspecified referent.','They refers to the people already mentioned. Them refers to their two pens. This points to the pen I am holding, and mine stands for my pen. Each works as a pronoun here.'],
+    determiner:['Specifies the reference, ownership, quantity or range of a noun. It can indicate either a specific or a general reference.','This specifies book, my shows who owns the cup, and that specifies desk. A determiner need not identify a particular item. A book means one book without saying which one. A, an and the are also determiners.'],
+    preposition:['Expresses a relationship such as time, place, direction or manner.','Past the door shows the route the cat took. Onto the bed shows where it landed. Past and onto are prepositions in these phrases.'],
+    conjunction:['Links words, phrases or clauses and shows the relationship between them.','When links getting home to making the call and tells us when to call. Till links waiting to the moment I come to get you. And connects the two actions, calling and waiting.'],
+    interjection:['Expresses a feeling, reaction, response or conversational attitude.','Yeah gives an affirmative response, and well sets the tone before the speaker continues. In this lesson they are treated as interjections in those examples. Oh can show surprise, pain or delight. In He sings well, well is an adverb; in I am well, it can be an adjective. Other grammar frameworks may classify yeah and well differently.']
+  };
+  const overviewLeadEnglish=[
+    'English words do different jobs in a sentence. This lesson uses a nine-class framework. Some words can be classified differently in other grammar frameworks.',
+    'Decide which class a word belongs to by looking at its job in the sentence, not just its spelling or its Chinese meaning.'
+  ];
   const defs={
     n:'名词是表示人、动物、物品、地点、事件或抽象概念的词。名词可以单独使用，也可以与限定词、形容词等组成名词短语。能不能加 a 或 an 要看名词的可数性；选 a 还是 an 要听紧随冠词的词的首音素。the 表示语境中可以辨认的对象，不要求名词必须是单数可数。第四、五课再详细学习。',
     v:'动词不仅表示身体动作，也可以表示思维活动、认知、情感、拥有、需求、发生、变化、存在和状态。部分动词帮助构成问句、否定句、时态，或表达能力、必要性、意愿等。后面的动词课再学习实义动词、系动词、助动词和情态动词。',
@@ -251,7 +266,7 @@
     });
     return {...base,table:[...table.filter(row=>row[0]!=='Verb'),...table.filter(row=>row[0]==='Verb')],defs:{...base.defs,...defs},verbExamples,
       lead:['英语单词在句子里承担不同的作用。本课采用九大词类的教学框架。个别词的归类在不同语法体系中可能有差异。','判断一个词属于哪一类，不能只看拼写或中文意思，要看它在具体句子里的用法。'],
-      adverbNote:null,numeralNote:null,
+      overviewEnglish,overviewLeadEnglish,adverbNote:null,numeralNote:null,
       summaryGroups,summaryConclusion:'相同的拼写，在不同句子中的位置和作用不同，所以可以属于不同词类。判断时要看具体用法。'};
   }
   // Only level 3 is finalized. Reuse every original word/use ID and append new IDs.

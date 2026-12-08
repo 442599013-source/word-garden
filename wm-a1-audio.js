@@ -15,6 +15,7 @@
   const local = id => ({id});
   let token = 0;
   let interrupt;
+  const onDemand=()=>document.body?.dataset.goldyVoicePolicy==='on-demand';
   function stop() {
     token++;
     player.pause();
@@ -106,7 +107,7 @@
         const entry=queue[i];if(current!==token)return false;
         if(!entry){failed=true;if(!continueOnFailure)return false;break;}
         const next=queue[i+1]||queues[j+1]?.[0];
-        const warm=()=>{if(current===token&&next&&!next.id)reader.prepareNext?.(next.text,next.locale);};
+        const warm=()=>{if(!onDemand()&&current===token&&next&&!next.id)reader.prepareNext?.(next.text,next.locale);};
         let ok=true;
         if(entry.id){const pending=playSound(entry.id,rate);warm();ok=await pending;}
         else try{await reader.play(entry.text,entry.locale,rate,warm)}catch{ok=false;}
@@ -120,9 +121,10 @@
   window.addEventListener('pagehide',()=>{stop();reader.cancelPageWarm?.();});
   function registerNarration(id, parts) {
     lessonNarration.set(id, parts.flatMap(part=>typeof part==='string' ? narration(part) : part.locale ? [part] : [task(part.id)]));
-    window.WMVoiceInventory?.prioritize(lessonNarration.get(id));
+    if(!onDemand())window.WMVoiceInventory?.prioritize(lessonNarration.get(id));
   }
   function prewarmPage(){
+    if(onDemand())return;
     const entries=[...lessonNarration.entries()];
     const priority=id=>id.startsWith('4ch1-intro')?0:id.startsWith('4ch1-overview')?1:id.startsWith('4ch1-class')?2:id.startsWith('4ch1-summary')?4:3;
     entries.sort((a,b)=>priority(a[0])-priority(b[0]));

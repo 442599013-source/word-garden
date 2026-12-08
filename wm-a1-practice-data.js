@@ -23,10 +23,42 @@
       ...bank,
       word:taught.map(taughtWord => {
         const word = wordsById.get(taughtWord.id) || taughtWord;
-        if (cards && !Object.hasOwn(cards, word.en)) throw new Error('Lesson 5 training card missing: ' + word.en);
+        if (cards && !word.articleDetailOccurrenceVocabulary && !Object.hasOwn(cards, word.en)) throw new Error('Lesson 5 training card missing: ' + word.en);
         return WMStudyWordSenses.format(word, number, cards?.[word.en]);
       })
     };
+  }
+  // Bilingual explanations are additive. Older sentence and review IDs are unchanged.
+  for(const [number,rows] of Object.entries({...window.WMPartsOverviewPracticeTexts,5:window.WMLesson5Articles?.articleSectionRows||[]})){
+    const bank=lessons[number];if(!bank)continue;
+    const old=new Set(bank.sentence.map(row=>normalize(row.en)));
+    const incoming=rows.filter(row=>{
+      const key=normalize(row.en);if(old.has(key))return false;
+      old.add(key);return true;
+    });
+    lessons[number]={...bank,sentence:[...bank.sentence,...incoming]};
+  }
+  // Existing article-card bilingual teaching lines; append by kind without replacing old identities.
+  for(const [number,rows] of [[5,window.WMLesson5Articles?.articleDetailRows],[3,window.WMPartsPrepositionDetailRows]])if(lessons[number]&&rows){
+    const bank=lessons[number];
+    for(const kind of ['phrase','sentence']){
+      const seen=new Set(bank[kind].map(row=>normalize(row.en)));
+      bank[kind]=[...bank[kind],...rows.filter(row=>row.kind===kind&&!seen.has(normalize(row.en))&&(seen.add(normalize(row.en)),true))];
+    }
+  }
+  // Add practice-only support after every previously published and candidate source row.
+  // Reuse the exact existing ID on duplicate spelling; never replace previous learned rows.
+  for(const number of [3,5]){
+    const bank=lessons[number];if(!bank)continue;
+    const indices=Object.fromEntries(['phrase','sentence'].map(k=>[k,new Map(bank[k].map(x=>[normalize(x.en),x]))]));
+    for(const word of bank.word){
+      for(const [kind,field] of [['phrase','supportPhrase'],['sentence','supportSentence']]){
+        const en=word[field],zh=word[field+'Zh'];if(!en||!zh)continue;
+        const key=normalize(en);let row=indices[kind].get(key);
+        if(!row){row={id:word.id+'-support-'+kind,kind,en,zh};bank[kind].push(row);indices[kind].set(key,row);}
+        word[field+'Id']=row.id;
+      }
+    }
   }
   const splitPlan=window.WMNounStudySplit;
   const partKeys=[];
@@ -50,7 +82,7 @@
       if(Number(part)>6)for(const [en,zh,partOfSpeech] of window.WMNounSplitVocabulary?.[part]||[]){
         const spelling=normalize(en);
         if(have.has(spelling)||scheduled.has(spelling))continue;
-        const earlier=[1001,1,2,3,4,5].some(num=>lessons[num]?.word.some(w=>normalize(w.en)===spelling));
+        const earlier=[1001,1,2,3,4,5].some(num=>lessons[num]?.word.some(w=>!w.articleDetailOccurrenceVocabulary&&!w.prepDetailOccurrenceVocabulary&&normalize(w.en)===spelling));
         if(earlier)continue;
         scheduled.add(spelling);
         word.push(WMStudyWordSenses.format({id:'noun-subcourse-word-'+encodeURIComponent(spelling),en,zh,partOfSpeech,kind:'word'},6));

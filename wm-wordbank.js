@@ -99,6 +99,11 @@
       const course=V.courses[number];if(!course)continue;
       const previous=course.practice||{};
       const extraWords=number===4?(course.unitWords||V.unitWords||[]):[];
+      if(number===5){
+        const known=new Set([...course.words,...[1001,1002,1,2,3,4].flatMap(n=>registry.get(n)?.words||[])].map(w=>normalize(w.en)));
+        for(const word of window.WMLesson5Articles?.articleDetailVocabulary||[]){if(!known.has(normalize(word.en))){extraWords.push(word);known.add(normalize(word.en));}}
+      }
+
       const entry=register(number,{words:course.words||[],extraWords,target:course,base:{passage:previous.passage||[]}});
       for(const type of ['phrase','sentence'])entry.practice[type]=addRows(entry.practice[type],previous[type]||[]);
       if(number===5&&window.WMLesson5Articles){
@@ -140,6 +145,25 @@
       const practice={word:words,phrase,sentence,passage:[...original.passage]};
       registry.set(6,{number:6,words,extraWords,practice,target:null});
     }
+  }
+
+  // New lesson 5 preposition vocabulary: append after all existing registrations.
+  // Never move a spelling that already has a stable training identity in another course.
+  const prepEntry=registry.get(3);
+  if(prepEntry){
+    const known=new Set([...registry.values()].flatMap(e=>e.words).concat(window.WMA1Phonics?.words||[]).map(w=>normalize(w.en)));
+    for(const [en] of Object.values(window.WMNounSplitVocabulary||{}).flat())known.add(normalize(en));
+    const additions=[];
+    for(const word of window.WMPartsPrepositionDetailVocabulary||[]){
+      const spelling=normalize(word.en);if(!spelling||known.has(spelling))continue;
+      additions.push(word);known.add(spelling);
+    }
+    prepEntry.words.push(...additions);prepEntry.extraWords.push(...additions);
+    // practice.word and words reference the same original formal array.
+    if(prepEntry.practice.word!==prepEntry.words)prepEntry.practice.word.push(...additions);
+    const support=buildSupport(additions);
+    prepEntry.practice.phrase.push(...support.phrase);prepEntry.practice.sentence.push(...support.sentence);
+    sync(3);
   }
 
   function audit() {

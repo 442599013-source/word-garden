@@ -182,6 +182,8 @@
     const plan=data.levels.find(x=>x.level===number);if(!plan)throw Error('Missing match plan '+number);
     const known=new Set(plan.sourceWordIds.map(id=>plan.wordOverrides?.[id]||data.words[id]).filter(x=>x?.pairType==='meaning').map(x=>norm(x.en)));
     for(const w of entry.words){if(known.has(norm(w.en)))continue;
+      if(number===5&&w.articleDetailOccurrenceVocabulary)continue;
+      if(number===3&&w.prepDetailOccurrenceVocabulary)continue;
       const zh=w.zh||w.main||w.uses?.[0]?.zh;if(!zh)throw Error('Missing formal match translation '+w.en);
       const id='formal-match-'+number+'-'+w.id;
       const item={...w,id,kind:'word',zh,pairType:'meaning'};data.words[id]=item;
@@ -197,5 +199,21 @@
   for(const row of annotationRows){
     if(Object.hasOwn(data.words,row.id)||annotationPlan.sourceWordIds.includes(row.id))throw Error('Duplicate Lesson 8 annotation ID '+row.id);
     data.words[row.id]=row;annotationPlan.sourceWordIds.push(row.id);annotationPlan.meanings[row.id]=row.zh;
+  }
+  // Append only the two reviewed classroom occurrence collections.
+  const additions=window.WMPartsArticlesMatchOccurrences||{};
+  for(const [number,rows] of Object.entries(additions))if(rows.length){
+    const plan=data.levels.find(x=>x.level===Number(number));
+    if(!plan)throw Error('Missing bilingual occurrence match plan');
+    const existing=new Set(plan.sourceWordIds);
+    for(const row of rows){
+      if(!row.id||!row.en||!row.zh||!row.sourceRowId||!row.sourceText||!row.context||row.contextConflict)throw Error('Invalid bilingual occurrence '+row.id);
+      if(existing.has(row.id)||Object.hasOwn(data.words,row.id))throw Error('Duplicate bilingual occurrence '+row.id);
+      const item={...row,kind:'context-word',pairType:'meaning'};
+      data.words[item.id]=item;
+      if(plan.wordOverrides)plan.wordOverrides[item.id]=item;
+      plan.meanings[item.id]=item.zh;
+      plan.sourceWordIds.push(item.id);existing.add(item.id);
+    }
   }
 })();
