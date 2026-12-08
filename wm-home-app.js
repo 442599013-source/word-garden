@@ -305,7 +305,7 @@ function accountPanel(route){
  <p class="secondary-info">仅限以前用 Google 登录又没有游戏密码的玩家。请先登录原账号，再设游戏密码。不要重新注册。</p>
  <button class="secondary-action" type="button" data-auth="legacy-google"${disabled}>登录原账号 · Recover existing account</button></details>`;
  return `<section class="inner-panel wm-account" aria-label="账户">
- ${authCrest(register?'开启英语魔法之旅':'欢迎回到魔法花园',register?'Create your learning account':'Welcome back, learner')}
+ ${authCrest(register?'开启英语魔法之旅':'欢迎回到金耀魔法英语',register?'Create your learning account':'Welcome back, learner')}
  ${message}
  <form class="wm-auth-fields" data-auth-form="${register?'signup':'login'}" novalidate>
  <label class="input-label" for="authEmail">邮箱 · Email</label><input id="authEmail" class="input" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" required>
