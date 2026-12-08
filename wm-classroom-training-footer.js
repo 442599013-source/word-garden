@@ -12,7 +12,7 @@
   const store=read('wm-wordmatch-v35'+(data.courseId?'::'+data.courseId:''));
   const snapshot=store.completedRounds?.[number]||(store.rounds?.[number]?.finished?store.rounds[number]:null);
   if(snapshot?.finished&&Array.isArray(snapshot.levelWords)&&plan.sourceWordIds.some(id=>!snapshot.levelWords.includes(id)))return false;
-  if(([1001,1002].includes(number)||window.WMNounCourseNav?.trainingPart(number)||(number===6&&window.WMNounTrainingData?.[6]))&&(!snapshot?.finished||!Array.isArray(snapshot.levelWords)||!plan.sourceWordIds.every(id=>snapshot.levelWords.includes(id))))return false;
+  if(([1001,1002].includes(number)||window.WMPartsArticlesMatchOccurrences?.[number]?.length||window.WMNounCourseNav?.trainingPart(number)||(number===6&&window.WMNounTrainingData?.[6]))&&(!snapshot?.finished||!Array.isArray(snapshot.levelWords)||!plan.sourceWordIds.every(id=>snapshot.levelWords.includes(id))))return false;
   if(Object.keys(store.crossReviews?.[number]||{}).length)return false;
   return snapshot?.finished===true||store.completed?.[number]===true;
  }

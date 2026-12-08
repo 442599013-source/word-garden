@@ -33,7 +33,7 @@ function visibleSpeech(scope){
   return el.getClientRects().length>0&&el.textContent.trim();
  }).map(el=>({text:el.textContent.trim(),locale:el.dataset.goldySpeech}));
 }
-function connect({after,body,stop}){
+function connect({after,body,stop,onMode}){
  const empty=document.createElement('p');empty.textContent='Choose classroom content.';empty.setAttribute('role','status');
  let mode=load();
  function refresh(){
@@ -48,9 +48,18 @@ function connect({after,body,stop}){
    el.classList.toggle(hiddenClass,!hasContent);
   }
   empty.classList.toggle(hiddenClass,active);
+  onMode?.(mode);
  }
  const filter=mount({after,onChange:m=>{stop();mode=m;refresh();}});filter.bar.after(empty);mode=filter.mode;refresh();
  return {refresh,bar:filter.bar};
 }
-window.WMClassroomDisplay={load,allowed,any,roleVisible,mount,speech,group,visibleSpeech,connect};
+
+function classroomHeadingReader(heading,englishTitle){
+ const code=heading.querySelector('.goldy-course-code'), title=heading.querySelector('.goldy-course-theme');
+ const chineseTitle=title.textContent;let active=false, locale='zh-CN';
+ const apply=m=>{active=any(m);const englishOnly=m.english&&!m.chinese;locale=englishOnly?'en-GB':'zh-CN';title.textContent=englishOnly?englishTitle:chineseTitle;title.lang=englishOnly?'en':'zh-CN';speech(code,locale,'structural');speech(title,locale,'structural');};
+ const parts=()=>active?[{text:code.textContent.trim(),locale},{text:title.textContent.trim(),locale}].filter(p=>p.text):[];
+ return {apply,parts};
+}
+window.WMClassroomDisplay={classroomHeadingReader,load,allowed,any,roleVisible,mount,speech,group,visibleSpeech,connect};
 })();

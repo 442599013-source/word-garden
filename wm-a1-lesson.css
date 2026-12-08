@@ -193,3 +193,6 @@ body.goldy-unified .a1-quiz-nav > button.a1-button:focus-visible {outline:2px so
 .guide-head-copy:has(>.goldy-course-theme.goldy-filter-hidden)>.l6-zh{grid-row:1;font-size:clamp(17px,4.5vw,20px)!important;font-weight:700!important;line-height:1.32!important}
 
 .l6-headtext:has(>.goldy-course-theme.goldy-filter-hidden)>.l6-zh{grid-row:1;font-size:clamp(17px,4.5vw,20px)!important;font-weight:700!important;line-height:1.32!important}
+
+/* Wrap only long annotated units inside these two filter-enabled classrooms. */
+.a1-classroom .goldy-legacy-filter-body .wm-semantic-unit,.a1-classroom .wm-lesson5-articles .wm-semantic-unit{display:inline-block;max-width:100%;white-space:normal;word-break:normal;overflow-wrap:anywhere;vertical-align:baseline}
