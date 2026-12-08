@@ -181,3 +181,15 @@ body.goldy-unified .a1-quiz-nav > button.a1-button:focus-visible {outline:2px so
 .a1-classroom[data-goldy-title-inline] .l6-overview-head:has(>.l6-headtext>.goldy-course-code)>button,
 .a1-classroom[data-goldy-title-inline] .guide-head:has(>.guide-head-copy>.goldy-course-code)>button{flex:none;margin-inline-start:auto}
 @media(max-width:360px){.a1-classroom[data-goldy-title-inline] #root>.a1-block-heading:has(>.goldy-course-title){gap:6px}}
+
+.goldy-classroom-filter{box-sizing:border-box;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0 12px;align-items:center;width:100%;min-width:0}
+.goldy-classroom-filter button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:32px;min-height:32px;width:100%;min-width:0;margin:0;padding:0;border:1px solid #d6d0c5;border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:clamp(10px,2.8vw,12px);font-weight:500;line-height:1.2;white-space:nowrap;word-break:normal;cursor:pointer;opacity:.7}
+.goldy-classroom-filter button[aria-pressed=true]{opacity:1;border-color:var(--goldy-edge,#baa1ce);color:var(--goldy-deep,#80569e);background:color-mix(in srgb,var(--goldy-light,#e9def1) 70%,transparent)}
+.goldy-classroom-filter button:focus-visible{outline:2px solid var(--goldy-deep,#80569e);outline-offset:2px}
+.goldy-filter-hidden{display:none!important}
+
+
+/* In Chinese-only view the translated title takes the primary title slot. */
+.guide-head-copy:has(>.goldy-course-theme.goldy-filter-hidden)>.l6-zh{grid-row:1;font-size:clamp(17px,4.5vw,20px)!important;font-weight:700!important;line-height:1.32!important}
+
+.l6-headtext:has(>.goldy-course-theme.goldy-filter-hidden)>.l6-zh{grid-row:1;font-size:clamp(17px,4.5vw,20px)!important;font-weight:700!important;line-height:1.32!important}
