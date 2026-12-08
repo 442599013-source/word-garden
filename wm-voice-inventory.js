@@ -68,7 +68,7 @@ async function scan(){
  }catch{}finally{running=false;if(!stopped&&!document.hidden)setTimeout(start,60000);}
 }
 function start(){
- if(stopped||document.hidden||location.origin!=='https://442599013-source.github.io')return;
+ if(stopped||document.hidden||!['https://442599013-source.github.io','https://goldy-apps.github.io'].includes(location.origin))return;
  if(navigator.locks?.request){void navigator.locks.request('goldy-voice-background',{ifAvailable:true},async lock=>{if(lock)await scan();else setTimeout(start,30000);});}
  else void scan();
 }

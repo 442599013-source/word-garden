@@ -1,4 +1,4 @@
-// Firebase Web App: Word Match Garden, previously configured on 2026-11-01.
+// Firebase Web App: Goldy Magic English, previously configured on 2026-11-01.
 // Firebase's Web API key is a public project identifier; do not place Azure secrets here.
 export const firebaseConfig = {
   apiKey: "AIzaSyBxfewfvPFr0h5HYOCbaD0G8w-xe2qwNAA",
