@@ -138,7 +138,11 @@ function zhSoft(text){
 }
 function fitTile(node,t,cw,ch){
  const item=entry(t.word),title=tileDisplay(t),caption=tileCaption(t),width=Math.max(1,cw-8);
- const minSize=6.5,initial=Math.min(20,cw*.25,ch*.47);
+ const minSize=12,initial=Math.max(minSize,Math.min(20,cw*.25,ch*.47));
+ node.classList.remove('match-tile-readable-scroll');node.scrollTop=0;
+ const finish=()=>{
+  if(overflow()||[...node.children].some(child=>child.scrollWidth>child.clientWidth+1)){node.classList.add('match-tile-readable-scroll');}
+ };
  const overflow=()=>node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1;
  node.classList.remove('match-tile-meaning-en','match-tile-meaning-compact');
  if(t.lang==='en'&&item.pairType==='meaning'&&!item.context){
@@ -148,16 +152,11 @@ function fitTile(node,t,cw,ch){
   const main=el('span','match-tile-main',title),hint=el('small','match-tile-caption',caption);
   node.replaceChildren(main,hint);
   const clipped=()=>overflow()||main.scrollWidth>main.clientWidth+1;
-  const best=Math.min(25,cw*.30,ch*.63);
+  const best=Math.max(minSize,Math.min(25,cw*.30,ch*.63));
   let size=best;
   for(;size>minSize;size-=.4){node.style.fontSize=size+'px';if(!clipped())break;}
   node.style.fontSize=Math.max(minSize,size)+'px';
-  if(size<10||clipped()){
-   // A long phrase keeps all its words; the generic badge need not compete for space.
-   hint.hidden=true;
-   for(size=best;size>minSize;size-=.4){node.style.fontSize=size+'px';if(!clipped())break;}
-   node.style.fontSize=Math.max(minSize,size)+'px';
-  }
+  finish();
   return;
  }
  const build=(size)=>{
@@ -205,12 +204,8 @@ function fitTile(node,t,cw,ch){
   build(size);
  }
  if(overflow()&&t.lang==='zh'&&item.pairType==='meaning'){
-  // Only relax the semantic wrapping for long glosses that still cannot fit.
   node.classList.add('match-tile-meaning-compact');
   node.style.lineHeight='1.08';
-  for(size=initial;size>5.5;size-=.4){node.style.fontSize=size+'px';if(!overflow())break;}
-  node.style.fontSize=Math.max(5.5,size)+'px';
-  return;
  }
  if(overflow()){
   node.style.lineHeight='1.02';node.style.letterSpacing='-.02em';
@@ -219,7 +214,8 @@ function fitTile(node,t,cw,ch){
   if(main)main.style.whiteSpace='normal';
   if(node.textContent.indexOf('\n')>=0)node.style.whiteSpace='pre-line';
  }
- node.style.fontSize=size+'px';
+ node.style.fontSize=Math.max(minSize,size)+'px';
+ finish();
 }
 
 function layoutTargets(){const host=$('targets'),width=host.clientWidth||stage.clientWidth*.75||292;host.querySelectorAll('.target-row').forEach(row=>{const cells=[...row.children],gap=3,tick=Math.max(5.5,(stage.clientWidth||390)*.018),fixed=cells.length*(tick+3)+gap*(cells.length-1),available=Math.max(1,width-fixed-8),max=Math.min(12,Math.max(9,(stage.clientWidth||390)*.03)),sizes=cells.map(n=>measureWord(n.querySelector('.target-label').textContent,max)),sum=sizes.reduce((a,b)=>a+b,0),scale=Math.min(1,available/Math.max(1,sum)),font=max*scale*.96;row.style.gap=gap+'px';cells.forEach((cell,i)=>{cell.style.flex='0 0 '+(tick+3+(available*(sizes[i]/Math.max(1,sum))))+'px';cell.style.fontSize=font+'px';const mark=cell.querySelector('.tick');mark.style.width=tick+'px';mark.style.height=tick+'px';mark.style.fontSize=Math.max(5,tick*.85)+'px';});});}
