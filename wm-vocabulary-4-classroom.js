@@ -214,7 +214,7 @@
       clearMark();
       audio.stop();
     }
-    function speaker(label,id,parts,segments,expand){
+    function speaker(label,id,parts,segments,expand,visibleQueue){
       audio.registerNarration(id,parts);
       if(segments)segments.forEach((part,i)=>audio.registerNarration(id+'-segment-'+i,part));
       const control=button('',async()=>{
@@ -222,6 +222,7 @@
         stop();
         if(wasPlaying)return;
         if(expand)expand.open=true;
+        if(visibleQueue){const parts=visibleQueue();if(!parts.length)return;audio.registerNarration(id,parts);}
         const current=token;
         playing=control;control.paint(true);audioStatus.textContent='';
         let ok=true;
@@ -341,9 +342,10 @@
     const introTitle=number===3?'九大词类':number===4?'这一课讲什么：可数名词与不可数名词':number===5?'本课导读':number===6?'名词在句子里起什么作用？':number===7?'动词的四种用法':number===8?'形容词在句子里起什么作用？':number===9?'副词在句子里起什么作用？':'同一拼写，不同词类';
     if(number===6&&window.WMLesson6Nouns){
       root.append(audioStatus);
-      function wordCard(word,meaning,id){
+      function wordCard(word,meaning,id,visibleQueue){
         const control=button('',async()=>{
           stop();const current=token;
+          if(visibleQueue){const parts=visibleQueue();if(!parts.length)return;audio.registerNarration(id,parts);}
           playing=control;control.paint(true);audioStatus.textContent='';
           const ok=await audio.play('section-'+id);
           if(current!==token)return;
@@ -357,7 +359,7 @@
         audio.registerNarration(id,[en(word),zh(meaning)]);
         return control;
       }
-      window.WMLesson6Nouns.render(root,{node,speaker,en,zh,wordCard,words,page:splitPage,vocabulary:window.WMNounSplitVocabulary});
+      window.WMLesson6Nouns.render(root,{node,speaker,en,zh,wordCard,stop,words,page:splitPage,vocabulary:window.WMNounSplitVocabulary});
       if(splitPage){
 
         audio.prewarmPage?.();

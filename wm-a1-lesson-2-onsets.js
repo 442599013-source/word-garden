@@ -84,5 +84,51 @@
     t:'the 的 th 合起来读带声的 /ð/；其余这一组 t 开头的词先发 /t/。two 里的 w 不发音，try 的 /r/ 在 /t/ 之后。',
     w:'war、wet、why 等词先发 /w/。who 的 wh 在这个词里先发 /h/。两种都是辅音音素。'
   };
-  window.WMA1Lesson2Onsets={groups,onsets,guidance,comparisons};
+  const guidanceEnglish={
+    'iː':'Spread your lips slightly, raise your tongue and hold the sound a little.',
+    'ɪ':'Move your tongue towards the front, relax your mouth and make a short sound.',
+    e:'Keep your tongue forward. Open your mouth slightly, less than for /æ/.',
+    'æ':'Open your mouth and keep your tongue low at the front for this short vowel.',
+    'ɑː':'Open your mouth, keep your tongue back and hold the sound a little.',
+    'ɒ':'Round your lips slightly and make a short sound towards the back.',
+    'ɔː':'Round your lips and make a longer vowel sound.',
+    'ə':'Relax your mouth and tongue and make a light, short sound.',
+    'eɪ':'Start near /e/ and glide towards /ɪ/.',
+    'aɪ':'Open your mouth first, then glide towards /ɪ/ in one sound.',
+    'ɔɪ':'Start with rounded lips, then glide towards /ɪ/.',
+    'əʊ':'Start relaxed and gradually round your lips.',
+    'aʊ':'Open your mouth and then round your lips. Listen to how the two parts join.',
+    'ɪə':'Start near /ɪ/ and glide towards relaxed /ə/.',
+    'eə':'Glide from an open front vowel towards /ə/. Some British accents use a long vowel instead.',
+    p:'Close both lips, then release the air without using your voice.',
+    b:'Close and release both lips. Feel your voice as you make the sound.',
+    t:'Touch the ridge behind your upper teeth with your tongue tip, then release it quickly.',
+    d:'Touch that ridge with your tongue tip and release it while using your voice.',
+    k:'Raise and release the back of your tongue. Listen to the short burst of air.',
+    'ɡ':'Raise and release the back of your tongue while using your voice.',
+    f:'Touch your lower lip lightly with your upper teeth and let the air hiss through.',
+    v:'Let the air pass between your upper teeth and lower lip while using your voice.',
+    'ð':'Place your tongue tip near your upper front teeth. Let the air pass and use your voice.',
+    s:'Let the air hiss through a narrow gap near your tongue tip.',
+    'ʃ':'Round your lips slightly and listen for the sh sound.',
+    h:'Breathe out gently first, then move into the vowel.',
+    'dʒ':'Stop the air, then release it into a voiced friction sound.',
+    m:'Close both lips and let the voiced sound come through your nose.',
+    n:'Touch the ridge with your tongue tip and let the sound come through your nose.',
+    l:'Bring your tongue tip towards the ridge behind your upper teeth. Let air pass along the sides.',
+    r:'Raise your tongue tip without normally touching the ridge.',
+    j:'Bring your tongue near the roof of your mouth and glide quickly into the next sound, as in yes.',
+    w:'Round your lips and glide quickly into the next sound, as in we.'
+  };
+  const comparisonsEnglish={
+    a:'The letters after a vary. In this group, ai often represents /eɪ/, ar /ɑː/, and air /eə/. The first syllable of ago is unstressed. All begins with /ɔː/, and any begins with /e/. The sounds differ, but all are vowel sounds.',
+    e:'Egg and ebb begin with /e/. In the British pronunciations used here, ear and era begin with /ɪə/. Eye begins with /aɪ/, while eat and ego begin with /iː/. All are vowel sounds.',
+    g:'The g in gym is /dʒ/, while the g in get and gig is /ɡ/. The following letter can give a clue, but get and gig show that there are exceptions.',
+    i:'Ice begins with the diphthong /aɪ/, and ill with the short vowel /ɪ/. In this word list, no word starting with i begins with a consonant sound.',
+    o:'Old, owe and own begin with /əʊ/. One looks similar but begins with /w/. Off, odd and opt begin with /ɒ/, oil with /ɔɪ/, and ore with /ɔː/. Here we use /aʊ/ for our and out. Our also has a British pronunciation starting with /ɑː/. Both are vowels.',
+    s:'The letters sh in she and shy represent /ʃ/. Sea, sit and ski begin with /s/. In ski, /k/ is the second sound.',
+    t:'The letters th in the represent voiced /ð/. The other words in this t group begin with /t/. The w in two is silent. In try, /r/ follows /t/.',
+    w:'War, wet and why begin with /w/. In who, wh begins with /h/. Both are consonant sounds.'
+  };
+  window.WMA1Lesson2Onsets={groups,onsets,guidance,comparisons,guidanceEnglish,comparisonsEnglish};
 })();

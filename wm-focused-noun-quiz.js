@@ -73,5 +73,26 @@
  for(const x of [...full.phrase,...full.sentence]){const a=x.zh;const wrong=x.kind==='phrase'?['一个抽象概念','在中午','一项任务','一头棕熊'].filter(y=>y!==a):['名词只有一种分类属性。','这些内容总是可以直接计数。','本课学习英语的全部名词。'].filter(y=>y!==a);q6(x.kind,x.id,'选择这个'+(x.kind==='phrase'?'词组':'短句')+'的准确中文意思。',x.en,a,wrong,x.en);}
  // Deterministically interleave all dimensions to avoid a predictable run of answers.
  for(const part of [4,6]){const buckets=new Map();for(const q of result[part]){if(!buckets.has(q.kind))buckets.set(q.kind,[]);buckets.get(q.kind).push(q);}const mixed=[];while([...buckets.values()].some(a=>a.length))for(const a of buckets.values())if(a.length)mixed.push(a.shift());result[part]=mixed;}
+ // Add only new, non-duplicated targets from the bilingual countability lesson. Keep every existing question in its old order.
+ const bilingualChecks=[
+  ['number-order','判断名词搭配时，首先应该确认什么？','First check whether the word is a noun in this sentence.','它在这个语境里是否为名词',['该词有几个字母','该词是否以 s 结尾'],'先确认词性，再判断数与可数性。'],
+  ['specific-article','为什么不可数的 milk 可以和 the 搭配？','the milk in the fridge','the 表示特指，不要求名词可数',['the 只能表示一个','milk 在这里变成了可数名词'],'定冠词可与可数或不可数名词搭配。'],
+  ['countable-determiner','单数可数普通名词通常需要什么？','A singular countable noun usually takes a determiner.','合适的限定词',['只能加 s','一定不能有限定词'],'a、an、the、my 等都可能适用。'],
+  ['plural-contrast','哪一句正确体现了可数名词的正常复数？','shoe / news','two shoes',['two news','two shoe'],'shoe 规则复数为 shoes；news 不可数。'],
+  ['units-plural','在 two bowls of rice 中，为什么 bowls 带 s？','two bowls of rice','数的是两个碗（单位）',['rice 在这里变成复数','of 使所有名词变为复数'],'单位名词 bowls 是可数复数，rice 仍不可数。'],
+  ['amount-v-unit','a lot of snow 与 a flake of snow 的区别是什么？','a lot of snow / a flake of snow','前者表示大量，后者表示一片（具体单位）',['两者都表示一片雪','两者都表示雪的复数'],'a lot of 只表示数量，flake 是可数单位。'],
+  ['mass-material','在 the rain 和 a drop of rain 中，哪一个词可以按滴数直接计数？','the rain / a drop of rain','drop',['rain','of'],'可数单位 drop 承担计数。'],
+  ['hair-contrast','哪一个表达明确表示一根头发？','Her hair is long. / There is a hair in the soup.','a hair',['her hair（整体）','long'],'hair 可表示整体头发，也可表示一根头发。'],
+  ['room-meaning','在这句话中 room 指什么？','There is room for one more.','可用空间',['一个具体房间','一次机会'],'本例 room 表示不可数的空间。'],
+  ['time-meaning','在这句话中 times 指什么？','I go there three times a week.','次数',['一段时间','三周'],'times 在这里表示发生的次数。'],
+  ['work-meaning','比较两句，work 哪一句表示一件作品？','This is a fine work. / I have a lot of work today.','This is a fine work.',['I have a lot of work today.'],'work 表示作品时可数，表示工作量时不可数。'],
+  ['future-article','本课判断可数性时，是否需要同时记住 a/an 首音规则？','The pronunciation rule for a and an belongs in the next lesson on articles.','本课先判断可数性，首音规则在冠词课学习',['可数性只由首音决定','所有不可数名词都用 an'],'区分可数性和下一课的冠词发音规则。']
+ ];
+ for(const [key,prompt,extra,correct,wrong,why] of bilingualChecks)q4('bilingual',key,prompt,extra,correct,wrong,extra,why);
+ const vocab=window.WMCountabilityStudyVocabulary||[];
+ for(let i=0;i<vocab.length;i++){
+   const w=vocab[i];const wrong=vocab.filter((x,j)=>j!==i&&x.phraseZh!==w.phraseZh&&!x.phraseZh.includes(w.phraseZh)&&!w.phraseZh.includes(x.phraseZh)).filter(x=>x.partOfSpeech!==w.partOfSpeech).slice(0,3).map(x=>x.phraseZh);
+   if(wrong.length===3)q4('phrase','bilingual-'+w.id,'选择本课新讲解中的词组的准确中文意思。',w.phrase,w.phraseZh,wrong,w.phrase);
+ }
  window.WMFocusedNounQuiz={official:part=>result[part]||null};
 })();

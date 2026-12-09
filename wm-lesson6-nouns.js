@@ -34,16 +34,27 @@ const order=Array.from({length:12},(_,i)=>i+1);
 const splitTitles={6:['Types of Nouns','名词分类与总览'],7:['The 12 Common Noun Patterns','名词的12种常见搭配'],8:['Concrete Countable Nouns I','普通具体可数名词（一）'],9:['Concrete Countable Nouns II','普通具体可数名词（二）'],10:['Concrete Countable Nouns III','普通具体可数名词（三）'],11:['Abstract Countable Nouns I','抽象可数名词（一）'],12:['Abstract Countable Nouns II','抽象可数名词（二）'],13:['Uncountable Nouns','不可数名词的搭配与应用'],14:['Countable and Uncountable Nouns','两用名词的搭配差异与应用'],15:['Special Nouns and Review','特殊名词的搭配应用与综合总结']};
 const assignment={};for(const [type,starts,sizes] of [['C',8,[77,77,76]],['A',11,[77,76]],['U',13,[53]],['D',14,[61]]]){let offset=0;const items=rows.filter(r=>r.type===type);for(let i=0;i<sizes.length;i++){for(const r of items.slice(offset,offset+sizes[i]))assignment[r.en]=starts+i;offset+=sizes[i];}if(offset!==items.length)throw Error('split count '+type);}for(const r of rows)if(!assignment[r.en])assignment[r.en]=15;
 function renderOverview(root,api){
- const {node,speaker,en,zh,wordCard,words}=api;
- const rootNode=node('div','','l6-shell l6-overview');root.append(rootNode);
- const pair=(a,b,cls='')=>{const el=node('div','','l6-pair '+cls);el.append(node('p',a,'l6-en'),node('p',b,'l6-zh'));return el;};
+ const {node,speaker,en,zh,wordCard,words,stop}=api;
+ const rootNode=node('div','','l6-shell l6-overview l6-filterable-overview');root.append(rootNode);
  const splitTitles6=['Types of Nouns','名词分类与总览'];const code=window.WMNounCourseNav.headingCode(6,6);
- const speech=[],shown=new Set();let activeSpeech=null,unitNumber=0;
+ const shown=new Set();let unitNumber=0,display=null;
+ const originalNotes={"intro-0":["Groups names abstract, countable teaching groups; lesson is also abstract and countable.","groups：此处指教学分组，是抽象可数名词；lesson：抽象可数名词。"],"intro-1":["Vocabulary is uncountable here. Nouns and verbs are plural countable names for word classes.","vocabulary：此处为不可数名词；nouns、verbs：名词类别名称，在句中作可数名词复数。"],"intro-2":["Groups, meanings and patterns are plural abstract countable nouns; noun modifies meanings in noun meanings.","groups、meanings、patterns：均为抽象可数名词的复数形式；noun 在 noun meanings 中作名词修饰语。"],"intro-3":["Categories is the plural of an abstract countable noun.","categories：表示分类类别，是抽象可数名词的复数形式。"],"intro-4":["Noun and attribute are abstract countable nouns here. Classification tells us what kind of attribute it is.","noun、attribute：此处均为抽象可数名词；classification 修饰 attribute，表示属性的类别。"],"intro-5":["Categories is plural and countable. Criteria is the plural of criterion; both forms refer to countable standards.","categories：抽象可数名词复数；criteria：抽象可数名词 criterion 的复数形式。"],"intro-6":["Bowl is a common, concrete, countable noun. A bowl uses its singular form.","bowl：普通、具体、可数名词；a bowl 是其单数形式。"],"intro-7":["Spelling, meaning and context are abstract countable nouns here. Categories is plural and countable.","spelling、meaning、context：此处均为抽象可数名词；categories：抽象可数名词复数。"],"intro-8":["A fire refers to one countable event. Fire without an article refers to burning as a phenomenon and is uncountable here.","fire：在 a fire 中表示一次火灾，是普通、具体、可数名词；在 fire 中表示燃烧现象，是普通、具体、不可数名词。"],"series":["Nouns, groups and patterns are plural. The numbers 521, 7 and 12 give quantities.","nouns、groups、patterns：名词复数形式；521、7、12 是数量表达。"],"definition-C-0":["People is a plural form of the common, concrete, countable noun person.","people：普通、具体、可数名词的复数形式。"],"definition-C-1":["Animals, places and things are plural common, concrete, countable nouns.","animals、places、things：分别为普通、具体、可数名词的复数形式。"],"definition-C-2":["People, animals, places and physical things are all countable in this context.","people、animals、places、physical things：此处均指可直接计数的具体名词。"],"example-C":["Bowl is common, concrete and countable. Its singular and plural forms refer to the same kind of object.","bowl：普通、具体、可数名词；此处单数与复数形式指同一具体名词。"],"definition-A-0":["Ideas is an abstract countable noun in the plural. Nouns is also an abstract countable noun in the plural here.","ideas：抽象可数名词；nouns：抽象可数名词复数。"],"definition-A-1":["Events, goals and concepts are plural abstract countable nouns.","events、goals、concepts：抽象可数名词的复数形式。"],"example-A":["Task is abstract and countable. One task can be counted separately from another.","task：抽象可数名词，表示可逐项计数的一项任务。"],"definition-D-0":["Spelling and meaning are abstract countable nouns here. One spelling can have senses with different countability.","spelling、meaning：抽象可数名词；同一拼写可对应不同词义和可数性。"],"example-D":["A fire is one countable concrete event. Fire meaning the phenomenon of burning is uncountable.","fire：表示一次火灾时为普通、具体、可数名词；表示燃烧现象时为普通、具体、不可数名词。"],"definition-U-0":["Materials, activities and concepts name categories here. These plural labels can be counted; a noun within one category can be uncountable.","materials、activities、concepts：这里是可数的复数类别名称；类别中具体的名词可以是不可数的。"],"definition-U-1":["Are not normally counted is the negative present simple passive.","are not normally counted：一般现在时的被动结构。"],"example-U":["Gold is common, concrete and uncountable when it names the material.","gold：表示黄金这种材料时为普通、具体、不可数名词。"],"definition-P-0":["Nouns and forms are plural. This sentence describes nouns with special plural or collective forms.","nouns、forms：名词复数；本句说明特殊复数或集合形式名词。"],"definition-P-1":["Rules is plural and countable. Here the rules concern the number of special nouns.","rules：抽象可数名词复数；此处讨论特殊名词的数量形式。"],"example-P":["Arms, meaning weapons, has a special plural form. Arms still refers to weapons in arms trade.","arms：表示武器时为特殊复数名词；arms trade 中仍指武器这一类事物。"],"definition-N-0":["People, places and things are common nouns. A particular name such as June is a proper noun.","people、places、things：普通名词；具体名称可转为专有名词。"],"definition-N-1":["Months is a common noun. A particular month name, such as June, is a proper noun.","months：普通名词；月份具体名称如 June 属于专有名词。"],"example-N":["June is a proper noun that names a month. It remains a proper noun in the phrase “in June”.","June：月份专有名词；月份名称在此仍保持专有名词属性。"],"definition-S-0":["Expressions is plural and countable. This clause introduces uses that are restricted to certain expressions.","expressions：抽象可数名词复数；此处指出受限名词用法。"],"definition-S-1":["Set is abstract and countable here. A noun’s class in a particular use still depends on its meaning.","set：抽象可数名词；本句的名词类别仍依其具体词义判断。"],"example-S":["Noon refers to a specific part of the day and belongs to this group of restricted uses.","noon：表示一天中的特定时段，属于受限名词性用法。"]};
+ const hidden='goldy-filter-hidden';
+ const langNode=(tag,text,cls,lang)=>{const e=node(tag,text,cls);e.lang=lang;return e;};
+ const headingRole=e=>{e.dataset.displayRole='heading';return e;};
+ const visibleQueue=scope=>[...scope.querySelectorAll('[lang="en"],[lang="zh-CN"]')].filter(e=>!e.closest('.'+hidden+', [hidden]')).map(e=>{
+   const text=e.textContent.trim();
+   return e.lang==='en'||(e.classList.contains('goldy-course-code')&&display?.mode.english&&!display?.mode.chinese)?en(text):zh(text);
+ }).filter(p=>p.text);
+ const scopes=[];
+ const scopeSpeaker=(label,id,target)=>{const b=speaker(label,id,[],null,null,()=>visibleQueue(target));scopes.push([b,target]);return b;};
  const vocab=[...(api.vocabulary?.[6]||[])];
  const extra=window.WMNounOverviewData?.words||[['attribute','分类属性','n'],['criterion','分类依据','n'],['context','语境','n'],['classification','分类','n'],['different','不同的','a'],['belong','属于','v'],['change','变化；改变','v'],['vocabulary','词汇','n'],['verb','动词','n']];
  const known=new Set((words||[]).map(w=>String(w.en||'').toLowerCase()));
  const vocabularyWords=new Set(vocab.map(([word])=>String(word).toLowerCase()));
- for(const item of extra)if(!known.has(item[0])&&!vocabularyWords.has(item[0]))vocab.push(item);
+ for(const item of extra)if(!vocabularyWords.has(item[0]))vocab.push(item);
+ const keyVocabulary=new Set(['noun','vocabulary','verb','classification','attribute','criterion','context','countable','uncountable','abstract','concrete','proper','collective','bowl','task','fire','gold','arms','june','best','noon']);
+ const keyVocab=vocab.filter(([word])=>keyVocabulary.has(String(word).toLowerCase()));
  const variants=word=>{
   const w=String(word).toLowerCase();const out=[w];
   const irregular={person:['people'],criterion:['criteria']};
@@ -54,58 +65,83 @@ function renderOverview(root,api){
  };
  function cardRows(text){
   const low=String(text).toLowerCase();
-  return vocab.map((item,index)=>({item,index,at:Math.min(...variants(item[0]).map(form=>{const escaped=form.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const m=new RegExp('(^|[^a-z])'+escaped+'([^a-z]|$)','i').exec(low);return m?m.index:Infinity;}))})).filter(({item,at})=>!shown.has(item[0].toLowerCase())&&Number.isFinite(at)).sort((a,b)=>a.at-b.at||a.index-b.index).map(({item})=>item);
+  return keyVocab.map((item,index)=>({item,index,at:Math.min(...variants(item[0]).map(form=>{const escaped=form.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const m=new RegExp('(^|[^a-z])'+escaped+'([^a-z]|$)','i').exec(low);return m?m.index:Infinity;}))})).filter(({item,at})=>!shown.has(item[0].toLowerCase())&&Number.isFinite(at)).sort((a,b)=>a.at-b.at||a.index-b.index).map(({item})=>item);
  }
 
- const originalNotes={"intro-0":["Groups names abstract, countable teaching groups; lesson is also abstract and countable.","groups：此处指教学分组，是抽象可数名词；lesson：抽象可数名词。"],"intro-1":["Vocabulary is uncountable here. Nouns and verbs are plural countable names for word classes.","vocabulary：此处为不可数名词；nouns、verbs：名词类别名称，在句中作可数名词复数。"],"intro-2":["Groups, meanings and patterns are plural abstract countable nouns; noun modifies meanings in noun meanings.","groups、meanings、patterns：均为抽象可数名词的复数形式；noun 在 noun meanings 中作名词修饰语。"],"intro-3":["Categories is the plural of an abstract countable noun.","categories：表示分类类别，是抽象可数名词的复数形式。"],"intro-4":["Noun and attribute are abstract countable nouns here. Classification tells us what kind of attribute it is.","noun、attribute：此处均为抽象可数名词；classification 修饰 attribute，表示属性的类别。"],"intro-5":["Categories is plural and countable. Criteria is the plural of criterion; both forms refer to countable standards.","categories：抽象可数名词复数；criteria：抽象可数名词 criterion 的复数形式。"],"intro-6":["Bowl is a common, concrete, countable noun. A bowl uses its singular form.","bowl：普通、具体、可数名词；a bowl 是其单数形式。"],"intro-7":["Spelling, meaning and context are abstract countable nouns here. Categories is plural and countable.","spelling、meaning、context：此处均为抽象可数名词；categories：抽象可数名词复数。"],"intro-8":["A fire refers to one countable event. Fire without an article refers to burning as a phenomenon and is uncountable here.","fire：在 a fire 中表示一次火灾，是普通、具体、可数名词；在 fire 中表示燃烧现象，是普通、具体、不可数名词。"],"series":["Nouns, groups and patterns are plural. The numbers 521, 7 and 12 give quantities.","nouns、groups、patterns：名词复数形式；521、7、12 是数量表达。"],"definition-C-0":["People is a plural form of the common, concrete, countable noun person.","people：普通、具体、可数名词的复数形式。"],"definition-C-1":["Animals, places and things are plural common, concrete, countable nouns.","animals、places、things：分别为普通、具体、可数名词的复数形式。"],"definition-C-2":["People, animals, places and physical things are all countable in this context.","people、animals、places、physical things：此处均指可直接计数的具体名词。"],"example-C":["Bowl is common, concrete and countable. Its singular and plural forms refer to the same kind of object.","bowl：普通、具体、可数名词；此处单数与复数形式指同一具体名词。"],"definition-A-0":["Ideas is an abstract countable noun in the plural. Nouns is also an abstract countable noun in the plural here.","ideas：抽象可数名词；nouns：抽象可数名词复数。"],"definition-A-1":["Events, goals and concepts are plural abstract countable nouns.","events、goals、concepts：抽象可数名词的复数形式。"],"example-A":["Task is abstract and countable. One task can be counted separately from another.","task：抽象可数名词，表示可逐项计数的一项任务。"],"definition-D-0":["Spelling and meaning are abstract countable nouns here. One spelling can have senses with different countability.","spelling、meaning：抽象可数名词；同一拼写可对应不同词义和可数性。"],"example-D":["A fire is one countable concrete event. Fire meaning the phenomenon of burning is uncountable.","fire：表示一次火灾时为普通、具体、可数名词；表示燃烧现象时为普通、具体、不可数名词。"],"definition-U-0":["Materials, activities and concepts name categories here. These plural labels can be counted; a noun within one category can be uncountable.","materials、activities、concepts：这里是可数的复数类别名称；类别中具体的名词可以是不可数的。"],"definition-U-1":["Are not normally counted is the negative present simple passive.","are not normally counted：一般现在时的被动结构。"],"example-U":["Gold is common, concrete and uncountable when it names the material.","gold：表示黄金这种材料时为普通、具体、不可数名词。"],"definition-P-0":["Nouns and forms are plural. This sentence describes nouns with special plural or collective forms.","nouns、forms：名词复数；本句说明特殊复数或集合形式名词。"],"definition-P-1":["Rules is plural and countable. Here the rules concern the number of special nouns.","rules：抽象可数名词复数；此处讨论特殊名词的数量形式。"],"example-P":["Arms, meaning weapons, has a special plural form. Arms still refers to weapons in arms trade.","arms：表示武器时为特殊复数名词；arms trade 中仍指武器这一类事物。"],"definition-N-0":["People, places and things are common nouns. A particular name such as June is a proper noun.","people、places、things：普通名词；具体名称可转为专有名词。"],"definition-N-1":["Months is a common noun. A particular month name, such as June, is a proper noun.","months：普通名词；月份具体名称如 June 属于专有名词。"],"example-N":["June is a proper noun that names a month. It remains a proper noun in the phrase “in June”.","June：月份专有名词；月份名称在此仍保持专有名词属性。"],"definition-S-0":["Expressions is plural and countable. This clause introduces uses that are restricted to certain expressions.","expressions：抽象可数名词复数；此处指出受限名词用法。"],"definition-S-1":["Set is abstract and countable here. A noun’s class in a particular use still depends on its meaning.","set：抽象可数名词；本句的名词类别仍依其具体词义判断。"],"example-S":["Noon refers to a specific part of the day and belongs to this group of restricted uses.","noon：表示一天中的特定时段，属于受限名词性用法。"]};
- function unit(enText,zhText,annotation='',matchText='',noteKey=''){
+ function unit(parent,enText,zhText,annotation='',matchText='',role='theory',annotationEn=''){
   const line=node('section','','l6-unit');
   const head=node('div','','l6-unit-head'),copy=node('div','','l6-unit-copy');
-  copy.append(node('p',enText,'l6-en'),node('p',zhText,'l6-zh'));
-  const audio=[en(enText),zh(zhText)];
-  const originalNote=originalNotes[noteKey];
-  if(originalNote){copy.append(node('p','('+originalNote[0]+')','l6-annotation l6-en'),node('p','（'+originalNote[1]+'）','l6-annotation l6-zh'));audio.push(en(originalNote[0]),zh(originalNote[1]));}
-  else if(annotation){copy.append(node('p','（'+annotation+'）','l6-annotation'));audio.push(zh(annotation));}
-  const paragraphAudio=audio.slice();
-  const paragraphSpeaker=speaker('朗读本段 '+(++unitNumber),'noun-overview-paragraph-'+unitNumber,paragraphAudio);
+  const content=node('div','','l6-unit-text');content.dataset.displayRole=role;
+  content.append(langNode('p',enText,'l6-en','en'),langNode('p',zhText,'l6-zh','zh-CN'));copy.append(content);
+  if(annotationEn||annotation){const explanation=node('div','','l6-unit-explanation');explanation.dataset.displayRole='theory';
+   if(annotationEn)explanation.append(langNode('p','('+annotationEn+')','l6-annotation','en'));
+   if(annotation)explanation.append(langNode('p','（'+annotation+'）','l6-annotation','zh-CN'));copy.append(explanation);}
+  const paragraphSpeaker=scopeSpeaker('朗读本段 '+(++unitNumber),'noun-overview-paragraph-'+unitNumber,copy);
   head.append(copy,paragraphSpeaker);line.append(head);
-  const matching=matchText||enText;
-  const matches=cardRows(matching);
+  const matches=cardRows(matchText||enText);
   if(matches.length){
-   const grid=node('div','','l6-wordgrid');
+   const grid=node('div','','l6-wordgrid');grid.dataset.displayRole='keywords';
    for(const [word,meaning] of matches){
     shown.add(word.toLowerCase());
-    const card=wordCard(word,meaning,'noun-new-6-inline-'+word);
-    card.classList.add('l6-word');card.dataset.newWord=word;grid.append(card);
-    audio.push(en(word),zh(meaning));
+    const card=wordCard(word,meaning,'noun-new-6-inline-'+word,()=>visibleQueue(card));
+    card.classList.add('l6-word');card.dataset.newWord=word;
+    card.querySelector('.l6-en').lang='en';card.querySelector('.l6-zh').lang='zh-CN';
+    grid.append(card);
    }
    line.append(grid);
   }
-  line.dataset.learningUnit='true';rootNode.append(line);speech.push(audio);if(activeSpeech)activeSpeech.push(audio);
+  line.dataset.learningUnit='true';parent.append(line);
  }
  const top=node('div','','l6-overview-head');
- const heading=node('div','','l6-headtext');heading.append(node('p',code,'goldy-course-code'),node('h1',splitTitles6[0],'l6-heading goldy-course-theme'),node('p',splitTitles6[1],'l6-zh'));
- top.append(heading);
- rootNode.append(top);
- (window.WMNounOverviewData?.units||[]).forEach(([enText,zhText,note],i)=>unit(enText,zhText,note,'','intro-'+i));
- const series=window.WMNounOverviewData.series;
- unit(series[0],series[1],'nouns、groups、patterns：名词复数形式；521、7、12 是数量表达。','','series');
+ const heading=headingRole(node('div','','l6-headtext'));
+ const ident=node('p',code,'goldy-course-code'),enTitle=langNode('h1',splitTitles6[0],'l6-heading goldy-course-theme','en'),zhTitle=langNode('p',splitTitles6[1],'l6-zh','zh-CN');
+ // The course ID remains visible even when both teaching languages are off.
+ // Give it a language only when there is something to read.
+ heading.append(ident,enTitle,zhTitle);
+ top.append(heading);rootNode.append(top);
+ const data=window.WMNounOverviewData;
+ const payload=(id,note)=>[originalNotes[id]?.[1]||note||'',originalNotes[id]?.[0]||''];
+ data.units.forEach(([enText,zhText,note],i)=>{const [ch,eng]=payload('intro-'+i,note);unit(rootNode,enText,zhText,ch,'',[6,8].includes(i)?'example':'theory',eng);});
+ const series=data.series;
+ {const [ch,eng]=payload('series','nouns、groups、patterns：名词复数形式；521、7、12 是数量表达。');unit(rootNode,series[0],series[1],ch,'','theory',eng);}
 
- for(const [code,titleEn,titleZh,definition,translation,example,exampleZh] of types){
-  const rowsCount=rows.filter(r=>r.type===code).length;const typeSpeech=[];activeSpeech=typeSpeech;
+ for(const [type,titleEn,titleZh,,,example,exampleZh] of types){
+  const rowsCount=rows.filter(r=>r.type===type).length;
   const section=node('section','','l6-overview-type');
   const typeHead=node('header','','l6-overview-typehead');
-  const title=node('div','','l6-overview-type-title');
-  title.append(node('h2',titleEn+' · '+rowsCount+' examples in the noun series','l6-heading'),node('p',titleZh+' · 本名词系列包含'+rowsCount+'个此类示例','l6-zh'));
+  const title=headingRole(node('div','','l6-overview-type-title'));
+  title.append(langNode('h2',titleEn+' · '+rowsCount+' examples in the noun series','l6-heading','en'),langNode('p',titleZh+' · 本名词系列包含'+rowsCount+'个此类示例','l6-zh','zh-CN'));
   typeHead.append(title);
   section.append(typeHead);rootNode.append(section);
-  const aligned=window.WMNounOverviewData.aligned[code];
-  aligned.forEach(([text,meaning,note],i)=>unit(text,meaning,note,i===0?titleEn+' '+text:text,'definition-'+code+'-'+i));
-  unit(example+'.',exampleZh+'.',({C:'bowl：普通、具体、可数名词；此处单数与复数形式指同一具体名词。',A:'task：抽象可数名词，表示可逐项计数的一项任务。',D:'fire：表示一次火灾时为普通、具体、可数名词；表示燃烧现象时为普通、具体、不可数名词。',U:'gold：表示黄金这种材料时为普通、具体、不可数名词。',P:'arms：表示武器时为特殊复数名词；arms trade 中仍指武器这一类事物。',N:'June：月份专有名词；月份名称在此仍保持专有名词属性。',S:'noon：表示一天中的特定时段，属于受限名词性用法。'})[code]||'','','example-'+code);
-  activeSpeech=null;typeHead.append(speaker('朗读'+titleZh,'noun-overview-type-'+code,typeSpeech.flat(),typeSpeech));
+  const aligned=data.aligned[type];
+  aligned.forEach(([text,meaning,note],i)=>{const [ch,eng]=payload('definition-'+type+'-'+i,note);unit(section,text,meaning,ch,i===0?titleEn+' '+text:text,'theory',eng);});
+  {const [ch,eng]=payload('example-'+type,({C:'bowl：普通、具体、可数名词；此处单数与复数形式指同一具体名词。',A:'task：抽象可数名词，表示可逐项计数的一项任务。',D:'fire：表示一次火灾时为普通、具体、可数名词；表示燃烧现象时为普通、具体、不可数名词。',U:'gold：表示黄金这种材料时为普通、具体、不可数名词。',P:'arms：表示武器时为特殊复数名词；arms trade 中仍指武器这一类事物。',N:'June：月份专有名词；月份名称在此仍保持专有名词属性。',S:'noon：表示一天中的特定时段，属于受限名词性用法。'})[type]);unit(section,example+'.',exampleZh+'.',ch,'','example',eng);}
+  typeHead.append(scopeSpeaker('朗读'+titleZh,'noun-overview-type-'+type,section));
  }
- const segments=[[zh(code),en(splitTitles6[0]),zh(splitTitles6[1])],...speech];
- top.append(speaker('朗读第'+displayLesson(6)+'课','noun-overview-6',segments.flat(),segments));
+ top.append(scopeSpeaker('朗读第'+displayLesson(6)+'课','noun-overview-6',rootNode));
+ const empty=node('p','Choose classroom content.',hidden);empty.setAttribute('role','status');
+ function apply(mode){
+   stop();
+   const any=WMClassroomDisplay.any(mode);
+   rootNode.dataset.displayLanguage=mode.english&&!mode.chinese?'en':mode.chinese&&!mode.english?'zh':'both';
+   for(const e of rootNode.querySelectorAll('[data-display-role]'))e.classList.toggle(hidden,!WMClassroomDisplay.roleVisible(mode,e.dataset.displayRole));
+   for(const line of rootNode.querySelectorAll('.l6-unit'))line.classList.toggle(hidden,![...line.querySelectorAll('[data-display-role]')].some(e=>WMClassroomDisplay.roleVisible(mode,e.dataset.displayRole)));
+   for(const part of rootNode.querySelectorAll('.l6-overview-type'))part.classList.toggle(hidden,!any);
+   for(const e of rootNode.querySelectorAll('[lang="en"],[lang="zh-CN"]')){
+     const role=e.closest('[data-display-role]')?.dataset.displayRole||'theory';
+     e.classList.toggle(hidden,!window.WMClassroomDisplay.allowed(mode,e.lang==='en'?'en-GB':'zh-CN',role));
+   }
+   enTitle.classList.toggle(hidden,mode.chinese&&!mode.english);
+   zhTitle.classList.toggle(hidden,mode.english&&!mode.chinese);
+   if(any)ident.lang=mode.english&&!mode.chinese?'en':'zh-CN';else ident.removeAttribute('lang');
+   for(const [button,target] of scopes)button.disabled=!any||!visibleQueue(target).length;
+   empty.classList.toggle(hidden,any);
+ }
+ if(window.WMClassroomDisplay){
+   display=window.WMClassroomDisplay.mount({after:top,onChange:apply});
+   display.bar.after(empty);apply(display.mode);
+ }
+
 }
 
 function render(root,api){

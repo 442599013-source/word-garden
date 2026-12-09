@@ -196,3 +196,27 @@ body.goldy-unified .a1-quiz-nav > button.a1-button:focus-visible {outline:2px so
 
 /* Wrap only long annotated units inside these two filter-enabled classrooms. */
 .a1-classroom .goldy-legacy-filter-body .wm-semantic-unit,.a1-classroom .wm-lesson5-articles .wm-semantic-unit{display:inline-block;max-width:100%;white-space:normal;word-break:normal;overflow-wrap:anywhere;vertical-align:baseline}
+
+/* Preserve the language hierarchy; promote existing meaning text in Chinese-only mode. */
+.l6-filterable-overview[data-display-language="zh"] .l6-unit-text[data-display-role=theory]>.l6-zh,
+.l6-filterable-overview[data-display-language="zh"] .l6-unit-explanation>.l6-zh,
+.l6-filterable-overview[data-display-language="zh"] .l6-overview-type-title>.l6-zh{
+ color:#25232a;font-size:16px!important;font-weight:550;line-height:1.6;
+}
+@media(max-width:360px){.l6-filterable-overview .l6-overview-typehead{gap:6px}}
+/* In a single-language lesson view, main Chinese content is not a translation caption. */
+.l6-filterable-overview[data-display-language="zh"] .l6-pair:not([data-display-role=example]):not([data-display-role=keywords])>.l6-zh{color:#25232a;font-size:16px!important;line-height:1.6}
+
+.a1-phoneme-pair>[lang=en]{margin:0 0 .25em}
+.a1-phoneme-pair>[lang=zh-CN]{margin:0 0 .55em;color:#5f636b;font-size:.86em}
+[data-display-language=zh] .a1-phoneme-pair:not([data-display-role=example]):not([data-display-role=keywords])>[lang=zh-CN]{color:inherit;font-size:1em}
+.a1-phoneme-title h1 small{display:block;font-size:.75em;color:#5f636b;margin-top:.2em}
+.a1-phoneme-title>.goldy-course-title{flex:1;margin-bottom:0}
+.a1-phoneme-unused{display:none!important}
+.a1-filtered-onsets summary>[lang]{display:block}
+.a1-filtered-onsets summary>[lang=zh-CN]{font-size:.85em;color:#5f636b}
+.a1-filtered-onsets[data-display-language=zh] summary>[lang=zh-CN]{color:inherit;font-size:1em}
+.a1-filtered-onsets .a1-comparison-controls>details{min-width:0}
+
+/* Classroom only: long semantic groups may wrap rather than being clipped. Short groups still stay intact when space permits. */
+.a1-classroom #root .wm-semantic-unit{display:inline-block;max-width:100%;white-space:normal;word-break:normal;overflow-wrap:anywhere;vertical-align:baseline}

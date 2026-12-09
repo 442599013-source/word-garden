@@ -29,7 +29,7 @@
     };
   }
   // Bilingual explanations are additive. Older sentence and review IDs are unchanged.
-  for(const [number,rows] of Object.entries({...window.WMPartsOverviewPracticeTexts,5:window.WMLesson5Articles?.articleSectionRows||[]})){
+  for(const [number,rows] of Object.entries({...window.WMPhonemePracticeTexts,...window.WMCountabilityPracticeTexts,...window.WMPartsOverviewPracticeTexts,5:window.WMLesson5Articles?.articleSectionRows||[]})){
     const bank=lessons[number];if(!bank)continue;
     const old=new Set(bank.sentence.map(row=>normalize(row.en)));
     const incoming=rows.filter(row=>{

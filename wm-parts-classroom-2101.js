@@ -946,6 +946,8 @@
   }
   // Override only Lesson 5 (stable id 3); keep every other current renderer.
   window.WMVocabularyClassrooms[3]=makeClassroom(WMVocabulary4.courses[3]);
+  const countability=window.WMVocabularyClassrooms[4];
+  window.WMVocabularyClassrooms[4]={...countability,mount:makeClassroom(WMVocabulary4.courses[4]).mount};
 })();
 
 

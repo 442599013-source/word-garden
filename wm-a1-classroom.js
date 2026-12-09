@@ -80,28 +80,39 @@
     }
   }
 
-  function speakerFor(ids, label) {
-    const speaker = button('', () => void play(ids, speaker), 'a1-speaker');
-    speaker.dataset.playLabel = label;
-    mark(speaker, false);
-    return speaker;
+  // The practice renderer still uses the original native sound buttons below.
+  function tile(label,id){return button(label,()=>void play([id]),'a1-tile');}
+  const speechScopes=[];
+  const hide='goldy-filter-hidden';
+  const spoken=(tag,text,lang,native='')=>{
+    const el=element(tag,text);el.lang=lang;el.dataset.phonemeSpeech='1';
+    if(native)el.dataset.nativeSound=native;
+    return el;
+  };
+  function unit(en,zh,role='theory',tag='p'){
+    const el=element('div','','a1-phoneme-pair');el.dataset.displayRole=role;
+    el.append(spoken(tag,en,'en'),spoken('p',zh,'zh-CN'));
+    return el;
   }
-  const audioItem = id => ({id});
-  function narrationSpeaker(id, parts, label) {
-    audio.registerNarration(id, parts);
-    return speakerFor(['section-' + id], label);
+  const scopeNotes=scope=>[...scope.querySelectorAll('[data-phoneme-speech]')].filter(n=>!n.closest('.'+hide+', [hidden]')).map(n=>n.dataset.nativeSound?{id:n.dataset.nativeSound}:{text:n.textContent,locale:n.lang==='en'?'en-GB':'zh-CN'});
+  function scopedRead(id,scope,speaker=null){
+    const entries=scopeNotes(scope);if(!entries.length)return;
+    audio.registerNarration('phoneme-visible-'+id,entries);
+    return play(['section-phoneme-visible-'+id],speaker);
   }
-  function tile(label, id) {
-    return button(label, () => void play([id]), 'a1-tile');
+  function scopeSpeaker(id,scope,label){
+    const b=button('',()=>void scopedRead(id,scope,b),'a1-speaker');
+    b.dataset.playLabel=label;mark(b,false);speechScopes.push([b,scope]);return b;
   }
-  function wordTile(word, meaning, id) {
-    const card=tile('',id);
-    card.append(element('span',word),element('small',meaning));
-    card.classList.add('a1-context-tile');
-    return card;
+  let nativeSerial=0;
+  function exampleTile(label,id,meaning='',role='example'){
+    const key='clip-'+(++nativeSerial);
+    const card=button('',()=>void scopedRead(key,card),'a1-tile'+(meaning?' a1-context-tile':''));
+    card.dataset.displayRole=meaning&&role==='example'?'keywords':role;card.append(spoken('span',label,'en',id));
+    if(meaning)card.append(spoken('small',meaning,'zh-CN'));
+    speechScopes.push([card,card]);return card;
   }
   const wordMeaning = item => item.zh;
-  const showWord = item => item.en + '（' + wordMeaning(item) + '）';
   const words = new Map(lesson.words.map(item=>[item.en,item]));
   const am = words.get('am');
   const sections = element('div');
@@ -173,96 +184,129 @@
     return (articulation[sound.ipa] ? articulation[sound.ipa] + ' ' : '') + text;
   }
 
-  const overview = element('section', '', 'a1-block');
-  const overviewHeading = element('header', '', 'a1-block-heading');
-  overviewHeading.append(element('h2', '先听一遍 44 个音素'),
-    speakerFor(['all-phonemes-v6473'], '播放全部 44 个音素'));
-  overview.append(overviewHeading, element('p', '先听元音音素，再听辅音音素。'));
-  for (const [category,title] of [['vowel','20 个元音音素'], ['consonant','24 个辅音音素']]) {
-    const group = element('div', '', 'a1-pool');
-    group.append(...lesson.sounds.filter(sound=>sound.group===category).map(sound=>tile(sound.en,sound.id)));
-    overview.append(element('h3',title),group);
+  const articulationEn={
+    'æ':'Open your mouth and keep your tongue low. Let the air flow out through your mouth.',
+    m:'Close your lips gently and let the sound come out through your nose.',
+    p:'Close your lips, then open them and release a little puff of air.',
+    s:'Let the air hiss through a narrow gap near the front of your mouth.',
+    'iː':'Spread your lips slightly, raise the front of your tongue and hold the sound a little longer.',
+    'ɪ':'Raise the front of your tongue a little. Keep your mouth relaxed and make a short sound.',
+    'ə':'Relax your mouth and tongue and make a short, light sound.',
+    'ŋ':'Raise the back of your tongue and let the sound come out through your nose.',
+    e:'Raise the front of your tongue slightly. Open your mouth less than for /æ/.',
+    'ɑː':'Open your mouth, keep your tongue back and hold the sound a little longer.',
+    'ɒ':'Keep your tongue back, open your mouth, round your lips slightly and make a short sound.',
+    'ɔː':'Round your lips, keep your tongue back and hold the sound a little longer.',
+    'ʊ':'Round your lips slightly, raise the back of your tongue a little and make a short sound.',
+    'uː':'Round your lips, raise your tongue and hold the sound a little longer.',
+    'ʌ':'Open your mouth naturally and make a short sound with your tongue relaxed.',
+    'ɜː':'Keep your mouth and tongue relaxed in a central position and hold the sound a little.',
+    'eɪ':'Start with the first sound, then move your tongue slightly higher to glide into the second.',
+    'aɪ':'Open your mouth first, then raise the front of your tongue in one syllable.',
+    'ɔɪ':'Start with rounded lips, then relax them as your tongue glides forward and up.',
+    'əʊ':'Start with a relaxed mouth, then gradually round your lips.',
+    'aʊ':'Open your mouth first, then gradually round your lips.',
+    'ɪə':'Raise the front of your tongue first, then relax towards the centre.',
+    'eə':'Start with a slightly open front vowel, then glide towards the centre.',
+    'ʊə':'Start with slightly rounded lips, then relax them. Listen to how the two parts join.',
+    b:'Close your lips and release them. Unlike /p/, this sound uses your voice.',
+    t:'Touch the ridge behind your upper teeth with your tongue tip, then release it.',
+    d:'Touch that ridge with your tongue tip and release it. Feel the voice in the sound.',
+    k:'Touch the soft roof of your mouth with the back of your tongue, then release it.',
+    'ɡ':'Touch the soft roof with the back of your tongue, then release it with your voice.',
+    f:'Touch your lower lip lightly with your upper teeth and let the air hiss through.',
+    v:'Let air pass between your upper teeth and lower lip. Use your voice at the same time.',
+    'θ':'Put your tongue tip lightly against your upper front teeth and let the air pass through.',
+    'ð':'Do the same with your tongue tip, but use your voice as the air passes through.',
+    z:'Use a mouth position like /s/ and add your voice.',
+    'ʃ':'Raise the front of your tongue and round your lips a little. Let the air hiss farther back than for /s/.',
+    'ʒ':'Use a mouth position like /ʃ/ and add your voice.',
+    h:'Relax your mouth, breathe out gently, then move directly into the following vowel.',
+    'tʃ':'Stop the air with your tongue, then release it through a narrow gap.',
+    'dʒ':'Stop and release the air in the same way, but use your voice.',
+    n:'Touch the ridge behind your upper teeth with your tongue tip and let the sound come through your nose.',
+    l:'Touch the ridge with your tongue tip. Let the air pass around the sides of your tongue.',
+    r:'Bring your tongue tip up without touching the roof of your mouth.',
+    j:'Raise the front of your tongue towards the roof of your mouth, then glide into the following vowel.',
+    w:'Round your lips, then glide immediately into the following vowel.'
+  };
+  function explainEn(sound){
+    const {ipa,exampleIpa,example,spelling}=sound;
+    const where=exampleIpa===ipa?'the whole word':exampleIpa.startsWith(ipa)?'the sound at the start':exampleIpa.endsWith(ipa)?'the sound at the end':'the sound in the middle';
+    let text='Tap '+example+' and listen for '+where+'. Find '+spelling.split(', ')[0]+' in the spelling and listen to how it sounds.';
+    if(ipa==='ə')text='Tap a to hear its weak form. This short sound is common when a is unstressed in speech.';
+    if(ipa==='eɪ')text='Tap a to hear its strong form. Listen for this sound when a is said on its own or stressed.';
+    if(ipa==='k')text+=' In car, the letter c also represents this sound. Tap Q to hear it at the start of the letter name.';
+    if(ipa==='v')text='Listen to the end of of. The word is written with f but ends in this sound. Tap V to hear the same sound at the start of the letter name.';
+    if(ipa==='z')text='Listen to the end of is. The letter s represents this voiced sound here. Tap Z to hear it at the start of the letter name.';
+    if(ipa==='j')text+=' Now listen to the end of my. This y represents the vowel sound /aɪ/.';
+    if(ipa==='m')text+=' Tap am again and listen to the sound at the end.';
+    if(ipa==='s')text='Listen to the start of so, then the end of ox. The letter x in ox represents the two sounds /k/ and /s/.';
+    return (articulationEn[ipa]?articulationEn[ipa]+' ':'')+text;
+  }
+  const sectionEn={
+   intro:['Hear the Difference Between Vowels and Consonants',
+    'Listen to am slowly. It starts with /æ/ and ends with /m/. These are the two phonemes in the word.',
+    'Say /æ/ with your mouth open so the air flows freely. That is a vowel. Now say /m/. Your lips close and block the air in your mouth, so the sound comes through your nose. That is a consonant.',
+    'Some consonants narrow the passage for air. Try /s/ and listen to the air hiss through the gap. We will hear twenty vowel sounds and then twenty-four consonant sounds.',
+    'Tap a letter on its own to hear its name. Tap a whole word to hear the sound the letter represents in that word.'],
+   vowels:['20 Vowel Sounds','Listen to the sound at the top, then tap the words below and find the sound in each one. Try repeating it.','The first twelve are single vowel sounds. The last eight glide from one sound to another within one syllable.'],
+   consonants:['24 Consonant Sounds','Listen to the sound at the top, then find where it occurs in each word. Notice how your lips and tongue move as you repeat it.']
+  };
+  function heading(container,en,zh,id,tag='h2'){
+    const h=element('header','','a1-block-heading');
+    h.append(unit(en,zh,'heading',tag),scopeSpeaker(id,container,'朗读'+zh));return h;
+  }
+  const overview=element('section','','a1-block');
+  overview.append(heading(overview,'Hear All 44 Sounds','先听一遍 44 个音素','overview'),
+    unit('Listen to the vowel sounds first, then the consonant sounds.','先听元音音素，再听辅音音素。'));
+  for(const [category,en,zh] of [['vowel','20 Vowel Sounds','20 个元音音素'],['consonant','24 Consonant Sounds','24 个辅音音素']]){
+    const group=element('div','','a1-pool');
+    group.append(...lesson.sounds.filter(item=>item.group===category).map(item=>exampleTile(item.en,item.id,'','example')));
+    overview.append(unit(en,zh,'heading','h3'),group);
   }
   sections.append(overview);
-
-  function listeningSummary(title, items, labelFor) {
-    const block = element('section', '', 'a1-block a1-listening-summary');
-    const header = element('header', '', 'a1-block-heading');
-    const groups = ['vowel', 'consonant'].map(group => items.filter(item => item.group === group));
-    const names = lesson.labels[items[0].kind];
-    const narration = [title];
-    header.append(element('h2', title));
-    block.append(header);
-    for (const group of groups) {
-      const name = names[group[0].group];
-      const heading = element('header', '', 'a1-block-heading');
-      const parts = [name, ...group.flatMap(item => item.kind === 'word' ?
-        [audioItem(item.id), wordMeaning(item)] : [audioItem(item.id)])];
-      narration.push(...parts);
-      heading.append(element('h3', name),
-        narrationSpeaker('summary-' + group[0].kind + '-' + group[0].group, parts, '只听' + name));
-      block.append(heading, element('p', group.map(labelFor).join('、')));
+  function listeningSummary(titleEn,titleZh,items){
+    const block=element('section','','a1-block a1-listening-summary');
+    const names=lesson.labels[items[0].kind];
+    const english=items[0].kind==='letter'?['Vowel Letters','Consonant Letters']:['Words Starting with a Vowel Sound','Words Starting with a Consonant Sound'];
+    block.append(heading(block,titleEn,titleZh,'summary-'+items[0].kind));
+    for(const [i,g] of ['vowel','consonant'].entries()){
+      const group=element('section');const grid=element('div','','a1-pool');
+      for(const item of items.filter(item=>item.group===g))grid.append(exampleTile(item.en,item.id,item.kind==='word'?wordMeaning(item):''));
+      group.append(heading(group,english[i],names[g],'summary-'+items[0].kind+'-'+i,'h3'),grid);block.append(group);
     }
-    header.append(narrationSpeaker('summary-' + items[0].kind, narration, '听全部 · ' + title));
     return block;
   }
-
-  for (const section of lesson.sections) {
-    const block = element('section', '', 'a1-block');
-    const header = element('header', '', 'a1-block-heading');
-    header.append(element('h2', section.title));
-    block.append(header, ...section.lines.map(line=>element('p', line)));
-    const narration = [section.title, ...section.lines];
-    if (section.id === 'intro') {
-      const examples = element('div', '', 'a1-pool');
-      const sounds = ['æ','m','s'].map(ipa => soundsBySymbol.get(ipa));
-      audio.registerNarration('pos-intro-am',[audioItem(am.id),wordMeaning(am)]);
-      examples.append(wordTile(am.en,wordMeaning(am),'section-pos-intro-am'), ...sounds.map(sound => tile(sound.en,sound.id)));
-      narration.push(audioItem(am.id), wordMeaning(am), ...sounds.map(sound => audioItem(sound.id)));
-      block.append(examples);
-    } else {
-      for (const sound of lesson.sounds.filter(item => item.group + 's' === section.id)) {
-        const group = element('article', '', 'a1-sound');
-        const line = explain(sound);
-        const groupNarration = [audioItem(sound.id), line];
-        const controls = element('div', '', 'a1-pool');
-        group.append(controls, element('p', line));
-        const cards = element('div', '', 'a1-pool');
-        const letters = [...(lettersBySound.get(sound.ipa) || '')].map(letter=>lesson.letters.find(item=>item.en===letter));
-        for (const letter of letters) {
-          if (placedLetters.has(letter.id)) continue;
-          placedLetters.add(letter.id);
-          cards.append(tile(letter.en + ' ' + letter.lower, letter.id));
-          groupNarration.push(audioItem(letter.id));
+  for(const section of lesson.sections){
+    const block=element('section','','a1-block');const [title,...english]=sectionEn[section.id];
+    block.append(heading(block,title,section.title,section.id),...section.lines.map((line,i)=>unit(english[i],line,section.id==='intro'&&i<3?'example':'theory')));
+    if(section.id==='intro'){
+      const grid=element('div','','a1-pool');
+      grid.append(exampleTile(am.en,am.id,am.zh),...['æ','m','s'].map(ipa=>soundsBySymbol.get(ipa)).map(sound=>exampleTile(sound.en,sound.id)));
+      block.append(grid);
+    }else{
+      for(const sound of lesson.sounds.filter(item=>item.group+'s'===section.id)){
+        const group=element('article','','a1-sound'),controls=element('div','','a1-pool'),cards=element('div','','a1-pool');
+        controls.append(exampleTile(sound.en,sound.id,'','heading'),scopeSpeaker(sound.id,group,'朗读 '+sound.en+' 整组'));
+        group.append(controls,unit(explainEn(sound),explain(sound),'example'));
+        for(const letter of [...(lettersBySound.get(sound.ipa)||'')].map(ch=>lesson.letters.find(item=>item.en===ch))){
+          if(placedLetters.has(letter.id))continue;
+          placedLetters.add(letter.id);cards.append(exampleTile(letter.en+' '+letter.lower,letter.id));
         }
-        const examples = lesson.words.filter(word=>word.theme ? word.firstSound===sound.id : word.phonemes.includes(sound.id));
-        const example = words.get(sound.example);
-        if (example && !examples.includes(example)) examples.unshift(example);
-        const wordCards = [];
-        if (sound.ipa === 'j') {
-          const my = words.get('my');
-          wordCards.push([my.en, my.id, wordMeaning(my)]);
+        const examples=lesson.words.filter(word=>word.theme?word.firstSound===sound.id:word.phonemes.includes(sound.id));
+        const ex=words.get(sound.example);if(ex&&!examples.includes(ex))examples.unshift(ex);
+        if(sound.ipa==='j'){const my=words.get('my');cards.append(exampleTile(my.en,my.id,wordMeaning(my)));}
+        if(!ex)cards.append(exampleTile(sound.example,sound.id+'-example',sound.exampleZh));
+        for(const word of examples){
+          const id=word.en==='a'&&sound.ipa==='ə'?'weak-a':word.en==='a'&&sound.ipa==='eɪ'?'strong-a':word.id;
+          cards.append(exampleTile(word.en,id,wordMeaning(word)));
         }
-        if (!example) { const meaning=wordMeaning({en:sound.example,zh:sound.exampleZh});wordCards.push([sound.example,sound.id+'-example',meaning]); }
-        for (const word of examples) {
-          const id = word.en === 'a' && sound.ipa === 'ə' ? 'weak-a' :
-            word.en === 'a' && sound.ipa === 'eɪ' ? 'strong-a' : word.id;
-          wordCards.push([word.en, id, wordMeaning(word)]);
-        }
-        groupNarration.push(...wordCards.flatMap(([, id, meaning]) => [audioItem(id), meaning]));
-        controls.append(tile(sound.en, sound.id),
-          narrationSpeaker(sound.id, groupNarration, '朗读 ' + sound.en + ' 整组'));
-        cards.append(...wordCards.map(([label,id,meaning])=>{const narr='pos-'+id;audio.registerNarration(narr,[audioItem(id),meaning]);return wordTile(label,meaning,'section-'+narr);}));
-        narration.push(...groupNarration);
-        group.append(cards);
-        block.append(group);
+        group.append(cards);block.append(group);
       }
     }
-    header.append(narrationSpeaker(section.id, narration, '朗读' + section.title + '整块'));
     sections.append(block);
-    if (section.id === 'vowels') {
-      sections.append(listeningSummary('听元音字母和辅音字母的区别', lesson.letters, item => item.en));
-    }
+    if(section.id==='vowels')sections.append(listeningSummary('Vowel and Consonant Letters','听元音字母和辅音字母的区别',lesson.letters));
   }
   const questions = [
     {id:'letters', title:'请选择元音字母', items:lesson.letters},
@@ -622,16 +666,51 @@
     'university 的首音素是辅音音素 /j/，和 yes 的首音一样，所以说 a university。',
     '选 a 或 an 时，听紧接着的词的首音素。元音音素开头用 an，辅音音素开头用 a。'
   ];
-  const closingHeading = element('header', '', 'a1-block-heading');
-  closingHeading.append(element('h2', closingTitle),
-    narrationSpeaker('initial-sound-summary', [closingTitle, ...closingLines], '朗读课末知识点'));
-  closing.append(closingHeading, ...closingLines.map(line => element('p', line)));
-  sections.append(closing, listeningSummary('词汇汇总｜听单词首音', lesson.words, showWord));
-
-  const quizActions = element('div','','a1-assessment-actions');
-  quizActions.append(quizButton,quizStatus);
-  updateQuizStatus();
-  root.append(splitNav.heading(1),element('p','认识 44 个英语音素'),status,sections,quizActions,quiz);
+  const closingEn=[
+    'A vowel letter is written; a vowel sound is spoken. A word can start with a vowel letter and still begin with a consonant sound.',
+    'An umbrella and a university both start with the vowel letter u.',
+    'Umbrella starts with the vowel sound /ʌ/, so we say an umbrella.',
+    'University starts with the consonant sound /j/, like yes, so we say a university.',
+    'Choose a or an by listening to the first sound of the following word. Use an before a vowel sound and a before a consonant sound.'
+  ];
+  closing.append(heading(closing,'Review: Vowel Letters and First Sounds',closingTitle,'closing'),
+    ...closingLines.map((line,i)=>unit(closingEn[i],line,i>=1&&i<=3?'example':'theory')));
+  sections.append(closing); // Full word bank remains available in four-skill practice.
+  const quizActions=element('div','','a1-assessment-actions');
+  quizActions.append(quizButton,quizStatus);updateQuizStatus();
+  const title=splitNav.heading(1,0,'Letters and Sounds');
+  const titleText=title.querySelector('h1');titleText.replaceChildren(spoken('span','Letters and Sounds','en'),spoken('small','字母与音素','zh-CN'));
+  titleText.dataset.displayRole='heading';
+  const intro=unit('Meet the 44 English Sounds','认识 44 个英语音素');
+  sections.prepend(intro);
+  const total=scopeSpeaker('whole',sections,'朗读整课');
+  const top=element('div','','a1-block-heading a1-phoneme-title');top.append(title,total);
+  root.append(top,status,sections,quizActions,quiz);
+  const empty=element('p','Choose classroom content.',hide);empty.setAttribute('role','status');
+  function apply(m){
+    stop();
+    const any=WMClassroomDisplay.any(m);
+    sections.classList.toggle(hide,!any);
+    sections.dataset.displayLanguage=m.chinese&&!m.english?'zh':m.english&&!m.chinese?'en':'both';
+    for(const roleNode of sections.querySelectorAll('[data-display-role]')){
+      const role=roleNode.dataset.displayRole;
+      roleNode.classList.toggle(hide,!WMClassroomDisplay.roleVisible(m,role));
+    }
+    for(const n of sections.querySelectorAll('[data-phoneme-speech]')){
+      const role=n.closest('[data-display-role]')?.dataset.displayRole||'theory';
+      const structural=n.dataset.nativeSound&&role==='heading';
+      n.classList.toggle(hide,!(structural?any:WMClassroomDisplay.allowed(m,n.lang==='en'?'en-GB':'zh-CN',role)));
+    }
+    for(const [control,scope] of speechScopes){
+      const enabled=any&&scopeNotes(scope).length>0;
+      control.disabled=!enabled;
+      if(control.classList.contains('a1-tile'))control.classList.toggle('a1-phoneme-unused',!enabled);
+    }
+    titleText.firstChild.classList.toggle(hide,m.chinese&&!m.english);
+    titleText.lastChild.classList.toggle(hide,m.english&&!m.chinese);
+    empty.classList.toggle(hide,any);
+  }
+  if(window.WMClassroomDisplay){const filter=WMClassroomDisplay.mount({after:top,onChange:apply});filter.bar.after(empty);apply(filter.mode);}
   window.WMClassroomTrainingFooter?.mount(root,{number:requested,part:nounPage});
   if (location.hash === '#a1-assessment') startQuiz();
 })();

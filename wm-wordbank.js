@@ -98,7 +98,17 @@
     for(const number of [3,4,5]){
       const course=V.courses[number];if(!course)continue;
       const previous=course.practice||{};
-      const extraWords=number===4?(course.unitWords||V.unitWords||[]):[];
+      const oldExtra=number===4?(course.unitWords||V.unitWords||[]):[];
+      const extraWords=[...oldExtra];
+      if(number===4){
+        const known=new Set([...course.words,...oldExtra,...[1001,1002,1,2,3].flatMap(n=>registry.get(n)?.words||[])].map(w=>normalize(w.en)));
+        // Reserve spellings with released IDs in other courses. Moving them would hide old progress.
+        const releasedOtherCourse=new Set(["abstract", "amount", "available", "classified", "countability", "counted", "depend", "effort", "ending", "expresses", "final", "individual", "information", "marks", "portion", "reference", "refers", "separately", "substance"]);
+        for(const word of window.WMCountabilityStudyVocabulary||[]){
+          if(known.has(normalize(word.en))||releasedOtherCourse.has(normalize(word.en)))continue;
+          extraWords.push(word);known.add(normalize(word.en));
+        }
+      }
       if(number===5){
         const known=new Set([...course.words,...[1001,1002,1,2,3,4].flatMap(n=>registry.get(n)?.words||[])].map(w=>normalize(w.en)));
         for(const word of window.WMLesson5Articles?.articleDetailVocabulary||[]){if(!known.has(normalize(word.en))){extraWords.push(word);known.add(normalize(word.en));}}
@@ -106,6 +116,15 @@
 
       const entry=register(number,{words:course.words||[],extraWords,target:course,base:{passage:previous.passage||[]}});
       for(const type of ['phrase','sentence'])entry.practice[type]=addRows(entry.practice[type],previous[type]||[]);
+      if(number===4){
+        // Existing formal cards are never replaced; the same training phrase is not repeated.
+        const keys=new Set(entry.practice.phrase.map(x=>normalize(x.en)));
+        for(const w of window.WMCountabilityStudyVocabulary||[]){
+          if(keys.has(normalize(w.phrase)))continue;
+          entry.practice.phrase.push({id:w.id+'-phrase',kind:'phrase',en:w.phrase,zh:w.phraseZh,sourceRowId:w.sourceRowId});
+          keys.add(normalize(w.phrase));
+        }
+      }
       if(number===5&&window.WMLesson5Articles){
         // Use the actual approved article cards; never invent example sentences.
         const cards=window.WMLesson5Articles.cards;

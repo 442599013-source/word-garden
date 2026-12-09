@@ -184,6 +184,7 @@
     for(const w of entry.words){if(known.has(norm(w.en)))continue;
       if(number===5&&w.articleDetailOccurrenceVocabulary)continue;
       if(number===3&&w.prepDetailOccurrenceVocabulary)continue;
+      if(number===4&&w.countabilityOccurrenceVocabulary&&window.WMCountabilityMatchOccurrences?.some(x=>norm(x.en)===norm(w.en)))continue;
       const zh=w.zh||w.main||w.uses?.[0]?.zh;if(!zh)throw Error('Missing formal match translation '+w.en);
       const id='formal-match-'+number+'-'+w.id;
       const item={...w,id,kind:'word',zh,pairType:'meaning'};data.words[id]=item;
@@ -201,7 +202,7 @@
     data.words[row.id]=row;annotationPlan.sourceWordIds.push(row.id);annotationPlan.meanings[row.id]=row.zh;
   }
   // Append only the two reviewed classroom occurrence collections.
-  const additions=window.WMPartsArticlesMatchOccurrences||{};
+  const additions={...window.WMPartsArticlesMatchOccurrences,4:window.WMCountabilityMatchOccurrences||[]};
   for(const [number,rows] of Object.entries(additions))if(rows.length){
     const plan=data.levels.find(x=>x.level===Number(number));
     if(!plan)throw Error('Missing bilingual occurrence match plan');
