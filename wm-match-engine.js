@@ -173,8 +173,13 @@ class MatchGame {
  meaning(tile) {
   const item=this.item(tile.word);
   const value=(this.s.meanings?.[tile.word] || this.plan.meanings?.[tile.word] || item.zh).trim();
+  // On a sound card, the actual displayed IPA is the prompt. Multiple spellings
+  // that have that same sound are all valid, without merging any saved card IDs.
+  if(item.kind==='sound-word'||item.kind==='sound-spelling')return item.kind+':'+item.en;
   if(item.matchKey)return item.matchKey;
-  return item.pairType==='classification' ? (this.data.classificationLabel?.(value)||value) : value;
+  const original=item.pairType==='classification' ? (this.data.classificationLabel?.(value)||value) : value;
+  const layout=root.WMMatchCardLayout;
+  return layout ? layout.answer({...item,zh:original}) : original;
  }
 
  matching(a, b) {
