@@ -1,0 +1,74 @@
+{
+  "canvas": [
+    720,
+    920
+  ],
+  "referenceAnchors": {
+    "headCenter": [
+      360,
+      200
+    ],
+    "neckCenter": [
+      360,
+      350
+    ],
+    "wingLeftPivot": [
+      345,
+      435
+    ],
+    "wingRightPivot": [
+      375,
+      435
+    ],
+    "leftAnkle": [
+      310,
+      794
+    ],
+    "rightAnkle": [
+      410,
+      794
+    ]
+  },
+  "calibration": {
+    "face1": {
+      "scale": 1,
+      "from": [
+        360,
+        198
+      ],
+      "to": [
+        360,
+        200
+      ]
+    },
+    "face2": {
+      "scale": 1.08,
+      "from": [
+        360,
+        211
+      ],
+      "to": [
+        360,
+        200
+      ]
+    },
+    "hair1": {
+      "scale": 0.92,
+      "anchor": [
+        360,
+        200
+      ]
+    },
+    "handGripByOutfit": {
+      "1": [
+        256,
+        476
+      ],
+      "2": [
+        181,
+        357
+      ]
+    }
+  },
+  "status": "experimental; head eye center and ankles calibrated approximately from artwork; neckline and wing pivots are reference positions; arm poses not unified"
+}
