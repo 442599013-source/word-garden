@@ -28,12 +28,22 @@ function resolve(r){
  const tag=r.pairType==='countability'?'可数性':r.pairType==='word-class'?'词类':r.pairType==='classification'&&r.kind==='word'?'首音':'';
  return {q:condensedQ[r.en]??r.en,a,tag:a==='Vowel letter'?'元音字母':a==='Consonant letter'?'辅音字母':tag,focus:'',mode:'source'};
 }
+const zhWords=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'word'}):null;
 function tokens(s){
  const str=String(s).trim();
  if(!str)return [];
  // English and IPA are atomic; Chinese is split only at semantic word boundaries.
  if(!han(str))return str.split(/\s+/).map((t,i)=>i?' '+t:t);
- const u=root.WMSemanticLayout?.units?.(str)||[str];
+ const groups=root.WMSemanticLayout?.units?.(str)||[str];
+ // A long explanatory parenthesis may cross the line at a real word boundary,
+ // as long as the opening mark stays with the first word and the closing mark
+ // stays with the last. Latin words within a mixed gloss remain atomic.
+ const u=groups.flatMap(group=>{
+  if(!zhWords||!han(group)||!(/^[（(【].+[）)】]$/u.test(group)))return [group];
+  const parts=[...zhWords.segment(group.slice(1,-1))].map(x=>x.segment);
+  if(parts.length<2)return [group];
+  parts[0]=group[0]+parts[0];parts[parts.length-1]+=group.at(-1);return parts;
+ });
  // Segmenters can expose whitespace or punctuation as individual tokens. Attach to adjacent unit.
  const out=[];let pending='';
  for(const part of u){
@@ -54,25 +64,26 @@ function layouts(text,tag=''){
  // One line is preferred. Caption may take its own second line; do not require a third.
  add(all,'');if(caption)add(main,caption);
  const parts=tokens(main);
- for(let i=1;i<parts.length;i++)add(parts.slice(0,i).join(''),parts.slice(i).join('')+(caption?' · '+caption:''));
+ for(let i=1;i<parts.length;i++){
+  const a=parts.slice(0,i).join('').trim(),b=parts.slice(i).join('').trim();
+  if(!/[（(【《]$/.test(a)&&!/^[）)】》，。；、：？！]/.test(b))add(a,b+(caption?' · '+caption:''));
+ }
  return opts;
 }
-function choose(text,tag,width,height,measure,min=12,max=20){
- const options=layouts(text,tag),w=Math.max(1,width),h=Math.max(1,height);
- let found=null;
- for(const lines of options){
-  for(let size=Math.floor(max*2)/2;size>=min;size-=.5){
-   if(lines.length*size*1.1>h||lines.some(s=>measure(s,size)>w))continue;
-   const row={lines,size,ok:true};
-   // Prefer readable larger type, then the fewest lines, then balanced line widths.
-   const score=size*1000-lines.length*10-(lines.length===2?Math.abs(measure(lines[0],size)-measure(lines[1],size))/100:0);
-   if(!found||score>found.score)found={...row,score};break;
-  }
- }
- if(found)return found;
- // Candidate-only visible failure: never silently truncate or split an English word.
- const best=options.sort((a,b)=>Math.max(...a.map(s=>measure(s,min)))-Math.max(...b.map(s=>measure(s,min))))[0];
- return {lines:best||[String(text),...(tag?[String(tag)]:[])],size:min,ok:false};
+function choose(text,tag,width,height,measure,max=20){
+ const options=layouts(text,tag),w=Math.max(1,width),h=Math.max(1,height),upper=Math.max(Number.EPSILON,max);
+ if(!options.length)return {lines:[String(text),...(tag?[String(tag)]:[])],size:upper,ok:false};
+ const row=lines=>{
+  const measured=lines.map(line=>measure(line,upper));
+  const longest=Math.max(...measured,Number.EPSILON);
+  return {lines,size:Math.min(upper,upper*w/longest,h/(lines.length*1.04)),spread:Math.abs(measured[0]-(measured[1]||0)),ok:true};
+ };
+ const rows=options.map(row);
+ const one=rows.find(x=>x.lines.length===1&&x.size===upper);
+ if(one)return one;
+ // Try a semantic two-line layout first, then fit the glyphs themselves.
+ const two=rows.filter(x=>x.lines.length===2);
+ return (two.length?two:rows).sort((a,b)=>b.size-a.size||a.spread-b.spread)[0];
 }
 root.WMMatchCardLayout={letters,words,han,valid,validLine,layouts,choose,resolve,answer};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.WMMatchCardLayout;

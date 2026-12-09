@@ -115,16 +115,17 @@ function tileDisplay(t){const c=cardContent(t);return t.lang==='en'?c.q:c.a;}
 function tileLabel(t){const c=cardContent(t);return t.lang==='en'&&c.tag?c.q+' · '+c.tag:tileDisplay(t);}
 function motion(n,frames,options={}){if(!n)return Promise.resolve();if(reduced||!n.animate)return Promise.resolve();try{return n.animate(frames,{duration:450,easing:'cubic-bezier(.2,.7,.3,1)',...options}).finished.catch(()=>{});}catch{return Promise.resolve();}}
 function capture(){return new Map([...tileNodes].map(([id,n])=>[id,{x:parseFloat(n.style.left)||0,y:parseFloat(n.style.top)||0}]));}
-function layout(){const w=board.clientWidth||stage.clientWidth*.86||335,h=board.clientHeight||stage.clientHeight*.387||335,gap=Math.max(3,w*.011);const cols=stage.clientWidth<=430?3:4,rows=Math.ceil(32/cols);return {w,h,gap,cols,cw:(w-gap*(cols-1))/cols,ch:(h-gap*(rows-1))/rows};}
+function layout(){const w=board.clientWidth||stage.clientWidth*.86||335,h=board.clientHeight||stage.clientHeight*.387||335,gap=Math.max(4,w*.015);return {w,h,gap,cw:(w-gap*3)/4,ch:(h-gap*7)/8};}
 let wordMeasureContext;
-function measureWord(text,font){if(wordMeasureContext===undefined){try{wordMeasureContext=document.createElement('canvas').getContext?.('2d')||null;}catch{wordMeasureContext=null;}}if(wordMeasureContext){wordMeasureContext.font='750 '+font+'px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';return wordMeasureContext.measureText(text).width;}return [...text].reduce((w,c)=>w+(/[\u3400-\u9fff]/.test(c)?1:/[il' .]/.test(c)?.32:/[mwMW]/.test(c)?.9:.65),0)*font;}
+function measureWord(text,font,weight=750){if(wordMeasureContext===undefined){try{wordMeasureContext=document.createElement('canvas').getContext?.('2d')||null;}catch{wordMeasureContext=null;}}if(wordMeasureContext){wordMeasureContext.font=weight+' '+font+'px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';return wordMeasureContext.measureText(text).width;}return [...text].reduce((w,c)=>w+(/[\u3400-\u9fff]/.test(c)?1:/[il' .]/.test(c)?.32:/[mwMW]/.test(c)?.9:.65),0)*font;}
 function fitTile(node,t,cw,ch){
  const item=entry(t.word),card=cardContent(t),title=t.lang==='en'?card.q:card.a,tag=t.lang==='en'?card.tag:'',focus=t.lang==='en'?card.focus:'';
- const minSize=12,maxSize=Math.max(minSize,Math.min(20,cw*.27,ch*.50));
+ const maxSize=Math.min(20,cw*.27,ch*.50);
  node.classList.remove('match-tile-readable-scroll','match-tile-wrapped','match-tile-fixed-zh','match-tile-meaning-en','match-tile-meaning-compact','match-tile-stacked');
  node.classList.add('match-tile-two-lines');node.style.whiteSpace='';node.style.lineHeight='';node.style.letterSpacing='';node.scrollTop=0;
  const cs=getComputedStyle(node),w=Math.max(1,cw-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0)-parseFloat(cs.borderLeftWidth||0)-parseFloat(cs.borderRightWidth||0)-1),h=Math.max(1,ch-parseFloat(cs.paddingTop||0)-parseFloat(cs.paddingBottom||0)-parseFloat(cs.borderTopWidth||0)-parseFloat(cs.borderBottomWidth||0)-1);
- const result=window.WMMatchCardLayout.choose(title,tag,w,h,measureWord,minSize,maxSize);
+ const measure=(text,size)=>measureWord(text,size,650);
+ const paint=result=>{
  node.style.fontSize=result.size+'px';node.replaceChildren();
  for(const text of result.lines){
   const line=el('span','match-card-line');
@@ -133,12 +134,22 @@ function fitTile(node,t,cw,ch){
   else line.textContent=text;
   node.append(line);
  }
- const actualOK=result.ok&&node.children.length<=2&&[...node.children].every(x=>x.scrollWidth<=x.clientWidth+1)&&node.scrollHeight<=node.clientHeight+1;
+ return result.ok&&node.children.length<=2&&[...node.children].every(x=>x.scrollWidth<=x.clientWidth+1)&&node.scrollHeight<=node.clientHeight+1;
+ };
+ let result=window.WMMatchCardLayout.choose(title,tag,w,h,measure,maxSize);
+ let actualOK=paint(result);
+ // Canvas cannot always predict the actual fallback font or inline highlighting on this device.
+ // Correct model error using the actual rendered DOM, without a fixed font floor.
+ for(let attempt=0;result.ok&&!actualOK&&attempt<12;attempt++){
+   const ratio=Math.min(1,...[...node.children].map(x=>x.clientWidth/Math.max(1,x.scrollWidth)),node.clientHeight/Math.max(1,node.scrollHeight));
+   result={...result,size:result.size*Math.min(.975,ratio*.985)};
+   actualOK=paint(result);
+ }
  node.dataset.cardFit=actualOK?'ok':'blocked';
 }
 
 function layoutTargets(){const host=$('targets'),width=host.clientWidth||stage.clientWidth*.75||292;host.querySelectorAll('.target-row').forEach(row=>{const cells=[...row.children],gap=3,tick=Math.max(5.5,(stage.clientWidth||390)*.018),fixed=cells.length*(tick+3)+gap*(cells.length-1),available=Math.max(1,width-fixed-8),max=Math.min(12,Math.max(9,(stage.clientWidth||390)*.03)),sizes=cells.map(n=>measureWord(n.querySelector('.target-label').textContent,max)),sum=sizes.reduce((a,b)=>a+b,0),scale=Math.min(1,available/Math.max(1,sum)),font=max*scale*.96;row.style.gap=gap+'px';cells.forEach((cell,i)=>{cell.style.flex='0 0 '+(tick+3+(available*(sizes[i]/Math.max(1,sum))))+'px';cell.style.fontSize=font+'px';const mark=cell.querySelector('.tick');mark.style.width=tick+'px';mark.style.height=tick+'px';mark.style.fontSize=Math.max(5,tick*.85)+'px';});});}
-function renderBoard(old=null,{initial=false,newIds=[]}={}){window.WMVoiceInventory?.prioritize(game.s.board.flatMap(t=>tileSpeech(t).map(p=>({text:p.text,locale:p.lang}))),true);const m=layout(),live=new Set(game.s.board.map(t=>t.id)),animations=[];for(const [id,n]of tileNodes)if(!live.has(id)){n.remove();tileNodes.delete(id);}game.s.board.forEach((t,i)=>{let n=tileNodes.get(t.id);if(!n){n=btn(tileText(t),()=>tap(t.id),'match-tile');n.dataset.tileId=t.id;n.dataset.word=t.word;n.dataset.lang=t.lang;tileNodes.set(t.id,n);board.append(n);}const p=palette(t);['--tile','--shade','--ink','--text-shadow'].forEach((k,j)=>n.style.setProperty(k,p[j]));const position=Number.isInteger(t.slot)?t.slot:i,x=position%m.cols*(m.cw+m.gap),y=Math.floor(position/m.cols)*(m.ch+m.gap);n.style.left=x+'px';n.style.top=y+'px';n.style.width=m.cw+'px';n.style.height=m.ch+'px';n.classList.toggle('selected',game.selected===t.id);n.setAttribute('aria-pressed',String(game.selected===t.id));n.setAttribute('aria-label',tileLabel(t)+(t.lang==='en'?' · English':entry(t.word).pairType==='meaning'?' · 中文':''));fitTile(n,t,m.cw,m.ch);
+function renderBoard(old=null,{initial=false,newIds=[]}={}){window.WMVoiceInventory?.prioritize(game.s.board.flatMap(t=>tileSpeech(t).map(p=>({text:p.text,locale:p.lang}))),true);const m=layout(),live=new Set(game.s.board.map(t=>t.id)),animations=[];for(const [id,n]of tileNodes)if(!live.has(id)){n.remove();tileNodes.delete(id);}game.s.board.forEach((t,i)=>{let n=tileNodes.get(t.id);if(!n){n=btn(tileText(t),()=>tap(t.id),'match-tile');n.dataset.tileId=t.id;n.dataset.word=t.word;n.dataset.lang=t.lang;tileNodes.set(t.id,n);board.append(n);}const p=palette(t);['--tile','--shade','--ink','--text-shadow'].forEach((k,j)=>n.style.setProperty(k,p[j]));const position=Number.isInteger(t.slot)?t.slot:i,x=position%4*(m.cw+m.gap),y=Math.floor(position/4)*(m.ch+m.gap);n.style.left=x+'px';n.style.top=y+'px';n.style.width=m.cw+'px';n.style.height=m.ch+'px';n.classList.toggle('selected',game.selected===t.id);n.setAttribute('aria-pressed',String(game.selected===t.id));n.setAttribute('aria-label',tileLabel(t)+(t.lang==='en'?' · English':entry(t.word).pairType==='meaning'?' · 中文':''));fitTile(n,t,m.cw,m.ch);
  if(initial||newIds.includes(t.id)){const dropOrder=initial?i:newIds.indexOf(t.id),tilt=(i%2?1:-1)*(7+(i*3)%8);animations.push(motion(n,[{transform:`translate(${(i%3-1)*12}px,${-y-m.ch-35-(i%5)*10}px) rotate(${tilt}deg)`,opacity:0},{offset:.78,transform:'translate(0,3px) rotate(-1deg)',opacity:1},{offset:.9,transform:'translate(0,-3px) rotate(.4deg)'},{transform:'translate(0,0) rotate(0)'}],{duration:480+(i%4)*45,delay:dropOrder*90,fill:'backwards'}));}
  else if(old?.has(t.id)){const prev=old.get(t.id);if(prev.x!==x||prev.y!==y)animations.push(motion(n,[{transform:`translate(${prev.x-x}px,${prev.y-y}px) rotate(-1deg)`},{offset:.82,transform:'translate(0,3px)'},{transform:'translate(0,0)'}],{duration:420+Math.min(180,Math.abs(prev.y-y))}));}
  });return Promise.all(animations);}
@@ -366,10 +377,12 @@ function load(level,restart=false){
  window.WMGuardianRound={engine:game};
  if(game.s.finished){locked=false;showFinish(revisited);return;}
  const round=session;
- void renderBoard(null,{initial:true}).then(()=>{
+ const savedBoard=Array.isArray(prior?.board)&&prior.board.length>0;
+ // Resizing or reopening a persisted round must not animate or redeal saved cards.
+ void renderBoard(null,{initial:!savedBoard}).then(()=>{
   if(round!==session)return;
   locked=false;
-  if(!game.s.finished&&!game.availablePairs())void doNewBatch(true);
+  if(!savedBoard&&!game.s.finished&&!game.availablePairs())void doNewBatch(true);
  });
  window.dispatchEvent(new CustomEvent('wm-match-round-start'));
 }
@@ -404,6 +417,14 @@ $('hint').onclick=async()=>{if(locked||dialogOpen||game.s.finished)return;clearH
  tone('match');
  announce(automatic?'No pair: changed batch automatically · 当前无配对，已自动换一批':'New batch dealt · 已从待发队列换入卡片');
 }
-$('shuffle').onclick=()=>doNewBatch(false);$('howto-prev').onclick=()=>showRules(rulePage-1);$('howto-next').onclick=()=>showRules(rulePage+1);$('choose-level').onclick=chooseLevel;$('settings').onclick=settings;window.addEventListener('wm-match-sentence-selection',save);$('close-dialog').onclick=closeDialog;$('dialog').onclick=e=>{if(e.target===$('dialog'))closeDialog();};$('dialog').addEventListener('keydown',e=>{if(e.key==='Escape')closeDialog();if(e.key==='Tab'){const list=[...$('dialog').querySelectorAll('button,a,input')].filter(n=>!n.hidden&&!n.disabled),first=list[0],last=list[list.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});let resizeObserver;if(window.ResizeObserver){resizeObserver=new ResizeObserver(()=>{if(game){renderBoard();layoutTargets();}});resizeObserver.observe(board);}window.addEventListener('pagehide',()=>{session++;save();stopSpeech();stopApplause();resizeObserver?.disconnect();});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpeech();stopApplause();}});load(initial);
+$('shuffle').onclick=()=>doNewBatch(false);$('howto-prev').onclick=()=>showRules(rulePage-1);$('howto-next').onclick=()=>showRules(rulePage+1);$('choose-level').onclick=chooseLevel;$('settings').onclick=settings;window.addEventListener('wm-match-sentence-selection',save);$('close-dialog').onclick=closeDialog;$('dialog').onclick=e=>{if(e.target===$('dialog'))closeDialog();};$('dialog').addEventListener('keydown',e=>{if(e.key==='Escape')closeDialog();if(e.key==='Tab'){const list=[...$('dialog').querySelectorAll('button,a,input')].filter(n=>!n.hidden&&!n.disabled),first=list[0],last=list[list.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});let pendingFit=0;
+function scheduleCardFit(){
+ if(!game||pendingFit)return;
+ pendingFit=requestAnimationFrame(()=>{pendingFit=0;if(game){renderBoard();layoutTargets();}});
+}
+const resizeObserver=window.ResizeObserver?new ResizeObserver(scheduleCardFit):null;
+resizeObserver?.observe(board);
+window.addEventListener('resize',scheduleCardFit,{passive:true});
+document.fonts?.ready.then(scheduleCardFit);window.addEventListener('pagehide',()=>{session++;save();stopSpeech();stopApplause();resizeObserver?.disconnect();if(pendingFit){cancelAnimationFrame(pendingFit);pendingFit=0;}});window.addEventListener('pageshow',e=>{if(e.persisted){resizeObserver?.observe(board);scheduleCardFit();}});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpeech();stopApplause();}});load(initial);
 })();
 
