@@ -1,6 +1,7 @@
 /* Shared playback settings for learning pages. Keeps speech synthesis and recorded input separate. */
 (() => {
   'use strict';
+  const accountOnly = document.currentScript?.hasAttribute('data-goldy-account-only') || false;
   const STORAGE_KEY = 'goldy-global-learning-settings-v1';
   const DEFAULT_SPEED = 1;
   const clampSpeed = value => Math.min(1.5, Math.max(0.5, Math.round(Number(value) * 10) / 10));
@@ -74,7 +75,32 @@
     updateControls();
     if (!dialog.open) dialog.showModal();
   }
+  function openAccount() {
+    if (location.pathname.split('/').pop() === 'legacy-home.html' && window.WordMatchHome?.navigate) {
+      window.WordMatchHome.navigate('login');
+      window.scrollTo({top:0,behavior:'instant'});
+      return;
+    }
+    const destination = new URL('legacy-home.html', location.href);
+    destination.searchParams.set('account', '1');
+    destination.searchParams.set('return', location.pathname + location.search + location.hash);
+    location.assign(destination.href);
+  }
+  function addAccountEntry() {
+    if (document.getElementById('goldy-global-account-trigger')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'goldy-global-account-trigger';
+    button.className = 'gws-trigger gws-account-trigger' + (accountOnly ? ' gws-account-only' : '');
+    button.setAttribute('aria-label', 'Account 登录账号');
+    button.title = 'Account · 登录账号';
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3-6 8-6s8 2 8 6"/></svg>';
+    button.addEventListener('click', openAccount);
+    document.body.append(button);
+  }
   function addEntry() {
+    addAccountEntry();
+    if (accountOnly) return;
     if (document.getElementById('goldy-global-settings-trigger')) return;
     const button = document.createElement('button');
     button.type = 'button';
@@ -85,6 +111,12 @@
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.6 2.5 2 .9 2.3-1.2 2 3.5-1.8 1.7v2.3l1.8 1.7-2 3.5-2.3-1.2-2 .9L14 21h-4l-.6-2.5-2-.9-2.3 1.2-2-3.5 1.8-1.7v-2.3L3.1 8.7l2-3.5 2.3 1.2 2-.9Z"/><circle cx="12" cy="12" r="3"/></svg>';
     button.addEventListener('click', open);
     document.body.append(button);
+  }
+
+  if (accountOnly) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addAccountEntry, { once: true });
+    else addAccountEntry();
+    return;
   }
 
   document.addEventListener('input', event => {

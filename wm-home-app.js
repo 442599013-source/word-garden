@@ -27,9 +27,7 @@ return {icon,escapeHTML};
 const {header} = (()=>{
 
 function header(logged=false){
- return `<header class="top-bar"><div class="brand me-brand"><img src="goldy-magic-logo.png" alt="Goldy Magic English 金耀魔法英语"></div>
- <button class="top-action" type="button" data-route="login">${icon('user')}<span>${logged?'Account':'Log In'}</span></button>
- <button class="top-action" type="button" data-route="settings">${icon('settings')}<span>Settings</span></button></header>`;
+ return `<header class="top-bar"><div class="brand me-brand"><img src="goldy-magic-logo.png" alt="Goldy Magic English 金耀魔法英语"></div></header>`;
 }
 
 return {header};
@@ -260,6 +258,21 @@ try{
  sessionStorage.removeItem(authReturnKey);
 }catch{}
 let page='home';
+// Account entry uses the original authentication UI; a safe in-app return path keeps the originating course.
+const accountEntryParams=new URLSearchParams(location.search);
+const openedFromGlobalAccount=accountEntryParams.get('account')==='1';
+function globalAccountReturn(){
+ if(!openedFromGlobalAccount)return null;
+ const value=accountEntryParams.get('return');
+ if(!value)return null;
+ try{
+  const url=new URL(value,location.origin);
+  const appRoot=new URL('./',location.href);
+  const allowed=new Set(['index.html','word-match.html','sentence-game.html','assessment.html','course-guide.html','walkman.html','speaking-study.html','reading-study.html','writing-study.html','growth-road.html','learning-stats.html','level-road.html','level-activities.html']);
+  const file=url.pathname.slice(appRoot.pathname.length);
+  return url.origin===location.origin&&url.pathname.startsWith(appRoot.pathname)&&(file===''||allowed.has(file))?url.href:null;
+ }catch{return null;}
+}
 
 function learningSyncPanel(){
  const state=window.GoldyLearningSync?.state();
@@ -597,7 +610,7 @@ app.addEventListener('change',e=>{if(e.target.id==='accent'){data.accent=e.targe
 app.addEventListener('click',e=>{
  const quick=e.target.closest('[data-quick]');if(quick){if(quick.dataset.quick==='match'){window.WordMatchStandalone.open();return;}wmQuickMode='learn';navigate('journey');window.scrollTo({top:0,behavior:'instant'});return;}
  const route=e.target.closest('[data-route]');
- if(route){navigate(route.dataset.route);window.scrollTo({top:0,behavior:'instant'});return;}const exam=e.target.closest('[data-exam-grade]');if(exam){window.WordMatchOpenExam?.(exam.dataset.examGrade,Number(exam.dataset.examWeek),exam.dataset.examBlock);return;}
+ if(route){if(route.dataset.route==='home'&&(page==='login'||page==='register')){const back=globalAccountReturn();if(back){location.assign(back);return;}}navigate(route.dataset.route);window.scrollTo({top:0,behavior:'instant'});return;}const exam=e.target.closest('[data-exam-grade]');if(exam){window.WordMatchOpenExam?.(exam.dataset.examGrade,Number(exam.dataset.examWeek),exam.dataset.examBlock);return;}
  const action=e.target.closest('[data-action]');if(!action)return;
  if(action.dataset.action==='sound'){data.sound=!data.sound;save();navigate('settings');}
  if(action.dataset.action==='voice-test'){window.WordMatchPreviewAzure?.();}
@@ -665,5 +678,5 @@ window.addEventListener('storage',e=>{if(e.key===storageKey){
 }
 if((e.key==='wm-practice-assessment-v17'||e.key==='wm-listening-progress-v13'||window.WMLearningStats?.isProgressKey(e.key))&&page==='home'){window.WMPracticeAssessment?.importListening();drawHome()}});
 
-if(returnToAccount||window.GoldyLearningSync?.resumeAccount())void navigate('login');
+if(openedFromGlobalAccount||returnToAccount||window.GoldyLearningSync?.resumeAccount())void navigate('login');
 void initWMFirebase();

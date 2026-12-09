@@ -9,3 +9,6 @@
 
 /* V64.39: double only the home cat, keeping its feet on the same step. */
 #home-stage .v48-world #primary-cat{scale:2!important;transform-origin:left bottom!important}
+
+/* Home: only the two existing controls; preserve layout slots and anchors. */
+#home-stage .side-tools #scenes-button.v48-tool,#home-stage .side-tools #characters-button.v48-tool{scale:.8;transform-origin:top right}
