@@ -220,3 +220,17 @@ body.goldy-unified .a1-quiz-nav > button.a1-button:focus-visible {outline:2px so
 
 /* Classroom only: long semantic groups may wrap rather than being clipped. Short groups still stay intact when space permits. */
 .a1-classroom #root .wm-semantic-unit{display:inline-block;max-width:100%;white-space:normal;word-break:normal;overflow-wrap:anywhere;vertical-align:baseline}
+
+/* 20261210-0717: only classroom answer controls and success position; result colors remain semantic. */
+body.goldy-unified.a1-classroom .a1-ability-answer button:not([data-answer-result]) {
+ border-color:var(--goldy-edge,#d9a7e9);color:color-mix(in srgb,var(--goldy-deep,#8a61ac) 74%,#202622);
+}
+body.goldy-unified.a1-classroom .a1-ability-answer button[aria-pressed="true"]:not([data-answer-result]) {
+ background:color-mix(in srgb,var(--goldy-edge,#d9a7e9) 26%,white);outline-color:var(--goldy-deep,#8a61ac);color:var(--goldy-deep,#8a61ac);
+}
+body.goldy-unified.a1-classroom .a1-ability-answer + button.a1-button:not([data-answer-result]) {
+ background:var(--goldy-deep,#8a61ac);border-color:var(--goldy-edge,#d9a7e9);color:white;
+}
+body.a1-classroom .a1-quiz-nav {align-items:center;}
+body.a1-classroom .a1-quiz-nav>.goldy-quiz-center {flex:1 1 auto;min-width:0;text-align:center;color:#22603b;line-height:1.25;overflow-wrap:break-word;}
+body.a1-classroom .a1-ability-status[data-goldy-inline-correct] {position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;}

@@ -27,7 +27,7 @@ function wrap(root){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];
  while(walker.nextNode()){
   const n=walker.currentNode,p=n.parentElement;
-  if(!p||p.closest('.goldy-quiz-copy,.wm-semantic-unit,.match-tile,script,style,textarea,input,svg,option,[contenteditable]')||!/\p{Script=Han}/u.test(n.data))continue;
+  if(!p||p.closest('.settings>label,.goldy-quiz-copy,.wm-semantic-unit,.match-tile,script,style,textarea,input,svg,option,[contenteditable]')||!/\p{Script=Han}/u.test(n.data))continue;
   nodes.push(n);
  }
  for(const n of nodes){
