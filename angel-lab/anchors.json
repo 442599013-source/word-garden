@@ -70,5 +70,45 @@
       ]
     }
   },
-  "status": "experimental; head eye center and ankles calibrated approximately from artwork; neckline and wing pivots are reference positions; arm poses not unified"
+  "status": "experimental; hair gap, collar, ankle and original wand corrected; arm/side-facing rig not yet unified",
+  "wand": {
+    "source": "文件库原版 璀璨羽翼小天使与魔法权杖.png",
+    "asset": "assets/wand-original-blue.webp",
+    "grip": [
+      18,
+      115
+    ],
+    "crystalLocal": [
+      163.7,
+      0
+    ],
+    "idleAngleByOutfit": {
+      "1": -113,
+      "2": -120
+    },
+    "scale": 0.86
+  },
+  "pointPose": {
+    "method": "mirrored 2D front pose; pink sleeve and hand rotated together, blue uses existing extended arm; not final side-view rig",
+    "shoulderByOutfit": {
+      "1": [
+        294,
+        358
+      ],
+      "2": [
+        300,
+        354
+      ]
+    },
+    "gripByOutfit": {
+      "1": [
+        173.79,
+        388.3
+      ],
+      "2": [
+        181.0,
+        357.0
+      ]
+    }
+  }
 }
