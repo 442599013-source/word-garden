@@ -26,12 +26,32 @@ window.WMQuizNav=(function(){
   }
   // A status is still owned by the question. Mirror only successful feedback into its existing nav row.
   // Observe all renderers, including older ones that construct the same nav class themselves.
+  // Keep the original submit button and listener, even if a wrong answer replaces the nav row.
+  // The status node identifies one rendered question; a new question gets a new node.
+  const submits=new WeakMap();
+  function syncSubmit(nav,status){
+    if(!status)return;
+    let submit=submits.get(status);
+    if(!submit){
+      const candidate=status.previousElementSibling;
+      if(candidate?.matches('button.a1-button')&&!candidate.hidden&&/^(?:确认选择|Confirm selection)$/i.test(candidate.textContent.trim())){
+        submit=candidate;submits.set(status,submit);
+        submit.classList.add('goldy-quiz-submit');
+      }
+    }
+    if(!submit)return;
+    if(submit.parentElement!==nav)nav.firstElementChild?.after(submit);
+    const complete=status.dataset.state==='correct';
+    if(submit.hasAttribute('data-goldy-submit-complete')!==complete)submit.toggleAttribute('data-goldy-submit-complete',complete);
+    if(!status.hasAttribute('data-goldy-inline-submit'))status.setAttribute('data-goldy-inline-submit','');
+  }
   let queued=false;
   function syncFeedback(){
     queued=false;
     for(const nav of document.querySelectorAll('.a1-classroom .a1-quiz-nav')){
       const parent=nav.parentElement;
       const status=[...parent.children].filter(n=>n.classList.contains('a1-ability-status')).at(-1);
+      syncSubmit(nav,status);
       let center=nav.querySelector(':scope > .goldy-quiz-center');
       const msg=status?.textContent.trim()||'';
       const correct=status?.dataset.state==='correct'&&msg&&!/(?:未能|失败|could not|unable|failed)/i.test(msg);
@@ -42,6 +62,14 @@ window.WMQuizNav=(function(){
       }else{
         if(center)center.remove();
         if(status?.hasAttribute('data-goldy-inline-correct'))status.removeAttribute('data-goldy-inline-correct');
+      }
+    }
+    // If only the nav is removed, restore the original control and feedback to their original owner.
+    for(const s of document.querySelectorAll('.a1-ability-status[data-goldy-inline-submit]')){
+      if(!s.parentElement?.querySelector(':scope > .a1-quiz-nav')){
+        const submit=submits.get(s);
+        if(submit){s.before(submit);submit.classList.remove('goldy-quiz-submit');submit.removeAttribute('data-goldy-submit-complete');}
+        s.removeAttribute('data-goldy-inline-submit');submits.delete(s);
       }
     }
     // If a renderer removes the row but retains status, restore the normal feedback.

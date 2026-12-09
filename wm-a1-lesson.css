@@ -234,3 +234,9 @@ body.goldy-unified.a1-classroom .a1-ability-answer + button.a1-button:not([data-
 body.a1-classroom .a1-quiz-nav {align-items:center;}
 body.a1-classroom .a1-quiz-nav>.goldy-quiz-center {flex:1 1 auto;min-width:0;text-align:center;color:#22603b;line-height:1.25;overflow-wrap:break-word;}
 body.a1-classroom .a1-ability-status[data-goldy-inline-correct] {position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;}
+
+/* Multi-select: the existing confirm control and success message share the nav center. */
+body.a1-classroom .a1-quiz-nav>.goldy-quiz-submit{flex:0 1 auto;min-width:0;max-width:100%;justify-content:center;text-align:center;margin:0;}
+body.goldy-unified.a1-classroom .a1-quiz-nav>button.goldy-quiz-submit{background:var(--goldy-deep,#8a61ac);border-color:var(--goldy-edge,#d9a7e9);color:white;}
+body.a1-classroom .a1-quiz-nav>.goldy-quiz-submit[data-goldy-submit-complete]{display:none!important;}
+body.a1-classroom .a1-ability-status[data-goldy-inline-submit]:empty{display:none;min-height:0;margin:0;padding:0;}
