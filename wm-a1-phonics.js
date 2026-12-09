@@ -186,9 +186,10 @@
       const wordId=register('test-'+q.row.id,[wordPart(q.item)]);
       const title=node('h2','课堂练习 · '+(cursor+1)+' / '+order.length);
       title.append(window.WMQuizNav.badge(answered));
-      heading.append(title,speaker('听整词',[wordId]));
+      const quizUI=window.WMQuizReview;
+      heading.append(title,quizUI.questionSpeaker('phonics-'+q.row.id,()=>quizUI.speechParts([...quizUI.lines('这个单词里，彩色字母对应哪个音素？'),wordPart(q.item),...q.choices.map(option=>({id:option.id}))])));
       if(answered)heading.setAttribute('data-answered','true');
-      const prompt=node('p','这个单词里，彩色字母对应哪个音素？');
+      const prompt=quizUI.renderCopy(node('p'),'这个单词里，彩色字母对应哪个音素？');
       const answers=node('div','','a1-ability-answer');
       const feedback=node('p','','a1-ability-status');
       feedback.setAttribute('role','status');

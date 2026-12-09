@@ -125,7 +125,8 @@
       const feedback=node('p','','a1-ability-status');
       feedback.setAttribute('role','status');
       const choices=node('div','','a1-ability-answer');
-      const speaker=control('播放本题',[question.audio]);
+      const quizUI=window.WMQuizReview;
+      const speaker=quizUI.questionSpeaker('onset-'+question.id,()=>quizUI.questionParts(question.prompt,'', [...options.keys()],{audioId:question.audio,selectionLabel:question.answers.length>1?'多选':'单选'}));
       const title=node('div','','a1-block-heading');
       title.append(header,speaker);
       if(answered)title.setAttribute('data-answered','true');
@@ -191,7 +192,7 @@
           el.disabled=true;
           if(question.answers.includes(value))el.dataset.answerResult='correct';
         }
-        options.set(value,el);
+        quizUI.renderCopy(el,value,'choice');options.set(value,el);
         const audioId=question.id.startsWith('word:')?WMA1Lesson2.words.find(word=>word.en===value)?.id:
           question.id.startsWith('sound:')?WMA1Lesson.sounds.find(sound=>sound.en===value)?.id:null;
         if(audioId){
@@ -201,7 +202,7 @@
         }else choices.append(el);
       }
       if(answered){submit.hidden=true;feedback.dataset.state='correct';feedback.textContent='✓ Correct!';}
-      panel.replaceChildren(title,node('p',question.prompt),node('p',multi?'多选':'单选'),choices,submit,feedback,
+      panel.replaceChildren(title,quizUI.renderCopy(node('p'),question.prompt),node('p',multi?'多选':'单选'),choices,submit,feedback,
         window.WMQuizNav.row(cursor,order.length,delta=>{cursor=Math.max(0,Math.min(order.length-1,cursor+delta));draw();}));
     }
     paint();

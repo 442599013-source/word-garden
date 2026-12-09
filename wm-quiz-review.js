@@ -91,17 +91,81 @@ window.WMQuizReview=(function(){
   function el(tag,text,cls){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
   function btn(text,action,cls){const b=el('button',text,cls||'a1-button');b.type='button';b.onclick=action;return b}
 
+  // One display model for ordinary and review questions. Never rewrite stored answers.
+  const han=/\p{Script=Han}/u, latin=/[A-Za-z]/;
+  const rawChoices=new WeakMap();
+  function lines(value,kind='text'){
+    const text=String(value??'');
+    const result=[];
+    for(const raw of text.split(/\r\n?|\n/)){
+      if(!raw.trim())continue;
+      const line=raw.trim();
+      if(han.test(line)&&latin.test(line)){
+        // Explicit bilingual separator or translated sentence in parentheses.
+        const sep=line.match(/^(.+?)\s*[·｜|]\s*(.+)$/u);
+        const par=line.match(/^([^\p{Script=Han}]+?)\s*[（(]([^）)]+[\p{Script=Han}][^）)]*)[）)]$/u)||line.match(/^([^\p{Script=Han}]+?)\s*[（(]([\p{Script=Han}][^）)]*)[）)]$/u);
+        const tail=line.match(/^([^\p{Script=Han}]+?[?!.])\s*([\s\S]*\p{Script=Han}[\s\S]*)$/u);
+        const reversed=kind==='choice'&&line.match(/^([\p{Script=Han}]{1,16})\s+([A-Za-z][A-Za-z\s'’\-/]+)$/u);
+        const split=sep||par||tail||reversed;
+        if(split){const a=split[1].trim(),b=split[2].trim();if(han.test(a)!==han.test(b)&&latin.test(han.test(a)?b:a)){result.push({text:han.test(a)?b:a,locale:'en-GB'},{text:han.test(a)?a:b,locale:'zh-CN'});continue;}}
+      }
+      result.push({text:line,locale:han.test(line)?'zh-CN':'en-GB'});
+    }
+    // Explicit separate Chinese/English lines: English first only for a bilingual pair.
+    if(result.length===2&&result[0].locale==='zh-CN'&&result[1].locale==='en-GB')result.reverse();
+    return result;
+  }
+  function renderCopy(node,value,kind='text'){
+    const parts=lines(value,kind);node.classList.add('goldy-quiz-copy');
+    if(kind==='choice')rawChoices.set(node,value);
+    node.replaceChildren();const wrap=el('span','','goldy-quiz-lines');
+    for(const part of parts){const line=el('span',part.text,'goldy-quiz-line');line.lang=part.locale;wrap.append(line);}
+    node.append(wrap);return node;
+  }
+  function copyParts(node){
+    const found=[...node.querySelectorAll('.goldy-quiz-line')];
+    return found.length?found.map(n=>({text:n.textContent,locale:n.lang})):lines(node.textContent);
+  }
+  function speechParts(parts){
+    return parts.flatMap(p=>{
+      if(p.id)return [p];
+      const text=String(p.text??'');
+      const sound=window.WMA1Lesson?.sounds?.find(s=>s.en===text||s.ipa===text||'/'+s.ipa+'/'===text);
+      if(sound)return [{id:sound.id}];
+      const safe=window.WMMicrosoftVoice?.speechText?.(text)??text;
+      return safe.trim()&&/[\p{L}\p{N}]/u.test(safe)?[{text:safe,locale:p.locale}]:[];
+    });
+  }
+  function questionParts(prompt,extra,choices,{audioId,audioText,spelling,multi=false,selectionLabel}={}){
+    const parts=[...lines(prompt),...lines(extra)];
+    if(audioId)parts.push({id:audioId});
+    else if(audioText&&/听|\blisten\b/i.test(String(prompt))&&!parts.some(p=>p.text.includes(audioText))&&spelling!==audioText)parts.push(...lines(audioText));
+    if(spelling)parts.push(...lines(spelling));
+    if(selectionLabel||multi)parts.push({text:selectionLabel||'多选',locale:'zh-CN'});
+    for(const choice of choices||[])parts.push(...lines(choice,'choice'));
+    return speechParts(parts);
+  }
+  function registerParts(id,parts){
+    return parts.map((p,i)=>{const key=id+'-part-'+i;window.WMA1Audio.registerNarration(key,[p]);return 'section-'+key;});
+  }
+  function questionSpeaker(id,getParts){
+    let active=false;const speaker=btn('',async()=>{
+      if(active){window.WMA1Audio.stop();return;}
+      const parts=speechParts(getParts());if(!parts.length)return;
+      active=true;speaker.setAttribute('aria-pressed','true');
+      window.WMStudyIcons?.set(speaker,'stop','停止朗读');
+      try{const ok=await window.WMA1Audio.playSections(...registerParts(id,parts));if(ok===false&&active&&speaker.isConnected) speaker.title='朗读未完成，请重试';}
+      catch{if(speaker.isConnected)speaker.title='朗读未完成，请重试';}
+      finally{active=false;speaker.setAttribute('aria-pressed','false');window.WMStudyIcons?.set(speaker,'speaker','朗读题目');}
+    },'a1-speaker');window.WMStudyIcons?.set(speaker,'speaker','朗读题目');return speaker;
+  }
+
   /* 把一道跨课错题渲染成与课堂练习同款的题目块；答对/答错交给调用方处理 */
   function question(q,opts){
     const index=opts.index||0,total=opts.total||1;
     const head=el('div','','a1-block-heading');
     head.append(el('h2','课堂练习 · '+(index+1)+' / '+total));
-    if(q.audioId||q.audioText){
-      const speaker=btn('',()=>{
-        if(q.audioText){const id='review-audio-'+base(q);window.WMA1Audio.registerNarration(id,[{text:q.audioText,locale:'en-GB'}]);void window.WMA1Audio.play('section-'+id);}
-        else void window.WMA1Audio.play(q.audioId);
-      },'a1-speaker');window.WMStudyIcons?.set(speaker,'speaker','朗读题目');head.append(speaker);
-    }
+    const speaker=questionSpeaker('review-audio-'+base(q),()=>questionParts(q.prompt,q.extra,q.choices,{audioId:q.audioId,audioText:q.audioText,spelling:q.spelling?.en,multi:q.multi}));head.append(speaker);
     const feedback=el('p','','a1-ability-status');
     feedback.setAttribute('role','status');
     const box=el('div','','a1-ability-answer');
@@ -116,7 +180,7 @@ window.WMQuizReview=(function(){
         feedback.dataset.state='correct';
         feedback.textContent='✓ Correct!';
         head.querySelector('h2').append(window.WMQuizNav.badge(true));
-        for(const b of box.querySelectorAll('button')){b.disabled=true;if(answers.has(b.textContent))b.dataset.answerResult='correct';}
+        for(const b of box.querySelectorAll('button')){b.disabled=true;if(answers.has(rawChoices.get(b)))b.dataset.answerResult='correct';}
         if(submit)submit.disabled=true;
         void window.WMStudySound?.ding();
         opts.onRight?.(q);
@@ -124,7 +188,7 @@ window.WMQuizReview=(function(){
       }
       feedback.dataset.state='wrong';
       feedback.textContent='再想一遍，试试其他答案。';
-      for(const b of box.querySelectorAll('button'))if(selected.has(b.textContent))b.dataset.answerResult=answers.has(b.textContent)?'correct':'wrong';
+      for(const b of box.querySelectorAll('button'))if(selected.has(rawChoices.get(b)))b.dataset.answerResult=answers.has(rawChoices.get(b))?'correct':'wrong';
       opts.onWrong?.(q,[...selected]);
       locked=false;selected.clear();for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed','false');if(submit)submit.disabled=true;
     };
@@ -142,19 +206,19 @@ window.WMQuizReview=(function(){
         b.setAttribute('aria-pressed','true');
         judge();
       });
-      b.setAttribute('aria-pressed','false');
+      renderCopy(b,choice,'choice');b.setAttribute('aria-pressed','false');
       box.append(b);
     }
     if(q.multi){
       submit=btn('确认选择',judge);
       submit.disabled=true;
     }
-    const parts=[head,el('p',q.prompt||''),...(q.extra?[el('p',String(q.extra))]:[])];
+    const parts=[head,renderCopy(el('p'),q.prompt||''),...(q.extra?[renderCopy(el('p'),q.extra)]:[])];
     if(q.spelling&&window.WMA1Phonics){const spelling=el('p','','a1-word-touch');WMA1Phonics.appendSpelling(spelling,q.spelling.en,q.spelling.ranges);parts.push(spelling);}
     if(q.multi)parts.push(el('p','多选'));
-    if(q.__done){head.querySelector('h2').append(window.WMQuizNav.badge(true));feedback.textContent='✓ Correct!';feedback.dataset.state='correct';for(const b of box.querySelectorAll('button')){b.disabled=true;if(answers.has(b.textContent))b.dataset.answerResult='correct';}}
+    if(q.__done){head.querySelector('h2').append(window.WMQuizNav.badge(true));feedback.textContent='✓ Correct!';feedback.dataset.state='correct';for(const b of box.querySelectorAll('button')){b.disabled=true;if(answers.has(rawChoices.get(b)))b.dataset.answerResult='correct';}}
     parts.push(box,...(submit?[submit]:[]),feedback);
     return {children:parts,item:q};
   }
-  return {formalQuestions,record,take,clear,count,nextKey,question,append,resolve,attach,outstanding};
+  return {formalQuestions,record,take,clear,count,nextKey,question,append,resolve,attach,outstanding,renderCopy,lines,copyParts,speechParts,questionParts,registerParts,questionSpeaker};
 })();

@@ -708,11 +708,13 @@
         options[choices.indexOf(correct)].dataset.answerResult='correct';
         feedback.dataset.state='correct';feedback.textContent='✓ Correct!';
       }
+      options.forEach((b,i)=>window.WMQuizReview.renderCopy(b,choices[i],'choice'));
       optionBox.append(...options);
       const title='课堂练习 · '+(startAt+1)+' / '+order.length;
 
-      task.replaceChildren(heading(title,'4ch1-question-'+id,[en(use.sentence)]),
-        node('p',prompt),highlight(node('p','','a1-vocabulary-example'),use.sentence,word.en),optionBox,feedback);
+      const quizUI=window.WMQuizReview,head=node('div','','a1-block-heading');
+      head.append(node('h2',title),quizUI.questionSpeaker('4ch1-question-'+id,()=>quizUI.questionParts(prompt,use.sentence,choices)));
+      task.replaceChildren(head,quizUI.renderCopy(node('p'),prompt),highlight(node('p','','a1-vocabulary-example goldy-quiz-copy'),use.sentence,word.en),optionBox,feedback);
       if(nav){
         const check=node('span',' ✅');
         check.hidden=!answered;

@@ -597,16 +597,15 @@ function renderPractice(panel,mk,{speak,stopActive}){
   if(!q)return;
   const head=mk('div','a1-block-heading intro-quiz-heading'),title=mk('h2','',progress());
   title.append(window.WMQuizNav.badge(done(qi)));
-  const segments=[q[0],q[1],...q[2]].map(text=>({text,locale:/[\u3400-\u9fff]/u.test(text)&&!/[A-Za-z]{2}/u.test(text)?'zh-CN':'en-GB'}));
-  segments[1].locale='zh-CN';
-  head.append(title,speak('getting-started-question-'+qi,segments,'朗读题目'));
+  const quizUI=window.WMQuizReview;
+  head.append(title,quizUI.questionSpeaker('getting-started-question-'+qi,()=>quizUI.questionParts(q[0],q[1],q[2])));
   const prompt=mk('div','intro-quiz-prompt');
-  const english=mk('p','intro-quiz-en',q[0]);english.lang='en';
-  const chinese=mk('p','intro-quiz-zh',q[1]);chinese.lang='zh-CN';prompt.append(english,chinese);
+  const english=quizUI.renderCopy(mk('p','intro-quiz-en'),q[0]);english.lang='en';
+  const chinese=quizUI.renderCopy(mk('p','intro-quiz-zh'),q[1]);chinese.lang='zh-CN';prompt.append(english,chinese);
   const choices=mk('div','a1-ability-answer'),status=mk('p','a1-ability-status intro-quiz-status');
   status.setAttribute('role','status');
   const buttons=q[2].map((text,i)=>{
-   const b=mk('button','a1-button',text);b.type='button';
+   const b=quizUI.renderCopy(mk('button','a1-button'),text,'choice');b.type='button';
    b.onclick=()=>{
     if(done(qi))return;
     const evidence={id:'intro-quiz-'+qi,baseId:'intro-quiz-'+qi,prompt:q[0],choices:q[2],answers:[q[2][q[3]]],extra:q[1],kind:'meaning'};

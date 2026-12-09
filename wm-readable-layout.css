@@ -7,3 +7,9 @@
 /* Semantic units retain their original text, with breaks only between units. */
 .wm-semantic-unit{display:inline;white-space:nowrap;word-break:normal;overflow-wrap:normal}
 .match-semantic{min-width:0;max-width:100%;white-space:normal;word-break:normal;overflow-wrap:normal}
+
+/* 20261209-2245 — classroom question copy only. */
+.a1-classroom .goldy-quiz-copy{white-space:normal;word-break:normal;overflow-wrap:normal}
+.a1-classroom .goldy-quiz-lines{display:block;min-width:0;max-width:100%;width:100%}
+.a1-classroom .goldy-quiz-line{display:block;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;text-wrap:wrap}
+.a1-classroom .goldy-quiz-line+.goldy-quiz-line[lang="zh-CN"]{font-size:.88em;opacity:.86}

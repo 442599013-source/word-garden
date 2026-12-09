@@ -735,7 +735,7 @@ function mount(root){
   const title='课堂练习 · '+(cursor+1)+' / '+questions.length;
   const head=node('div','','a1-block-heading'),h2=node('h2',title);
   h2.append(window.WMQuizNav.badge(answered));head.append(h2);
-  const prompt=node('p',q.prompt),sentence=questionExample(q);
+  const quizUI=window.WMQuizReview,prompt=quizUI.renderCopy(node('p'),q.prompt),sentence=questionExample(q);sentence.classList.add('goldy-quiz-copy');
   const box=node('div','','a1-ability-answer'),feedback=node('p','','a1-ability-status');feedback.setAttribute('role','status');
   let locked=answered,correctlyAnswered=answered,selected=new Set();const opts=[];
   let submit=null;
@@ -765,7 +765,7 @@ function mount(root){
    if(locked)return;
    if(q.multi){if(selected.has(choice))selected.delete(choice);else selected.add(choice);b.setAttribute('aria-pressed',String(selected.has(choice)));if(submit)submit.disabled=!selected.size;}
    else{selected.clear();selected.add(choice);judge();}
-  });if(q.multi)b.setAttribute('aria-pressed','false');opts.push(b);box.append(b);}
+  });quizUI.renderCopy(b,choice,'choice');if(q.multi)b.setAttribute('aria-pressed','false');opts.push(b);box.append(b);}
   if(q.multi){submit=button('确认选择',judge);submit.disabled=true;}
   if(answered){markAnswers();feedback.dataset.state='correct';feedback.textContent='✓ Correct!';head.setAttribute('data-answered','true');}
   const spokenSentence=()=>{
@@ -775,7 +775,7 @@ function mount(root){
    const canFill=q.mode==='article'||(q.mode==='review'&&/^(?:[a-z]+(?:[ -][a-z]+)*|不加冠词|零冠词|∅|Ø)$/iu.test(answer));
    return correctlyAnswered&&canFill?voice.filledText(raw,answer):voice.speechText(raw);
   };
-  const quizSpeech=()=>[{id:'question-'+q.id,parts:[{text:title,locale:'zh-CN'},{text:q.prompt,locale:localeFor(q.prompt)},...(spokenSentence()?[{text:spokenSentence(),locale:localeFor(spokenSentence())}]:[]),...(q.original?.audioId?[{id:q.original.audioId}]:q.original?.audioText&&!spokenSentence()?[{text:q.original.audioText,locale:'en-GB'}]:[]),...(q.multi?[{text:'多选',locale:'zh-CN'}]:[]),...q.choices.map(text=>({text,locale:localeFor(text)}))]}];
+  const quizSpeech=()=>quizUI.questionParts(q.prompt,spokenSentence(),q.choices,{audioId:q.original?.audioId,audioText:q.original?.audioText,spelling:q.original?.spelling?.en,multi:q.multi}).map((part,i)=>({id:'question-'+q.id+'-'+i,parts:[part]}));
   head.append(speaker('朗读题目',quizSpeech));
   task.replaceChildren(head,prompt,...(q.sentence||q.original?.spelling?[sentence]:[]),...(q.multi?[node('p','多选')]:[]),box,...(submit?[submit]:[]),feedback,nav(cursor));
   if(!pending())task.append(button('返回完成页',()=>{cursor=-1;draw();}));
