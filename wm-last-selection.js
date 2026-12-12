@@ -6,9 +6,9 @@
  const get=()=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
  const clean=o=>Object.fromEntries(fields.filter(k=>o[k]!==undefined&&o[k]!==null&&String(o[k])!=='').map(k=>[k,String(o[k])]));
  function save(values){const next=clean(values),old=get();if(!next.level)return;if(old&&fields.every(k=>(old[k]||'')===(next[k]||'')))return;try{localStorage.setItem(key,JSON.stringify({...next,at:Math.max(Date.now(),Number(old?.at||0)+1)}))}catch{}}
- const url=new URL(location.href),params=url.searchParams,explicit=params.has('level')||params.has('nounPart')||params.has('stage')||params.has('type')||params.has('practice')||params.has('lesson')||params.has('from')||params.has('choose')||!!url.hash;
+ const url=new URL(location.href),params=url.searchParams,explicit=params.has('level')||params.has('nounPart')||params.has('stage')||(params.has('type')&&!['listening','speaking','reading','writing'].includes(module))||params.has('practice')||params.has('lesson')||params.has('from')||params.has('choose')||!!url.hash;
  const previous=get();
- if(!explicit&&file!=='course-guide.html'&&previous?.level){for(const [k,v] of Object.entries(clean(previous)))params.set(k,v);history.replaceState(history.state,'',url.pathname+url.search+url.hash);}
+ if(!explicit&&file!=='course-guide.html'&&previous?.level){for(const [k,v] of Object.entries(clean(previous)))if(!params.has(k))params.set(k,v);history.replaceState(history.state,'',url.pathname+url.search+url.hash);}
  if(file==='course-guide.html')save({level:1002});
  window.WMLastSelection={module,get,save,explicit};
 })();
